@@ -506,7 +506,7 @@ function iceLogSection(id) {
       photos.append(el("figure", {},
         el("img", { src: `${WORKER_URL}/api/photos/${encodeURIComponent(p.public_id)}`, alt: "Photo of the lake", loading: "lazy" }),
         el("figcaption", {}, avatarEl(avatarUrl(WORKER_URL, p.avatar), p.credit || "A skater", 20),
-          document.createTextNode(" " + (p.credit || "A skater") + ", " + shortDay(p.created_at.slice(0, 10))))));
+          document.createTextNode(" " + (p.credit || "A skater") + ", " + photoDay(p.created_at)))));
     }
     if (!comments.length) list.append(el("li", { class: "meta", text: "None yet." }));
     for (const c of comments) {
@@ -599,6 +599,14 @@ async function stravaReturn() {
 // the address: hand it to the Upload tab once, then tidy the address.
 let sharedLink = sharedText(location.search) || null;
 function takeShared() { return sharedLink; } // kept across redraws until the tab changes
+
+// "Feb 14", or "Feb 14, 2021" when it's not this year. Alaska day, not UTC.
+function photoDay(iso) {
+  const d = new Date(iso);
+  const opts = { month: "short", day: "numeric", timeZone: "America/Anchorage" };
+  if (d.getUTCFullYear() !== new Date().getUTCFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-US", opts);
+}
 
 // Shared options for trip report cards (feed and lake pages).
 function tripOpts(withLake) {
