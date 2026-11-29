@@ -180,3 +180,11 @@ def test_marsh_label_comes_from_reports_only():
     assert marsh_score(sc, Report(run - timedelta(days=1), "skated", "", grade="B"), run).label == Label.LIKELY_BLACK_ICE
     assert marsh_score(sc, Report(run - timedelta(days=1), "skated", "", grade="D"), run).label == Label.ROUGH_ICE
     assert marsh_score(sc, Report(run - timedelta(days=20), "skated", ""), run).label == Label.UNKNOWN
+
+
+def test_named_lake_kept_whatever_its_size(cfg):
+    """Grey Lake: small and off the road network, but skated: kept by name."""
+    cfg = replace(cfg, include_lakes=("Grey Lake",))
+    tiny = _sq(5, -149.0, 61.5, 0.001, {"natural": "water", "name": "Grey Lake"})
+    other = _sq(6, -149.1, 61.5, 0.001, {"natural": "water", "name": "Other Pond"})
+    assert [l.name for l in build_catalog([tiny, other], [], [], cfg)] == ["Grey Lake"]

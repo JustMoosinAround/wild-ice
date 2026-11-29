@@ -50,6 +50,7 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
     trail_idx = LineIndex(_line_geoms(trails))
     f = cfg.filters
     pinned = set(cfg.pinned)
+    include = set(cfg.include_lakes)  # named lakes people skate, kept whatever their size or access
     lakes: list[Lake] = []
     areas = [replace(a, road_mi=road_idx.nearest_miles(shape(a.interior)),
                      trail_mi=trail_idx.nearest_miles(shape(a.interior))) for a in skate_areas(water, cfg)]
@@ -60,7 +61,7 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
         if geom.geom_type not in ("Polygon", "MultiPolygon") or geom.is_empty:
             continue
         lake_id = _lake_id(feat)
-        is_pinned = lake_id in pinned
+        is_pinned = lake_id in pinned or (feat["properties"].get("tags") or {}).get("name") in include
         acres = area_acres(geom)
         smallest = min(f.min_area_acres, f.min_area_acres_at_road)
         if acres < smallest and not is_pinned:

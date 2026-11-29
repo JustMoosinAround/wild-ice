@@ -148,6 +148,7 @@ class Config:
     pinned: tuple[str, ...]
     hidden: tuple[str, ...]
     skate_areas: tuple[str, ...] = ()
+    include_lakes: tuple[str, ...] = ()  # lake names kept whatever their size or road distance
 
 
 def _get(d: dict, key: str, path: str = ""):
@@ -224,5 +225,6 @@ def load_config(path: Path) -> Config:
         season_start=str(_get(raw, "season_start")),
         pinned=tuple(str(x) for x in (_get(raw, "pinned") or [])),
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
+        include_lakes=tuple(str(x) for x in (raw.get("include_lakes") or [])),
         hidden=tuple(str(x) for x in (_get(raw, "hidden") or [])),
     )

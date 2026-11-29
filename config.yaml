@@ -129,4 +129,7 @@ pinned: []
 # colour comes only from skaters' reports: the lake ice model doesn't fit a marsh.
 skate_areas:
   - Potter Marsh
+# Lakes kept by name whatever their size or road distance (skated, but small or remote).
+include_lakes:
+  - Grey Lake
 hidden: []
