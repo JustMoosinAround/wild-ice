@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { MAX_FEATURED } from "../src/review.js";
 import { describe, expect, it } from "vitest";
 import { call, friend, owner } from "./helpers.js";
 
@@ -58,17 +59,17 @@ describe("review", () => {
     expect((await call("GET", `/api/photos/${p.public_id}`)).status).toBe(200);
   });
 
-  it("seventh feature drops oldest", async () => {
+  it("one feature past the limit drops the oldest", async () => {
     const ok = await owner();
     const fk = await friend(ok);
     const ids = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < MAX_FEATURED + 1; i++) {
       const p = await photoReport(fk);
       ids.push(p);
       await call("POST", `/api/review/photos/${p.id}`, { body: { action: "feature" }, token: ok });
     }
     const lake = await (await call("GET", "/api/lakes/w123")).json();
-    expect(lake.photos).toHaveLength(6);
+    expect(lake.photos).toHaveLength(MAX_FEATURED);
     expect(lake.photos.map((x) => x.public_id)).not.toContain(ids[0].public_id);
     expect(await env.PHOTOS.get(`photo:${ids[0].public_id}`)).toBeNull();
   });

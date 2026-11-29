@@ -2,7 +2,7 @@
 import { requireOwner } from "./auth.js";
 import { HttpError, json, now, readJson, PLACE_ID } from "./http.js";
 
-const MAX_FEATURED = 6;
+export const MAX_FEATURED = 40; // the lake page shows them as a swipeable strip
 const PREF_ACTIONS = ["pin", "unpin", "hide", "unhide"];
 
 export async function getReview(env, request) {
