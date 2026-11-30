@@ -266,7 +266,7 @@
         "rating": "skated",
         "grade": "B+"
       },
-      "featured_photo": null,
+      "featured_photo": "qZBdAFkS9VsKxSXSQRekPoe3i-1N2gNlEWvgUXbdh40",
       "timeline": [
         {
           "day": "2026-11-27",
@@ -756,7 +756,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": null,
+      "featured_photo": "t8vxRqig-9rKM6pksUG5Tt7wqVvK8wofoBXvu8FzzUQ",
       "timeline": [
         {
           "day": "2026-11-27",
@@ -4295,7 +4295,7 @@
       "name": "Valdez 1",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 58 cm snow since Nov 12; no clear image since freeze-up; 58 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow; pressure ridges likely after the warm-up (lake 1.2 mi across)",
+      "reason": "2+ in of ice (est.); 58 cm snow since Nov 12; no clear image since freeze-up; 58 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 24,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.04681105&lng=-146.35180045383504&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -4377,10 +4377,6 @@
         {
           "label": "Slush",
           "text": "58 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
-        },
-        {
-          "label": "Pressure ridges",
-          "text": "Pressure ridges likely after the warm-up (lake 1.2 mi across)"
         }
       ],
       "photo": null
@@ -5292,7 +5288,7 @@
       "name": "Seward 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 3 cm snow since Nov 28; no clear image",
+      "reason": "2+ in of ice (est.); 4 cm snow since Nov 28; no clear image",
       "thickness_cm": 10,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.1168747&lng=-149.44233440084025&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -5467,7 +5463,7 @@
       "name": "Lampert lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 5 cm snow since Nov 23; no clear image; 5 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 7 cm snow since Nov 23; no clear image; 7 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.6447303&lng=-151.47039877315837&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -5543,7 +5539,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "5 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "7 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -5662,7 +5658,7 @@
       "name": "Stonesteps Pond",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 6 cm snow since Nov 23; no clear image; 6 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 7 cm snow since Nov 23; no clear image; 7 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 9,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.69163545&lng=-151.3286843315955&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -5738,7 +5734,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "6 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "7 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -5747,7 +5743,7 @@
       "name": "Anchor Point 6",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.7361621&lng=-151.7842004585952&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -5827,7 +5823,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -5836,7 +5832,7 @@
       "name": "Clam Gulch 4",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.243911350000005&lng=-151.33335441301483&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -5922,7 +5918,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -5931,7 +5927,7 @@
       "name": "Clam Gulch 2",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.23844015&lng=-151.34889151896743&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -6007,7 +6003,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -6016,7 +6012,7 @@
       "name": "Clam Gulch 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 41 cm snow since Nov 15; no clear image since freeze-up; 41 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 17,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.224805700000005&lng=-151.3632995417013&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -6097,7 +6093,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "41 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -9371,7 +9367,7 @@
       "name": "Caribou Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 28 cm snow since Nov 16; white on Nov 22 image; measured 8 cm new snow at Anchor River Divide (SNOTEL), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 29 cm snow since Nov 16; white on Nov 22 image; measured 8 cm new snow at Anchor River Divide (SNOTEL), Nov 27; 29 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": "2026-11-22",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.901550099999994&lng=-151.04425164320014&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-22T00:00:00.000Z&toTime=2026-11-22T23:59:59.999Z",
@@ -9472,7 +9468,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "29 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -10870,7 +10866,7 @@
       "name": "Beach Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 33 cm snow since Nov 14; no clear image since freeze-up; 33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 14; no clear image since freeze-up; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.40486875&lng=-149.5596214508036&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -10956,7 +10952,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -12878,7 +12874,7 @@
       "name": "Eagle Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 102 cm snow since Nov 8; white on Nov 22 image; possible wind clearing Nov 10; patchy on Nov 22 image: grey ice with black patches (open water or newer, thinner ice); 102 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 104 cm snow since Nov 8; white on Nov 22 image; possible wind clearing Nov 10; patchy on Nov 22 image: grey ice with black patches (open water or newer, thinner ice); 104 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 25,
       "last_clear_day": "2026-11-22",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.826128100000005&lng=-151.13428564826623&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-22T00:00:00.000Z&toTime=2026-11-22T23:59:59.999Z",
@@ -12974,7 +12970,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "102 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "104 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -14179,7 +14175,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 24 cm snow since Oct 20; white on Nov 11 image; patchy on Nov 11 image: grey ice with black patches (open water or newer, thinner ice)",
-      "thickness_cm": 52,
+      "thickness_cm": 53,
       "last_clear_day": "2026-11-11",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.29028085&lng=-146.42948151442965&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-11T00:00:00.000Z&toTime=2026-11-11T23:59:59.999Z",
       "thumb": null,
@@ -14729,7 +14725,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 24 cm snow since Oct 20; white on Nov 11 image; patchy on Nov 11 image: grey ice with black patches (open water or newer, thinner ice)",
-      "thickness_cm": 52,
+      "thickness_cm": 53,
       "last_clear_day": "2026-11-11",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.329527299999995&lng=-146.42755210692877&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-11T00:00:00.000Z&toTime=2026-11-11T23:59:59.999Z",
       "thumb": null,
@@ -15823,8 +15819,8 @@
       "name": "Tazlina 8",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 58,
+      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 59,
       "last_clear_day": "2026-11-07",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.110628250000005&lng=-146.40322494713848&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-07T00:00:00.000Z&toTime=2026-11-07T23:59:59.999Z",
       "thumb": null,
@@ -15919,7 +15915,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -16624,7 +16620,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 23 cm snow since Oct 21; no clear image since Nov 11",
-      "thickness_cm": 50,
+      "thickness_cm": 51,
       "last_clear_day": "2026-11-11",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.04226345&lng=-146.4700336373629&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-11T00:00:00.000Z&toTime=2026-11-11T23:59:59.999Z",
       "thumb": null,
@@ -16718,8 +16714,8 @@
       "name": "Smokey Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 58,
+      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 59,
       "last_clear_day": "2026-11-07",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.063503&lng=-146.44831278581046&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-07T00:00:00.000Z&toTime=2026-11-07T23:59:59.999Z",
       "thumb": null,
@@ -16809,7 +16805,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -17109,7 +17105,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 23 cm snow since Oct 21; no clear image since Nov 11",
-      "thickness_cm": 50,
+      "thickness_cm": 51,
       "last_clear_day": "2026-11-11",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.0437089&lng=-146.42624890674557&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-11T00:00:00.000Z&toTime=2026-11-11T23:59:59.999Z",
       "thumb": null,
@@ -17493,7 +17489,7 @@
       "name": "Ninilchik 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 47 cm snow since Nov 15; no clear image; 47 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 48 cm snow since Nov 15; no clear image; 48 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 13,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.03208525&lng=-151.5644415042495&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -17569,7 +17565,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "47 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "48 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -17578,7 +17574,7 @@
       "name": "Homer 7",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 73 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 74 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.751661150000004&lng=-150.88283252491922&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -17669,7 +17665,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -17678,7 +17674,7 @@
       "name": "Homer 6",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 73 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 74 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.75452505&lng=-150.90557521449472&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -17769,7 +17765,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -17778,7 +17774,7 @@
       "name": "Homer 8",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 73 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 74 cm snow since Nov 8; no clear image since freeze-up; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.7521741&lng=-150.876225140408&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -17864,7 +17860,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "73 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "74 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -17873,7 +17869,7 @@
       "name": "Homer 5",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "~4 cm est.; 10 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 10 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "~4 cm est.; 8 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 8 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 4,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.313929200000004&lng=-151.73507587110214&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -17953,7 +17949,7 @@
         },
         {
           "label": "Slush",
-          "text": "10 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "8 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -18110,7 +18106,7 @@
       "name": "Anchor Point 5",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.78981585&lng=-151.7634704273077&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -18190,7 +18186,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -18199,7 +18195,7 @@
       "name": "Anchor Point 2",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.7965068&lng=-151.79837358083938&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -18279,7 +18275,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -18288,7 +18284,7 @@
       "name": "Carter Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 43 cm snow since Nov 12; dark on Oct 27 image: could be ice or open water; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 43 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 44 cm snow since Nov 12; dark on Oct 27 image: could be ice or open water; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 44 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 25,
       "last_clear_day": "2026-10-27",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.488749&lng=-149.4616727077379&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-10-27T00:00:00.000Z&toTime=2026-10-27T23:59:59.999Z",
@@ -18384,7 +18380,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "43 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "44 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -19238,7 +19234,7 @@
       "name": "Anchor Point 3",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.763410750000006&lng=-151.77933291428297&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -19318,7 +19314,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -19517,7 +19513,7 @@
       "name": "Juneau Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 43 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 44 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 24,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.57484385&lng=-149.8770360339301&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -19608,7 +19604,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -20001,7 +19997,7 @@
       "name": "Trout Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 43 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 44 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 24,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.555053150000006&lng=-149.90935821577096&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -20097,7 +20093,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -20880,7 +20876,7 @@
       "name": "Tern Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 43 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 43 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 44 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 44 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 22,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.53080575&lng=-149.55011702104522&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -20991,7 +20987,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "43 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "44 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -23335,7 +23331,7 @@
       "name": "Anderson Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6207142&lng=-149.3359847871073&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -23403,6 +23399,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "reset",
           "text": "Froze up"
@@ -23411,7 +23412,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -23420,8 +23421,8 @@
       "name": "Kings Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 23 cm snow since Nov 14; no clear image since freeze-up; 23 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 23,
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since freeze-up; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 22,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6193567&lng=-149.3545738836001&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w218897468.png",
@@ -23488,6 +23489,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "reset",
           "text": "Froze up"
@@ -23506,7 +23512,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "23 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -23610,8 +23616,8 @@
       "name": "Wasilla 22",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 32 cm snow since Nov 8; no clear image since Nov 14; patchy on Nov 14 image: grey ice with black patches (open water or newer, thinner ice); 32 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 24,
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 8; no clear image since Nov 14; patchy on Nov 14 image: grey ice with black patches (open water or newer, thinner ice); measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 23,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6523715&lng=-149.29843257139055&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
       "thumb": "thumbs/w218897476.png",
@@ -23678,6 +23684,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Grey on image"
@@ -23701,7 +23712,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "32 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -24090,7 +24101,7 @@
       "name": "Wasilla 20",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image since Nov 14; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since Nov 14; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.64579915&lng=-149.30110860215427&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
@@ -24158,6 +24169,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Grey on image"
@@ -24176,7 +24192,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -24605,7 +24621,7 @@
       "name": "Dry Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image since Nov 14; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since Nov 14; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6252712&lng=-149.31821616731165&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
@@ -24673,6 +24689,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Grey on image"
@@ -24691,7 +24712,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -25380,7 +25401,7 @@
       "name": "Dandy Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 11 cm snow since Nov 21; no clear image since freeze-up; 11 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 21; no clear image since freeze-up; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 15 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 13,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6553196&lng=-149.24963739756095&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -25448,6 +25469,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-21",
           "kind": "reset",
           "text": "Froze up"
@@ -25466,7 +25492,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "11 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~13 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -25475,7 +25501,7 @@
       "name": "Wasilla 11",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image since Nov 14; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since Nov 14; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.626480400000005&lng=-149.3234561859847&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
@@ -25543,6 +25569,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Grey on image"
@@ -25561,7 +25592,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -25885,8 +25916,8 @@
       "name": "Reed Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 32 cm snow since Nov 8; dark on Nov 14 image: could be ice or open water; patchy on Nov 14 image: grey ice with black patches (open water or newer, thinner ice); 32 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 24,
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 8; dark on Nov 14 image: could be ice or open water; patchy on Nov 14 image: grey ice with black patches (open water or newer, thinner ice); measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 23,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.662813650000004&lng=-149.31704122117068&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
       "thumb": "thumbs/w218897514.png",
@@ -25953,6 +25984,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Dark on image"
@@ -25976,7 +26012,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "32 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -26750,7 +26786,7 @@
       "name": "Hart Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image since Nov 14; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since Nov 14; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": "2026-11-14",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6428704&lng=-149.30811031565673&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-14T00:00:00.000Z&toTime=2026-11-14T23:59:59.999Z",
@@ -26818,6 +26854,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "image",
           "text": "Grey on image"
@@ -26831,7 +26872,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -28669,7 +28710,7 @@
       "name": "Johnson Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.29100475&lng=-151.26427386371026&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -28745,7 +28786,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -32382,7 +32423,7 @@
       "name": "Edmonds Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 6 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 6 cm of snow on ~10 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 5 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week",
       "thickness_cm": 10,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.43239045&lng=-149.39097386083816&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -32459,10 +32500,6 @@
         {
           "label": "New ice",
           "text": "New ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week"
-        },
-        {
-          "label": "Slush",
-          "text": "6 cm of snow on ~10 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -32471,7 +32508,7 @@
       "name": "Mirror Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 28 cm snow since Nov 15; no clear image; 28 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 27 cm snow since Nov 15; no clear image; 27 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 11,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.42559375&lng=-149.41360633901746&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -32536,7 +32573,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": null,
+      "featured_photo": "KWcB44KvSdh0sPA9K8Uvpm6NknFWVf4FwsUvcriCrWQ",
       "timeline": [
         {
           "day": "2026-11-15",
@@ -32547,7 +32584,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "28 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "27 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -32556,7 +32593,7 @@
       "name": "Psalm Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 33 cm snow since Nov 13; no clear image since freeze-up; 33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 13; no clear image since freeze-up; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.38181965&lng=-149.56342406192704&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -32642,7 +32679,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -32846,8 +32883,8 @@
       "name": "Glennallen 16",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; no clear image since Nov 3; 39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 62,
+      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; no clear image since Nov 3; 39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 63,
       "last_clear_day": "2026-11-03",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.5622926&lng=-145.4980828176192&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-03T00:00:00.000Z&toTime=2026-11-03T23:59:59.999Z",
       "thumb": null,
@@ -32932,7 +32969,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -32941,8 +32978,8 @@
       "name": "Glennallen 18",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; no clear image since Nov 3; 39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 62,
+      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; no clear image since Nov 3; 39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 63,
       "last_clear_day": "2026-11-03",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.589946999999995&lng=-145.45157095310662&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-03T00:00:00.000Z&toTime=2026-11-03T23:59:59.999Z",
       "thumb": null,
@@ -33042,7 +33079,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -33256,8 +33293,8 @@
       "name": "Glennallen 20",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; white on Nov 1 image; 39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 62,
+      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; white on Nov 1 image; 39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 63,
       "last_clear_day": "2026-11-01",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.6016018&lng=-145.46735225504804&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-01T00:00:00.000Z&toTime=2026-11-01T23:59:59.999Z",
       "thumb": null,
@@ -33357,7 +33394,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -33366,8 +33403,8 @@
       "name": "Glennallen 22",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 40 cm snow since Oct 18; white on Nov 1 image; 40 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 62,
+      "reason": "2+ in of ice (est.); 40 cm snow since Oct 18; white on Nov 1 image; 40 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 63,
       "last_clear_day": "2026-11-01",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.62052785&lng=-145.40677451459598&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-01T00:00:00.000Z&toTime=2026-11-01T23:59:59.999Z",
       "thumb": null,
@@ -33467,7 +33504,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "40 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "40 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -33791,7 +33828,7 @@
       "name": "Upper Fire Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 28 cm snow since Nov 15; no clear image; 28 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 27 cm snow since Nov 15; no clear image; 27 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.352543350000005&lng=-149.5313540022651&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -33867,7 +33904,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "28 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "27 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -33877,7 +33914,7 @@
       "label": "unknown",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 1 cm snow since Nov 28; no clear image since freeze-up",
-      "thickness_cm": 9,
+      "thickness_cm": 10,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.8710617&lng=-149.0328733080553&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w263775822.png",
@@ -33962,7 +33999,7 @@
       "label": "unknown",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 1 cm snow since Nov 28; no clear image since freeze-up",
-      "thickness_cm": 9,
+      "thickness_cm": 10,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.877531649999995&lng=-149.03986827464956&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w263775823.png",
@@ -39788,7 +39825,7 @@
       "label": "snow_covered",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 5 cm snow since Nov 23; no clear image; new ice (froze about Nov 23): thin spots and skinned-over holes are common in the first week",
-      "thickness_cm": 10,
+      "thickness_cm": 11,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.6965799&lng=-151.26198213943314&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -40938,7 +40975,7 @@
       "label": "snow_covered",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 5 cm snow since Nov 24; no clear image since freeze-up; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week",
-      "thickness_cm": 10,
+      "thickness_cm": 11,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.802544850000004&lng=-150.98949885090855&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -41307,7 +41344,7 @@
       "name": "Lower Cohoe Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.32508135&lng=-151.34303277566573&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -41388,7 +41425,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -41397,7 +41434,7 @@
       "name": "Upper Cohoe Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 29 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 15,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.33269815&lng=-151.32818731402665&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -41483,7 +41520,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -41771,7 +41808,7 @@
       "name": "Kasilof 19",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2777931&lng=-151.28698014024982&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -41847,7 +41884,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -41856,7 +41893,7 @@
       "name": "Kasilof 15",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.292005950000004&lng=-151.32457296423217&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -41937,7 +41974,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -41946,7 +41983,7 @@
       "name": "Virginia Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.28371515&lng=-151.287122057186&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42022,7 +42059,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42031,7 +42068,7 @@
       "name": "Swan Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.277985900000004&lng=-151.35434817195863&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42112,7 +42149,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42121,7 +42158,7 @@
       "name": "Kadaka Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.28078305&lng=-151.3427576353582&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42202,7 +42239,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42211,7 +42248,7 @@
       "name": "Clam Gulch 6",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.27961775&lng=-151.33068243023573&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42287,7 +42324,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42296,7 +42333,7 @@
       "name": "Bottleneck Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2853302&lng=-151.36039127002712&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42372,7 +42409,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42381,7 +42418,7 @@
       "name": "Kingsley Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2873561&lng=-151.34713991842&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42457,7 +42494,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42466,7 +42503,7 @@
       "name": "Bottleneck Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.281836850000005&lng=-151.3638624425334&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42542,7 +42579,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42826,7 +42863,7 @@
       "name": "Kasilof 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 29 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 15,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.3399003&lng=-151.26074132195134&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -42912,7 +42949,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -42921,7 +42958,7 @@
       "name": "Kasilof 13",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.29307115&lng=-151.31672404173617&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -43002,7 +43039,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -43101,7 +43138,7 @@
       "name": "Kasilof 11",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.301145250000005&lng=-151.29824076267468&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -43177,7 +43214,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -43186,7 +43223,7 @@
       "name": "Martin Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.266238349999995&lng=-151.3545666337715&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -43272,7 +43309,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -48830,7 +48867,7 @@
       "name": "Anchor Point 4",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.7914707&lng=-151.76524720268077&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -48910,7 +48947,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -48920,7 +48957,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 10 cm snow since Oct 21; white on Nov 4 image",
-      "thickness_cm": 60,
+      "thickness_cm": 61,
       "last_clear_day": "2026-11-04",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.368073100000004&lng=-145.15213557281214&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-04T00:00:00.000Z&toTime=2026-11-04T23:59:59.999Z",
       "thumb": null,
@@ -49185,7 +49222,7 @@
       "label": "snow_covered",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 11 cm snow since Nov 8; no clear image",
-      "thickness_cm": 29,
+      "thickness_cm": 30,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.57216785&lng=-144.443590943606&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -49534,7 +49571,7 @@
       "name": "Loon Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 72 cm snow since Nov 15; no clear image since freeze-up; 72 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 73 cm snow since Nov 15; no clear image since freeze-up; 73 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 9,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.712764050000004&lng=-151.01044535486398&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -49615,7 +49652,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "72 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "73 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -50009,7 +50046,7 @@
       "name": "Homer 3",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 52 cm snow since Nov 15; no clear image; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 52 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 53 cm snow since Nov 15; no clear image; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 53 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.75859695&lng=-150.99046812090097&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -50090,7 +50127,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "52 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "53 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -50558,7 +50595,7 @@
       "name": "Homer 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "~3 cm est.; 15 cm snow since Nov 25; no clear image; measured 8 cm new snow at Mcneil Canyon (SNOTEL), Nov 27; new ice (froze about Nov 25): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "~3 cm est.; 17 cm snow since Nov 25; no clear image; measured 8 cm new snow at Mcneil Canyon (SNOTEL), Nov 27; new ice (froze about Nov 25): thin spots and skinned-over holes are common in the first week; 17 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 3,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.524710049999996&lng=-151.26626173995507&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -50643,7 +50680,7 @@
         },
         {
           "label": "Slush",
-          "text": "15 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "17 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -51131,8 +51168,8 @@
       "name": "Scotty Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 32 cm snow since Nov 7; no clear image since freeze-up; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 32 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 20,
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 7; no clear image since freeze-up; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.32407125&lng=-150.31889115043668&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w296112513.png",
@@ -51222,7 +51259,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "32 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -51326,8 +51363,8 @@
       "name": "Gate Lake",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 21,
+      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 22,
       "last_clear_day": "2026-10-28",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.3320342&lng=-150.5410231434444&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-10-28T00:00:00.000Z&toTime=2026-10-28T23:59:59.999Z",
       "thumb": "thumbs/w296129344.png",
@@ -51412,7 +51449,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -51421,8 +51458,8 @@
       "name": "Trapper Creek 4",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 21,
+      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 22,
       "last_clear_day": "2026-10-28",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.3352132&lng=-150.53834408674524&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-10-28T00:00:00.000Z&toTime=2026-10-28T23:59:59.999Z",
       "thumb": "thumbs/w296129351.png",
@@ -51507,7 +51544,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -51516,8 +51553,8 @@
       "name": "Trapper Creek 5",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 21,
+      "reason": "2+ in of ice (est.); 65 cm snow since Oct 28; dark on Oct 28 image: could be ice or open water; measured 8 cm new snow at Trapper Creek 2.2 N (CoCoRaHS), Nov 27; 65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 22,
       "last_clear_day": "2026-10-28",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.3431505&lng=-150.55047891000368&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-10-28T00:00:00.000Z&toTime=2026-10-28T23:59:59.999Z",
       "thumb": "thumbs/w296786450.png",
@@ -51602,7 +51639,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "65 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "65 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -52776,7 +52813,7 @@
       "name": "Fish Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 5 cm snow since Nov 6; no clear image since freeze-up; measured 3 cm new snow at Susitna Valley High (SNOTEL), Nov 28; pressure ridges likely after the warm-up (lake 1.2 mi across)",
+      "reason": "2+ in of ice (est.); 5 cm snow since Nov 6; no clear image since freeze-up; measured 3 cm new snow at Susitna Valley High (SNOTEL), Nov 28",
       "thickness_cm": 31,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.2496823&lng=-150.0629485421428&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -52864,12 +52901,7 @@
           "text": "Dark on image"
         }
       ],
-      "hazards": [
-        {
-          "label": "Pressure ridges",
-          "text": "Pressure ridges likely after the warm-up (lake 1.2 mi across)"
-        }
-      ],
+      "hazards": [],
       "photo": null
     },
     "w296887853": {
@@ -57914,7 +57946,7 @@
       "name": "Kasilof 21",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.29823515&lng=-151.37404145519938&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -57990,7 +58022,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -58545,7 +58577,7 @@
       "label": "snow_covered",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 5 cm snow since Nov 23; no clear image; new ice (froze about Nov 23): thin spots and skinned-over holes are common in the first week",
-      "thickness_cm": 10,
+      "thickness_cm": 11,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.71092325&lng=-151.28335884942345&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -65944,7 +65976,7 @@
       "name": "Kasilof 2",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 15; no clear image; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 29 cm snow since Nov 15; no clear image; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 15,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.330404349999995&lng=-151.2660099122944&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -66025,7 +66057,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -66279,7 +66311,7 @@
       "name": "Anchor Point 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 16 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 15 cm snow since Nov 24; no clear image; new ice (froze about Nov 24): thin spots and skinned-over holes are common in the first week; 15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.79494425&lng=-151.80092491273524&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -66359,7 +66391,7 @@
         },
         {
           "label": "Slush",
-          "text": "16 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "15 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -66368,7 +66400,7 @@
       "name": "Homer 4",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 52 cm snow since Nov 15; no clear image; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 52 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 53 cm snow since Nov 15; no clear image; measured 8 cm new snow at Nuka Glacier (SNOTEL), Nov 27; 53 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.775071&lng=-150.96072470442476&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -66449,7 +66481,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "52 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "53 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -66458,7 +66490,7 @@
       "name": "Clam Gulch 5",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2345172&lng=-151.31658090055817&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -66539,7 +66571,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -66728,7 +66760,7 @@
       "name": "Kasilof 5",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 29 cm snow since Nov 15; no clear image since freeze-up; measured 5 cm new snow at Soldotna 2.3 ESE (CoCoRaHS), Nov 27; 29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 15,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.3201998&lng=-151.30335352985153&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -66814,7 +66846,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "29 cm of snow on ~15 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -68023,7 +68055,7 @@
       "name": "Porcupine Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2784883&lng=-151.37550104265728&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -68099,7 +68131,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -70476,8 +70508,8 @@
       "name": "Tazlina 1",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 58,
+      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 59,
       "last_clear_day": "2026-11-07",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.0774655&lng=-146.411011768023&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-07T00:00:00.000Z&toTime=2026-11-07T23:59:59.999Z",
       "thumb": null,
@@ -70567,7 +70599,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -71201,8 +71233,8 @@
       "name": "Glennallen 21",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; white on Nov 1 image; 39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 62,
+      "reason": "2+ in of ice (est.); 39 cm snow since Oct 19; white on Nov 1 image; 39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 63,
       "last_clear_day": "2026-11-01",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.6048185&lng=-145.48195492766138&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-01T00:00:00.000Z&toTime=2026-11-01T23:59:59.999Z",
       "thumb": null,
@@ -71302,7 +71334,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~62 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "39 cm of snow on ~63 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -71376,7 +71408,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": null,
+      "featured_photo": "IkkT6MTZ3KgOWInD4LSz2TF5KfvsEovmiZq1PXxM34M",
       "timeline": [
         {
           "day": "2026-11-27",
@@ -72747,7 +72779,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 11 cm snow since Nov 8; no clear image",
-      "thickness_cm": 29,
+      "thickness_cm": 30,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.5575307&lng=-144.43271101290537&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -85360,7 +85392,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 11 cm snow since Oct 21; white on Nov 1 image; possible wind clearing Oct 30",
-      "thickness_cm": 59,
+      "thickness_cm": 60,
       "last_clear_day": "2026-11-01",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.40194505&lng=-146.02096514413978&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-01T00:00:00.000Z&toTime=2026-11-01T23:59:59.999Z",
       "thumb": null,
@@ -86738,7 +86770,7 @@
       "name": "Clam Gulch 3",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.2541136&lng=-151.36478501497052&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -86819,7 +86851,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -91160,7 +91192,7 @@
       "name": "Trena Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "~3 cm est.; 9 cm snow since Nov 26; no clear image; new ice (froze about Nov 26): thin spots and skinned-over holes are common in the first week; 9 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "~3 cm est.; 6 cm snow since Nov 26; no clear image; new ice (froze about Nov 26): thin spots and skinned-over holes are common in the first week; 6 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 3,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.451728&lng=-151.7081423426478&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -91240,7 +91272,7 @@
         },
         {
           "label": "Slush",
-          "text": "9 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "6 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -93590,111 +93622,6 @@
       ],
       "photo": null
     },
-    "r8922352": {
-      "name": "Portage 3",
-      "label": "unknown",
-      "confidence": "medium",
-      "reason": "2+ in of ice (est.); 1 cm snow since Nov 28; no clear image since Nov 22; patchy on Nov 22 image: grey ice with black patches (open water or newer, thinner ice)",
-      "thickness_cm": 9,
-      "last_clear_day": "2026-11-22",
-      "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.85275745&lng=-148.9999681869279&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-22T00:00:00.000Z&toTime=2026-11-22T23:59:59.999Z",
-      "thumb": "thumbs/r8922352.png",
-      "pinned": false,
-      "hidden": false,
-      "warning": null,
-      "kind": null,
-      "history": [
-        {
-          "day": "2026-11-16",
-          "label": "open_water"
-        },
-        {
-          "day": "2026-11-17",
-          "label": "freezing"
-        },
-        {
-          "day": "2026-11-18",
-          "label": "open_water"
-        },
-        {
-          "day": "2026-11-19",
-          "label": "open_water"
-        },
-        {
-          "day": "2026-11-20",
-          "label": "freezing"
-        },
-        {
-          "day": "2026-11-21",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-22",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-23",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-24",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-25",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-26",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-27",
-          "label": "snow_covered"
-        },
-        {
-          "day": "2026-11-28",
-          "label": "unknown"
-        }
-      ],
-      "came_in": null,
-      "last_report": null,
-      "featured_photo": null,
-      "timeline": [
-        {
-          "day": "2026-11-28",
-          "kind": "reset",
-          "text": "Thaw or rain, then refroze"
-        },
-        {
-          "day": "2026-11-22",
-          "kind": "image",
-          "text": "Grey on image"
-        },
-        {
-          "day": "2026-11-06",
-          "kind": "image",
-          "text": "Dark on image"
-        },
-        {
-          "day": "2026-10-28",
-          "kind": "image",
-          "text": "Dark on image"
-        },
-        {
-          "day": "2026-10-27",
-          "kind": "image",
-          "text": "Dark on image"
-        },
-        {
-          "day": "2026-10-22",
-          "kind": "image",
-          "text": "Dark on image"
-        }
-      ],
-      "hazards": [],
-      "photo": null
-    },
     "w644825910": {
       "name": "Wren Lake",
       "label": "snow_covered",
@@ -94433,7 +94360,7 @@
       "name": "Swan Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 43 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 44 cm snow since Nov 12; no clear image since freeze-up; measured 13 cm new snow at Summit Creek (SNOTEL), Nov 27; 44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 24,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.6234132&lng=-149.86715182991585&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -94524,7 +94451,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "43 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "44 cm of snow on ~24 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -96038,7 +95965,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": "AAXxFGnNfM-g5SVrKIqva4GQ1pld12j8sRO8tppiodM",
+      "featured_photo": "hywk2qWWAibsvfNJLGCW9E4NsOWqNhBJnyiNMI-nytQ",
       "timeline": [
         {
           "day": "2026-11-27",
@@ -96367,7 +96294,7 @@
       "name": "Clunie Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 33 cm snow since Nov 14; no clear image since freeze-up; 33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 14; no clear image since freeze-up; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.3532036&lng=-149.6078658391204&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -96448,7 +96375,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -96457,7 +96384,7 @@
       "name": "Lower Fire Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 28 cm snow since Nov 15; no clear image since freeze-up; 28 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 27 cm snow since Nov 15; no clear image since freeze-up; 27 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 12,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.35281215&lng=-149.54502673058164&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -96538,7 +96465,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "28 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "27 cm of snow on ~12 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -97462,8 +97389,8 @@
       "name": "Tazlina 9",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 58,
+      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 59,
       "last_clear_day": "2026-11-07",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.0909842&lng=-146.35034909912508&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-07T00:00:00.000Z&toTime=2026-11-07T23:59:59.999Z",
       "thumb": null,
@@ -97548,7 +97475,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -98177,8 +98104,8 @@
       "name": "Tazlina 3",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 58,
+      "reason": "2+ in of ice (est.); 37 cm snow since Oct 9; white on Nov 7 Landsat image; 37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 59,
       "last_clear_day": "2026-11-07",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=62.07642295&lng=-146.4002503950395&themeId=DEFAULT-THEME&datasetId=CDAS_L8_L9_LOTL1&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-07T00:00:00.000Z&toTime=2026-11-07T23:59:59.999Z",
       "thumb": null,
@@ -98268,7 +98195,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "37 cm of snow on ~58 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "37 cm of snow on ~59 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -99365,7 +99292,7 @@
       "label": "unknown",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 0 cm snow since Nov 28; dark on Nov 21 image: could be ice or open water",
-      "thickness_cm": 6,
+      "thickness_cm": 7,
       "last_clear_day": "2026-11-21",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.467851800000005&lng=-145.34047279475843&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-21T00:00:00.000Z&toTime=2026-11-21T23:59:59.999Z",
       "thumb": "thumbs/w807580987.png",
@@ -100315,7 +100242,7 @@
       "label": "snow_covered",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 11 cm snow since Nov 8; no clear image",
-      "thickness_cm": 29,
+      "thickness_cm": 30,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.556571500000004&lng=-144.44553697922038&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -100395,7 +100322,7 @@
       "label": "snow_covered",
       "confidence": "low",
       "reason": "2+ in of ice (est.); 11 cm snow since Nov 8; no clear image",
-      "thickness_cm": 29,
+      "thickness_cm": 30,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.5645101&lng=-144.445385526853&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -100773,8 +100700,8 @@
       "name": "Chitina 1",
       "label": "snow_covered",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 17 cm snow since Nov 8; no clear image since freeze-up; 17 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 25,
+      "reason": "2+ in of ice (est.); 17 cm snow since Nov 8; no clear image since freeze-up; 17 cm of snow on ~26 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 26,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.50394795&lng=-144.45147204036095&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -100854,7 +100781,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "17 cm of snow on ~25 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "17 cm of snow on ~26 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -101543,8 +101470,8 @@
       "name": "Emerald Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "~3 cm est.; 9 cm snow since Nov 25; no clear image; measured 8 cm new snow at Mcneil Canyon (SNOTEL), Nov 27; new ice (froze about Nov 25): thin spots and skinned-over holes are common in the first week; 9 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 3,
+      "reason": "~4 cm est.; 10 cm snow since Nov 25; no clear image; measured 8 cm new snow at Mcneil Canyon (SNOTEL), Nov 27; new ice (froze about Nov 25): thin spots and skinned-over holes are common in the first week; 10 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 4,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.627455049999995&lng=-151.06485237410948&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": null,
@@ -101628,7 +101555,7 @@
         },
         {
           "label": "Slush",
-          "text": "9 cm of snow on ~3 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "10 cm of snow on ~4 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -104603,7 +104530,7 @@
       "name": "Eagle River 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 33 cm snow since Nov 13; no clear image since freeze-up; 33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 13; no clear image since freeze-up; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.3501011&lng=-149.6339025003729&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -104694,7 +104621,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -104803,7 +104730,7 @@
       "name": "Eagle River 2",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 33 cm snow since Nov 14; no clear image; 33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 32 cm snow since Nov 14; no clear image; 32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 21,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.29392785&lng=-149.67074199973177&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -104879,7 +104806,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "33 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "32 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -107357,7 +107284,7 @@
       "name": "Wolf Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 25 cm snow since Nov 14; no clear image since freeze-up; 25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since freeze-up; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 20,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6442266&lng=-149.27935659093524&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -107425,6 +107352,11 @@
       "featured_photo": null,
       "timeline": [
         {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
           "day": "2026-11-14",
           "kind": "reset",
           "text": "Froze up"
@@ -107438,7 +107370,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "25 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~20 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -107447,8 +107379,8 @@
       "name": "Tyonek 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 17,
+      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.073638&lng=-151.14090270975407&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w1046234842.png",
@@ -107528,7 +107460,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -107537,8 +107469,8 @@
       "name": "First Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 17,
+      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.0673647&lng=-151.14578454909696&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w1046234843.png",
@@ -107618,7 +107550,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -108741,7 +108673,7 @@
       "name": "Chugiak 1",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 28 cm snow since Nov 15; no clear image; 28 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 27 cm snow since Nov 15; no clear image; 27 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 11,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.410911999999996&lng=-149.41772898665505&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -108817,7 +108749,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "28 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "27 cm of snow on ~11 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -109556,7 +109488,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": null,
+      "featured_photo": "U06X9YDFaGi3a8TaNvQHIwyDpB7OTnwoKFEdYMd98FM",
       "timeline": [
         {
           "day": "2026-11-27",
@@ -109597,7 +109529,7 @@
       "label": "unknown",
       "confidence": "medium",
       "reason": "2+ in of ice (est.); 0 cm snow since Nov 28; dark on Nov 21 image: could be ice or open water",
-      "thickness_cm": 6,
+      "thickness_cm": 7,
       "last_clear_day": "2026-11-21",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.46455595&lng=-145.30596783396027&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-21T00:00:00.000Z&toTime=2026-11-21T23:59:59.999Z",
       "thumb": "thumbs/w1092883898.png",
@@ -110320,8 +110252,8 @@
       "name": "Wasilla 9",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 23 cm snow since Nov 13; no clear image since freeze-up; 23 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 23,
+      "reason": "2+ in of ice (est.); 28 cm snow since Nov 14; no clear image since freeze-up; measured 15 cm new snow at Palmer 9.2 NW (CoCoRaHS), Nov 27; 28 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 22,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.6422155&lng=-149.38449528371962&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w1147990586.png",
@@ -110388,7 +110320,12 @@
       "featured_photo": null,
       "timeline": [
         {
-          "day": "2026-11-13",
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 9.2 NW"
+        },
+        {
+          "day": "2026-11-14",
           "kind": "reset",
           "text": "Froze up"
         },
@@ -110401,7 +110338,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "23 cm of snow on ~23 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "28 cm of snow on ~22 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -111380,7 +111317,7 @@
       "name": "Beluga Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 5 cm snow since Nov 23; no clear image; 5 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 7 cm snow since Nov 23; no clear image; 7 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 8,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=59.6428127&lng=-151.51122922083334&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -111456,7 +111393,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "5 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "7 cm of snow on ~8 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -112220,8 +112157,8 @@
       "name": "Tukallah Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 17,
+      "reason": "2+ in of ice (est.); 21 cm snow since Nov 14; no clear image since freeze-up; 21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.14370255&lng=-151.12410774409082&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
       "thumb": "thumbs/w1190039478.png",
@@ -112301,7 +112238,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "21 cm of snow on ~17 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "21 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -113665,7 +113602,7 @@
       "name": "Encelewski Lake",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image since freeze-up; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image since freeze-up; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.25628385&lng=-151.31158741502188&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -113746,7 +113683,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -113755,7 +113692,7 @@
       "name": "Kasilof 17",
       "label": "snow_covered",
       "confidence": "low",
-      "reason": "2+ in of ice (est.); 39 cm snow since Nov 15; no clear image; 39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
+      "reason": "2+ in of ice (est.); 43 cm snow since Nov 15; no clear image; 43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow",
       "thickness_cm": 16,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.29605585&lng=-151.34565614884843&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -113831,7 +113768,7 @@
       "hazards": [
         {
           "label": "Slush",
-          "text": "39 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
+          "text": "43 cm of snow on ~16 cm ice: heavy enough to flood it, expect slush under the snow"
         }
       ],
       "photo": null
@@ -115005,9 +114942,9 @@
     },
     "r18468312": {
       "name": "McKinley Lake",
-      "label": "open_water",
+      "label": "freezing",
       "confidence": "low",
-      "reason": "~2 cm est.; no snow recorded; no clear image",
+      "reason": "~2 cm est.; no snow since freeze-up on Nov 29; no clear image; new ice (froze about Nov 29): thin spots and skinned-over holes are common in the first week; windy thaw: ridges and cracks may be open water",
       "thickness_cm": 2,
       "last_clear_day": null,
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.46024185&lng=-145.18663865759328&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
@@ -115073,8 +115010,23 @@
       "came_in": null,
       "last_report": null,
       "featured_photo": null,
-      "timeline": [],
-      "hazards": [],
+      "timeline": [
+        {
+          "day": "2026-11-29",
+          "kind": "reset",
+          "text": "Froze up"
+        }
+      ],
+      "hazards": [
+        {
+          "label": "New ice",
+          "text": "New ice (froze about Nov 29): thin spots and skinned-over holes are common in the first week"
+        },
+        {
+          "label": "Pressure ridges",
+          "text": "Windy thaw: ridges and cracks may be open water"
+        }
+      ],
       "photo": null
     },
     "w1355694733": {
@@ -117159,7 +117111,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": "YoC6kiElwzJrOrhcQuXsJmPUF6hr2F_HHklKFAdFJxc",
+      "featured_photo": "5rvSo4HbgCD4wh3hEfBOSP26_gDXJs1seJbhtg5ECjc",
       "timeline": [
         {
           "day": "2026-11-22",
@@ -117414,7 +117366,7 @@
       ],
       "came_in": null,
       "last_report": null,
-      "featured_photo": null,
+      "featured_photo": "ADy8F1T0AqaiV14nUCEIFxG4znguellAjxG-2T3iBf8",
       "timeline": [
         {
           "day": "2026-11-24",
@@ -117430,6 +117382,77 @@
         {
           "label": "Slush",
           "text": "7 cm of snow on ~9 cm ice: heavy enough to flood it, expect slush under the snow"
+        }
+      ],
+      "photo": null
+    },
+    "a-twentymile-marsh": {
+      "name": "Twentymile Marsh",
+      "label": "likely_black_ice",
+      "confidence": "high",
+      "reason": "marsh: skater report Nov 26",
+      "thickness_cm": 0,
+      "last_clear_day": null,
+      "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.86448&lng=-148.9621184903607&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
+      "thumb": null,
+      "pinned": false,
+      "hidden": false,
+      "warning": null,
+      "kind": "marsh",
+      "history": [],
+      "came_in": "2026-11-29",
+      "last_report": {
+        "day": "2026-11-26",
+        "rating": "skated",
+        "grade": null
+      },
+      "featured_photo": null,
+      "timeline": [
+        {
+          "day": "2026-11-26",
+          "kind": "report",
+          "text": "Skated"
+        }
+      ],
+      "hazards": [],
+      "photo": null
+    },
+    "a-twentymile-river": {
+      "name": "Twentymile River",
+      "label": "unknown",
+      "confidence": "low",
+      "reason": "marsh: no skater report in the last two weeks (no ice model for marshes)",
+      "thickness_cm": 8,
+      "last_clear_day": null,
+      "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=60.89299&lng=-148.92718204545457&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
+      "thumb": null,
+      "pinned": false,
+      "hidden": false,
+      "warning": null,
+      "kind": "river",
+      "history": [],
+      "came_in": null,
+      "last_report": null,
+      "featured_photo": null,
+      "timeline": [
+        {
+          "day": "2026-11-28",
+          "kind": "reset",
+          "text": "Thaw or rain, then refroze"
+        }
+      ],
+      "hazards": [
+        {
+          "label": "New ice",
+          "text": "New ice (froze about Nov 23): thin spots and skinned-over holes are common in the first week"
+        },
+        {
+          "label": "Pressure ridges",
+          "text": "Windy thaw: ridges and cracks may be open water; many points and bays: expect ridges off points and across bay mouths"
+        },
+        {
+          "label": "Big ice",
+          "text": "Big ice (9.1 mi): expect leads, open areas and thinly refrozen leads; want 5 cm more ice than on a small pond; windy: sheets can shift and open new leads"
         }
       ],
       "photo": null
