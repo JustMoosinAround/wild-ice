@@ -45,6 +45,9 @@ def no_sleep(monkeypatch):
 @pytest.fixture
 def tmp_repo(tmp_path):
     shutil.copy(REPO / "config.yaml", tmp_path / "config.yaml")
+    # Stand-in groups off by default here (tests/test_groups.py and the test below cover them).
+    cfg_text = (tmp_path / "config.yaml").read_text(encoding="utf-8")
+    (tmp_path / "config.yaml").write_text(cfg_text.replace("  radius_mi: 3 ", "  radius_mi: 0 "), encoding="utf-8")
     data = tmp_path / "site" / "data"
     data.mkdir(parents=True)
     (data / "lakes.geojson").write_text(json.dumps({
@@ -1022,3 +1025,19 @@ def test_clear_day_satellite_pictures_kept_dated(tmp_path):
     for d in range(1, 9):
         keep_satellite(tmp_path, "w1", f"2026-11-0{d}", png)
     assert sorted(f.stem for f in (tmp_path / "w1").glob("*.jpg")) == [f"2026-11-0{d}" for d in range(3, 9)]
+
+
+def test_stand_in_checked_for_its_group(tmp_repo, mocked):
+    """Three remote lakes together: only the biggest gets satellite requests; the others
+    borrow its look and say so."""
+    cold_weather(mocked)
+    _three_lakes(tmp_repo)
+    cfg = tmp_repo / "config.yaml"
+    cfg.write_text(cfg.read_text(encoding="utf-8").replace("  radius_mi: 0 ", "  radius_mi: 3 "), encoding="utf-8")
+    client = FakeClient()
+    assert run(RUN, tmp_repo, ENV, session(), client) == 0
+    assert _s2_lakes(client) == 1
+    lakes = status_of(tmp_repo)["lakes"]
+    assert lakes["w2"]["via"] == {"id": "w1", "name": "Lake w1"}
+    assert "satellite via Lake w1" in lakes["w3"]["reason"]
+    assert "via" not in lakes["w1"]

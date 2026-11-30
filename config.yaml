@@ -130,6 +130,13 @@ pinned: []
 skate_areas:
   - Potter Marsh
 # Twentymile Marsh and Twentymile River have no map outline: they're drawn in areas.geojson.
+# Stand-ins: remote lakes near each other share one satellite check (the biggest is
+# checked, the rest borrow its look, "via <lake>"). Each still runs its own ice model.
+# Lakes with a report this season, pinned lakes and include_lakes always get their own.
+stand_ins:
+  radius_mi: 3        # group lakes within this distance of the stand-in
+  max_acres: 500      # bigger lakes always get their own check
+  min_road_mi: 0.25   # lakes by the road always get their own check
 # Lakes kept by name whatever their size or road distance (skated, but small or remote).
 include_lakes:
   - Grey Lake

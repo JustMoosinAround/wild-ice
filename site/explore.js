@@ -83,8 +83,10 @@ export function evidenceLine(d, runDate) {
   if (!e) return { text: d && (d.spot || d.kind) ? "No reports yet" : "No clear image yet", old: true };
   const old = days(e.day, runDate) > OLD_DAYS;
   if (e.rank === 0) return { text: `Skated ${when(e.day, runDate)}${e.r.grade ? ` (${e.r.grade})` : ""}`, old };
-  if (e.rank === 1) return { text: `Crack network seen ${shortDate(e.day)}`, old };
-  return { text: `Satellite ${shortDate(e.day)}`, old };
+  // A stand-in member's satellite look is its neighbour's.
+  const via = d.via && d.via.name ? ` (via ${d.via.name})` : "";
+  if (e.rank === 1) return { text: `Crack network seen ${shortDate(e.day)}${via}`, old };
+  return { text: `Satellite ${shortDate(e.day)}${via}`, old };
 }
 
 export function sortLakes(list, chip, props, ctx) {
