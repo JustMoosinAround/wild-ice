@@ -1,0 +1,18 @@
+name: osm-probe
+# One-off: print OpenStreetMap features around a place (for drawing skate areas). Safe to delete.
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -m 120 https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:90];(way["name"~"Twentymile"](60.78,-149.1,61.0,-148.8);relation["name"~"Twentymile"](60.78,-149.1,61.0,-148.8);way["natural"~"wetland|water"](60.83,-149.04,60.91,-148.9);relation["natural"~"wetland|water"](60.83,-149.04,60.91,-148.9);way["waterway"](60.83,-149.04,60.91,-148.9););out geom;' > osm.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("osm.json"))
+          for e in d["elements"]:
+              t = e.get("tags", {})
+              g = e.get("geometry") or [p for m in e.get("members", []) for p in (m.get("geometry") or [])]
+              print("EL", e["type"], e["id"], json.dumps(t), len(g))
+              print("GEOM", e["type"], e["id"], json.dumps([[round(p["lon"], 5), round(p["lat"], 5)] for p in g]))
+          PY
