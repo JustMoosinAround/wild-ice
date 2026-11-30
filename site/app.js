@@ -1268,7 +1268,8 @@ function renderTab() {
     });
   } else if (tab === "mine") {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
-      labelText: (l) => (STYLE[l] || STYLE.unknown).text, openLake: (id) => openLake(id, true) });
+      openLake: (id) => openLake(id, true), photoUrl, styleOf: (l) => STYLE[l] || STYLE.unknown,
+      geometry: (id) => layers.get(id)?.feature.geometry || null });
   } else if (tab === "upload") {
     renderUpload($("upload-view"), { joined: canLog(), features: [...features, ...spotFeatures], storage: store,
       sharedLink: takeShared(),

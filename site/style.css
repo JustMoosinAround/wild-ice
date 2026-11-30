@@ -436,3 +436,9 @@ body.embed #panel.page.full { top: 0; bottom: 0; }
 }
 #panel.full .close { position: fixed; top: calc(var(--bar-h, 57px) + 8px); right: max(12px, calc((100vw - 760px) / 2 - 56px)); }
 #panel.full .skater { padding-top: 20px; }
+
+/* My lakes: photo cards in a grid */
+.card-grid { list-style: none; margin: 8px 0 20px; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.card-grid .card { height: 100%; }
+.card-grid .card-photo, .card-grid .card-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }

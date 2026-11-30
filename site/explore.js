@@ -79,7 +79,8 @@ function when(day, runDate) {
 
 export function evidenceLine(d, runDate) {
   const e = evidence(d);
-  if (!e) return { text: "No clear image yet", old: true };
+  // Marshes, rivers and spots have no satellite check: only skaters' reports.
+  if (!e) return { text: d && (d.spot || d.kind) ? "No reports yet" : "No clear image yet", old: true };
   const old = days(e.day, runDate) > OLD_DAYS;
   if (e.rank === 0) return { text: `Skated ${when(e.day, runDate)}${e.r.grade ? ` (${e.r.grade})` : ""}`, old };
   if (e.rank === 1) return { text: `Crack network seen ${shortDate(e.day)}`, old };
