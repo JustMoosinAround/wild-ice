@@ -202,3 +202,30 @@ def test_measured_station_snow_used_in_backtest(root, fake_weather):
     fake_weather["measured"] = {"s": {DAY - timedelta(days=1): 15.0}}
     rows = run_backtest(_obs(root, "skated"), root, requests.Session(), _dark())
     assert rows[0].predicted is Label.SNOW_COVERED
+
+
+def test_icelog_items_one_per_lake_and_day_lakes_only():
+    from wildice.backtest import icelog_items
+    from wildice.models import Lake
+    sq = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+    lk = lambda i, kind=None: Lake(id=i, name=i, area_acres=10, road_mi=0, trail_mi=None, lat=61, lon=-150,
+                                   interior=sq, warning=None, kind=kind)
+    lakes = {"w1": lk("w1"), "a-m": lk("a-m", "marsh")}
+    reps = [{"lake_id": "w1", "day": "2025-01-02", "rating": "skated"},
+            {"lake_id": "w1", "day": "2025-01-02", "rating": "rough"},   # same day: first wins
+            {"lake_id": "a-m", "day": "2025-01-02", "rating": "skated"},  # marsh: no satellite check
+            {"lake_id": "w9", "day": "2025-01-02", "rating": "skated"},   # not in the catalog
+            {"lake_id": "w1", "day": "2025-01-05", "rating": "snow"}]
+    assert icelog_items(reps, lakes) == [{"lake_id": "w1", "day": "2025-01-02", "observed": "skated"},
+                                         {"lake_id": "w1", "day": "2025-01-05", "observed": "snow"}]
+
+
+def test_aggregate_names_no_lake_or_day():
+    from datetime import date
+    from wildice.backtest import Row, aggregate
+    from wildice.models import Confidence, Label
+    rows = [Row("w123", date(2025, 1, 2), "skated", Label.SNOW_COVERED, Confidence.LOW, "r", False),
+            Row("w456", date(2025, 1, 3), "skated", Label.LIKELY_BLACK_ICE, Confidence.HIGH, "r", True)]
+    out = aggregate(rows)
+    assert "skated  1/2 matched" in out and "misses: 1" in out
+    assert "w123" not in out and "2025-01-02" not in out

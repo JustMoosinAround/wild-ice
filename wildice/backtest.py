@@ -65,17 +65,20 @@ class _NoBudget:
         pass
 
 
-def run_backtest(obs_path: Path, root: Path, session, client) -> list[Row]:
+def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] | None = None) -> list[Row]:
+    """Replay each observation; `items` (from the ice log) replaces the yaml file."""
     root = Path(root)
     cfg = load_config(root / "config.yaml")
     lake_list = load_catalog(root / "site" / "data" / "lakes.geojson")
     lakes = {lake.id: lake for lake in lake_list}
     points = cell_points(lake_list)  # same request point per cell as the daily job
     pinned, hidden = load_prefs(cfg, root / "prefs")
-    doc = yaml.safe_load(Path(obs_path).read_text(encoding="utf-8")) or {}
+    if items is None:
+        doc = yaml.safe_load(Path(obs_path).read_text(encoding="utf-8")) or {}
+        items = doc.get("observations") or []
     rows: list[Row] = []
     snow_cache: dict = {}
-    for item in doc.get("observations") or []:
+    for item in items:
         lake_id, observed = str(item.get("lake_id")), str(item.get("observed"))
         try:
             day = _as_date(item.get("day"))
@@ -154,13 +157,72 @@ def summarize(rows: list[Row]) -> str:
     return "\n".join(lines)
 
 
+ICELOG_SINCE = date(2020, 8, 1)
+
+
+def icelog_items(reports: list[dict], lakes: dict) -> list[dict]:
+    """Observations from members' trip reports: one per lake and day (the first rating
+    wins), lakes only (marshes and rivers have no satellite check to test)."""
+    out, seen = [], set()
+    for r in reports:
+        lake_id, day, rating = str(r.get("lake_id")), str(r.get("day")), str(r.get("rating"))
+        lake = lakes.get(lake_id)
+        if rating not in EXPECTED or lake is None or lake.kind is not None or (lake_id, day) in seen:
+            continue
+        seen.add((lake_id, day))
+        out.append({"lake_id": lake_id, "day": day, "observed": rating})
+    return out
+
+
+def aggregate(rows: list[Row]) -> str:
+    """Totals only: safe for a public job log (no lakes or days)."""
+    ok = [r for r in rows if r.error is None]
+    lines = [f"cases: {len(rows)} (errors {len(rows) - len(ok)})"]
+    for obs in EXPECTED:
+        sub = [r for r in ok if r.observed == obs]
+        if sub:
+            lines.append(f"  {obs:<7} {sum(r.match for r in sub)}/{len(sub)} matched")
+    lines.append(f"false alerts: {sum(r.predicted is Label.LIKELY_BLACK_ICE and r.observed != 'skated' for r in ok)}")
+    lines.append(f"misses: {sum(r.observed == 'skated' and r.predicted is not Label.LIKELY_BLACK_ICE for r in ok)}")
+    from collections import Counter
+    said = Counter(r.predicted.value for r in ok if r.observed == "skated")
+    lines.append("on skated days the app said: " + ", ".join(f"{k} {v}" for k, v in said.most_common()))
+    return "\n".join(lines)
+
+
+def post_results(rows: list[Row], base: str, token: str, session) -> None:
+    """Per-trip results go to the worker (owner-only), never to the log."""
+    body = {"run_at": date.today().isoformat(), "rows": [
+        {"lake_id": r.lake_id, "day": str(r.day), "observed": r.observed,
+         "predicted": r.predicted.value if r.error is None else None, "match": r.match,
+         "reason": r.reason, "note": r.note, "error": r.error} for r in rows]}
+    resp = session.post(f"{base.rstrip('/')}/api/calibration", json=body,
+                        headers={"Authorization": f"Bearer {token}"}, timeout=60)
+    resp.raise_for_status()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    obs = Path(args[0]) if args else Path("backtest.yaml")
     session = make_session()
     cid, secret = os.environ.get("CDSE_CLIENT_ID"), os.environ.get("CDSE_CLIENT_SECRET")
     client = CopernicusClient(cid, secret, session) if cid and secret else None
     print("imagery: " + ("Copernicus" if client else "none (CDSE env not set; weather only)"))
+    if args and args[0] == "--icelog":
+        # Members' trip reports as known days. Private: totals here, details to the worker.
+        from wildice.icelog import fetch_export
+        base, token = os.environ["ICELOG_URL"], os.environ["ICELOG_TOKEN"]
+        export = fetch_export(base, token, ICELOG_SINCE, session)
+        if export is None:
+            print("ice log unavailable")
+            return 1
+        lakes = {l.id: l for l in load_catalog(Path("site/data/lakes.geojson"))}
+        items = icelog_items(export.reports, lakes)
+        rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
+        print(aggregate(rows))
+        post_results(rows, base, token, session)
+        print("per-trip results: on the Review page")
+        return 0
+    obs = Path(args[0]) if args else Path("backtest.yaml")
     print(summarize(run_backtest(obs, Path.cwd(), session, client)))
     return 0
 

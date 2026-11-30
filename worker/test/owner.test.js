@@ -50,3 +50,15 @@ describe("names", () => {
     expect((await call("PUT", "/api/me", { body: { name: "Sammy" }, token: sam })).status).toBe(200);
   });
 });
+
+describe("calibration results", () => {
+  it("the job posts them with the service token; only the owner reads them", async () => {
+    const ok = await owner();
+    const fk = await friend(ok, "Pat");
+    const rows = [{ lake_id: "w1", day: "2025-01-02", observed: "skated", predicted: "snow_covered", match: false }];
+    expect((await call("POST", "/api/calibration", { body: { run_at: "2026-12-01", rows }, token: fk })).status).toBe(401);
+    expect((await call("POST", "/api/calibration", { body: { run_at: "2026-12-01", rows }, token: "test-service" })).status).toBe(200);
+    expect((await call("GET", "/api/calibration", { token: fk })).status).toBe(403);
+    expect((await (await call("GET", "/api/calibration", { token: ok })).json()).rows).toEqual(rows);
+  });
+});
