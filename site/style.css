@@ -122,7 +122,7 @@ button.act.rep { display: flex; align-items: center; justify-content: center; ga
 .featured figure { flex: none; width: 82%; max-width: 360px; scroll-snap-align: start; }
 .featured:empty { display: none; }
 .featured figure { margin: 0; }
-.featured img[loading] { cursor: zoom-in; }
+.featured img, img.hero-photo, .trip-photo { cursor: zoom-in; }
 .featured img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; background: var(--line); }
 .featured figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .comments { list-style: none; margin: 8px 0; padding: 0; }
@@ -457,3 +457,18 @@ body.embed #panel.page.full { top: 0; bottom: 0; }
 svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(--line); }
 .hero-art svg.hybrid { aspect-ratio: 21 / 9; border-radius: 14px; }
 .hybrid-wrap { position: relative; }
+
+/* full-screen photo viewer */
+.viewer { position: fixed; inset: 0; z-index: 5000; background: rgba(0, 0, 0, .94); display: flex; align-items: center; justify-content: center;
+  padding: calc(48px + var(--sat)) 12px calc(64px + var(--sab)); }
+.viewer-img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; user-select: none; }
+.viewer-close { position: absolute; top: calc(8px + var(--sat)); right: 8px; width: 44px; height: 44px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: #fff; font-size: 20px; cursor: pointer; }
+.viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 64px; border: 0; border-radius: 10px;
+  background: rgba(255, 255, 255, .1); color: #fff; font-size: 36px; line-height: 1; cursor: pointer; }
+.viewer-nav.prev { left: 8px; } .viewer-nav.next { right: 8px; }
+.viewer-nav[hidden] { display: none; }
+.viewer-foot { position: absolute; left: 0; right: 0; bottom: calc(12px + var(--sab)); display: flex; justify-content: space-between;
+  gap: 12px; padding: 0 16px; color: #d8e6ea; font-size: 14px; }
+.viewer-cap { margin: 0; }
+@media (pointer: coarse) { .viewer-nav { display: none; } }
