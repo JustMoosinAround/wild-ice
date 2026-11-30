@@ -8,6 +8,11 @@ export async function hash(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// A member's public id for skater-page links: 10 hex characters.
+export function newPublicId() {
+  return [...crypto.getRandomValues(new Uint8Array(5))].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 export function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -107,8 +112,8 @@ export async function redeem(env, request) {
   } else {
     friendId = crypto.randomUUID();
     await env.DB.prepare(
-      "INSERT INTO friends (id, name, role, created_at) VALUES (?, ?, ?, ?)",
-    ).bind(friendId, name, inv.role, now()).run();
+      "INSERT INTO friends (id, name, role, created_at, public_id) VALUES (?, ?, ?, ?, ?)",
+    ).bind(friendId, name, inv.role, now(), newPublicId()).run();
   }
   const key = newToken();
   await env.DB.prepare(
@@ -164,8 +169,8 @@ export async function join(env, request) {
   if (n >= JOINS_PER_DAY) throw new HttpError(429, "Too many sign-ups from here today, try again tomorrow");
   if (!(await verifyTurnstile(env, body.turnstile_token, ip))) throw new HttpError(403, "Please complete the check and try again");
   const friendId = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO friends (id, name, role, created_at, join_hash) VALUES (?, ?, 'friend', ?, ?)")
-    .bind(friendId, name, now(), joinHash).run();
+  await env.DB.prepare("INSERT INTO friends (id, name, role, created_at, join_hash, public_id) VALUES (?, ?, 'friend', ?, ?, ?)")
+    .bind(friendId, name, now(), joinHash, newPublicId()).run();
   const key = newToken();
   await env.DB.prepare("INSERT INTO devices (key_hash, friend_id, created_at, label) VALUES (?, ?, ?, ?)")
     .bind(await hash(key), friendId, now(), phoneLabel(request.headers.get("User-Agent"))).run();

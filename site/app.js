@@ -6,7 +6,7 @@ import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
 import { renderUpload } from "./views/upload-view.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
-import { renderTrips, tripCard } from "./views/trips-view.js";
+import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, shortDate } from "./explore.js";
@@ -15,7 +15,7 @@ import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, flushReports, getDevice, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 
@@ -95,7 +95,7 @@ function addSpots(list) {
     if (status.lakes[sp.id]) continue;
     const r = sp.last_report;
     status.lakes[sp.id] = { name: sp.name, label: (r && SPOT_LABEL[r.rating]) || "unknown", spot: true, kind: sp.kind,
-      added_by: sp.added_by, hidden: false, history: [], hazards: [],
+      added_by: sp.added_by, added_by_id: sp.added_by_id, hidden: false, history: [], hazards: [],
       last_report: r ? { day: r.day, rating: r.rating, grade: r.grade } : null };
     features.push({ type: "Feature", properties: { id: sp.id, name: sp.name, lat: sp.lat, lon: sp.lon, spot: true, kind: sp.kind }, geometry: null });
     spotFeatures.push(spotFeature(sp));
@@ -532,12 +532,13 @@ function renderSpot(id, d) {
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
   chip.style.color = ["snow_covered", "unknown", "likely_black_ice"].includes(d.label) ? "#04090c" : "#fff";
-  const last = d.last_report ? `Last report ${shortDay(d.last_report.day)}: ${REPORT[d.last_report.rating]?.text || d.last_report.rating}${d.last_report.grade ? " " + d.last_report.grade : ""}.` : "No reports in the last 2 weeks.";
+  const last = d.last_report ? `${REPORT[d.last_report.rating]?.text || d.last_report.rating}${d.last_report.grade ? " " + d.last_report.grade : ""} ${shortDay(d.last_report.day)}.` : "No recent reports.";
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
     heroSection({ d, photo: null, chip, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
-    el("p", { class: "meta", text: `${last} Added by ${d.added_by || "a skater"}. No satellite or ice model here: marshes, rivers and sloughs freeze their own way, so this spot's colour comes only from skaters' reports. Check the ice yourself.` }));
+    el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }),
+      ". Colour comes from skaters' reports only."));
   panel.classList.add("page");
   if (canLog()) panel.append(reportSection(id));
   if (WORKER_URL) panel.append(iceLogSection(id));
@@ -624,7 +625,27 @@ function tripOpts(withLake) {
     avatar: (r) => avatarEl(avatarUrl(WORKER_URL, r.avatar), r.name, 36),
     canKudos: !!getDevice(store),
     onKudos: (r) => giveKudos(r.id, ICELOG),
+    openSkater: (who) => { location.hash = "#skater=" + who; },
   };
+}
+
+// A skater's public page: who they are, where they've skated, every trip report.
+async function showSkater(who) {
+  if (!WORKER_URL) return;
+  const body = el("div", { class: "skater" }, el("p", { class: "meta", text: "Loading…" }));
+  openPage("", body);
+  const p = await loadSkater(ICELOG, who).catch(() => null);
+  if (!p) { body.replaceChildren(el("p", { class: "meta", text: "Couldn't find that skater." })); return; }
+  const facts = [`${p.reports_count} trip${p.reports_count === 1 ? "" : "s"}`, `${p.places} place${p.places === 1 ? "" : "s"}`,
+    p.spots_added ? `${p.spots_added} spot${p.spots_added === 1 ? "" : "s"} added` : "",
+    "since " + new Date(p.joined + "-01T12:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" })].filter(Boolean);
+  const opts = { ...tripOpts(true), openSkater: null, hideWho: true };
+  body.replaceChildren(
+    el("div", { class: "skater-head" }, avatarEl(avatarUrl(WORKER_URL, p.avatar), p.name, 64),
+      el("div", {}, el("h2", { text: p.name }), el("p", { class: "meta", text: facts.join(" · ") }))),
+    p.reports.length ? el("ol", { class: "trips" }, ...p.reports.map((r) => tripCard(r, opts)))
+      : el("p", { class: "meta", text: "No trip reports yet." }));
+  $("panel").querySelector("h2").remove(); // openPage's empty title
 }
 
 // Embedded on a phone: one finger scrolls the host page, two fingers move and zoom the map.
@@ -1027,6 +1048,8 @@ function routeHash() {
   if (location.hash === "#join") { showJoin(); return; }
   if (location.hash === "#login") { showJoin("login"); return; }
   if (location.hash.startsWith("#reset=")) { showReset(location.hash.slice(7)); return; }
+  const sk = location.hash.match(/^#skater=([0-9a-f]{10})$/);
+  if (sk) { showSkater(sk[1]); return; }
   if (location.hash === "#skateable") { showTab("explore"); return; }
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }

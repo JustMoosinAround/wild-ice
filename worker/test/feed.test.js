@@ -29,4 +29,19 @@ describe("trip reports", () => {
     const fk = await friend(await owner(), "Pat");
     expect((await call("POST", "/api/reports", { body: report({ story: "see www.spam.com/x" }), token: fk })).status).toBe(400);
   });
+
+  it("names link to a skater page with all their reports, notes left out", async () => {
+    const fk = await friend(await owner(), "Pat");
+    await call("POST", "/api/reports", { body: report({ day: "2023-01-15", story: "Old one", note: "private", track_minutes: 60, gps: { lat: 61.1, lon: -149.9, source: "device" } }), token: fk });
+    await call("POST", "/api/reports", { body: report({ lake_id: "w456" }), token: fk });
+    const feed = (await (await call("GET", "/api/feed")).json()).reports;
+    expect(feed).toHaveLength(1); // the 2023 report is too old for the feed
+    expect(feed[0].who).toMatch(/^[0-9a-f]{10}$/);
+    const page = await (await call("GET", `/api/skaters/${feed[0].who}`)).json();
+    expect(page).toMatchObject({ name: "Pat", reports_count: 2, places: 2, spots_added: 0 });
+    expect(page.reports.map((r) => r.day)).toContain("2023-01-15");
+    expect(JSON.stringify(page)).not.toContain("private");
+    expect(page.id).toBeUndefined();
+    expect((await call("GET", "/api/skaters/0000000000")).status).toBe(404);
+  });
 });

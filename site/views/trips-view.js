@@ -16,9 +16,16 @@ const RATING = { skated: "Skated", rough: "Rough ice", snow: "Snow on ice", wate
 
 // opts: {lakeName(id), openLake(id) | null, photoUrl(publicId), avatar(r) -> Node,
 //        canKudos: bool, onKudos(r) -> Promise<{kudos, gave_kudos} | null>}
+// A member's name; a link to their skater page when there is one.
+export function skaterName(name, who, openSkater) {
+  if (!who || !openSkater) return el("b", { text: name || "A skater" });
+  return el("a", { class: "skater-link", href: "#skater=" + who, text: name || "A skater",
+    onclick: (e) => { e.preventDefault(); openSkater(who); } });
+}
+
 export function tripCard(r, opts) {
-  const head = el("div", { class: "trip-head" }, opts.avatar(r),
-    el("span", { class: "trip-who" }, el("b", { text: r.name }),
+  const head = el("div", { class: "trip-head" }, opts.hideWho ? null : opts.avatar(r),
+    el("span", { class: "trip-who" }, opts.hideWho ? null : skaterName(r.name, r.who, opts.openSkater),
       el("span", { class: "meta" }, opts.openLake
         ? el("button", { type: "button", class: "linkish", text: opts.lakeName(r.lake_id), onclick: () => opts.openLake(r.lake_id) })
         : null, (opts.openLake ? " · " : "") + shortDate(r.day))));

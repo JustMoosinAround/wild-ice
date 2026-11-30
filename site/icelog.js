@@ -254,6 +254,13 @@ export async function loadFeed({ fetch, storage, base }) {
   return res.data.reports;
 }
 
+// A skater's public page (name, photo, places, all their trip reports).
+export async function loadSkater({ fetch, storage, base }, publicId) {
+  const res = await call(base, `/api/skaters/${encodeURIComponent(publicId)}`, { fetch, token: getDevice(storage)?.key });
+  if (res.status !== 200) throw new Error("skater");
+  return res.data;
+}
+
 // Accounts: sign up / log in / reset password; each success saves this device's key.
 async function keyCall(path, body, { fetch, storage, base }) {
   try {

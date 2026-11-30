@@ -9,7 +9,8 @@ body { display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-ser
 #banner { background: var(--warn-bg); color: var(--warn-fg); padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px; font-size: 14px; }
 #bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: calc(8px + env(safe-area-inset-top)) calc(var(--gutter) + env(safe-area-inset-right)) 8px calc(var(--gutter) + env(safe-area-inset-left)); border-bottom: 1px solid var(--line); position: relative; z-index: 1100; }
 #banner:not([hidden]) + #bar { padding-top: 8px; }
-#bar h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 500; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; margin: 0; }
+#bar h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 500; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; margin: 0; display: flex; align-items: center; gap: 10px; }
+#bar h1 .brand-mark { width: 30px; height: 30px; border-radius: 7px; flex: none; }
 #map { flex: 1; min-height: 0; }
 #msg { position: fixed; bottom: calc(76px + var(--sab)); top: auto; left: var(--gutter); right: var(--gutter); z-index: 1000; background: var(--bad-bg); color: var(--bad-fg); padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 #panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; /* above the header bar, so the X is never covered */ max-height: 70vh; overflow-y: auto; background: var(--bg);
@@ -351,6 +352,10 @@ a.join-btn { display: inline-flex; align-items: center; min-height: 44px; paddin
 .trip-head { display: flex; align-items: center; gap: 10px; }
 .trip-who { display: flex; flex-direction: column; }
 .trip-who .linkish { font-size: 14px; }
+.skater-link { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; }
+.skater-link:hover { text-decoration-color: currentColor; }
+.skater-head { display: flex; gap: 14px; align-items: center; margin: 4px 0 16px; }
+.skater-head h2 { margin: 0; }
 .trip-facts { margin: 0; font-weight: 600; font-size: 14px; }
 .trip-story { margin: 0; white-space: pre-wrap; }
 .trip-photo { width: 100%; border-radius: 8px; max-height: 360px; object-fit: cover; }
