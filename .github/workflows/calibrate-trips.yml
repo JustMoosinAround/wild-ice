@@ -1,0 +1,26 @@
+name: calibrate-trips
+
+# Run by hand. Replays the satellite check on every lake-day members reported
+# (skated, snow, open water, rough) and scores it. The log shows totals only;
+# the per-trip results go to the worker, for the owner's Review page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - env:
+          CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+          CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+          ICELOG_URL: ${{ secrets.ICELOG_URL }}
+          ICELOG_TOKEN: ${{ secrets.ICELOG_TOKEN }}
+        run: python -m wildice.backtest --icelog | tee -a "$GITHUB_STEP_SUMMARY"

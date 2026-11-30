@@ -472,3 +472,7 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
   gap: 12px; padding: 0 16px; color: #d8e6ea; font-size: 14px; }
 .viewer-cap { margin: 0; }
 @media (pointer: coarse) { .viewer-nav { display: none; } }
+
+.calib-list { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
+.calib-list li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.calib-list li.miss b { color: #f0a35e; }

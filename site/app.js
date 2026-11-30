@@ -1533,6 +1533,23 @@ async function showReview() {
         `${d.reports_30d} reports in 30 days`].filter(Boolean).join(" · ") }),
       el("p", { class: "meta", text: "Anonymous." }));
   }).catch(() => {});
+  // How the satellite check did on your own trips (run by hand: calibrate-trips job).
+  const calib = el("section", { class: "calib" });
+  body.append(calib);
+  ownerCall("/api/calibration", ICELOG).then((cr) => {
+    if (!cr || cr.status !== 200 || !cr.data.rows.length) return;
+    const rows = cr.data.rows.filter((x) => !x.error);
+    const sk = rows.filter((x) => x.observed === "skated");
+    const label = (l) => (STYLE[l] || STYLE.unknown).text;
+    const list = el("ol", { class: "calib-list" }, ...rows
+      .sort((a, b) => Number(a.match) - Number(b.match) || b.day.localeCompare(a.day))
+      .map((x) => el("li", { class: x.match ? "ok" : "miss" },
+        el("b", { text: info(x.lake_id)?.name || x.lake_id }),
+        el("span", { class: "meta", text: ` ${shortDate(x.day)} · you: ${x.observed} · app: ${label(x.predicted)}` }))));
+    calib.append(el("h3", { text: "Satellite vs your trips" }),
+      el("p", { class: "meta", text: `Skated days called skateable: ${sk.filter((x) => x.match).length}/${sk.length} · run ${shortDate(cr.data.run_at)}` }),
+      el("details", {}, el("summary", { text: "Each trip" }), list));
+  }).catch(() => {});
   const decide = (path, action, row) => async () => {
     row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
     const res = await ownerCall(path, { ...ICELOG, method: "POST", body: { action } }).catch(() => null);
