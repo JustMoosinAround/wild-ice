@@ -15,7 +15,7 @@ import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, flushReports, getDevice, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 
@@ -263,6 +263,7 @@ function addMapTools() {
   }
   // A tap on a chip redraws the sheet, detaching the chip; Leaflet then sees a map click. Ignore those.
   map.on("click", (e) => { if (e.originalEvent?.target?.isConnected !== false) closeTool(); });
+  map.on("contextmenu", (e) => { if (isOwner()) ownerAddSpot(e.latlng); });
   paintFilterButton();
   if (mapFilter.maxMiles) locate();
 }
@@ -502,7 +503,8 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     if (!box.isConnected) return;
     // The newest skater photo leads the page right away (the daily run catches up later).
     if (hero && ph && ph.length) {
-      const src = `${WORKER_URL}/api/photos/${encodeURIComponent(ph[0].public_id)}`;
+      const lead = ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : ph[0].public_id;
+      const src = `${WORKER_URL}/api/photos/${encodeURIComponent(lead)}`;
       let img = hero.querySelector(".hero-photo");
       if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }
       if (img.getAttribute("src") !== src) img.src = src;
@@ -510,15 +512,30 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     if (!reports.length) trips.append(el("li", { class: "meta", text: "None yet." }));
     for (const r of reports) trips.append(tripCard(r, tripOpts(false)));
     for (const p of ph || []) {
-      photos.append(el("figure", {},
+      const fig = el("figure", {},
         el("img", { src: `${WORKER_URL}/api/photos/${encodeURIComponent(p.public_id)}`, alt: "Photo of the lake", loading: "lazy" }),
         el("figcaption", {}, avatarEl(avatarUrl(WORKER_URL, p.avatar), p.credit || "A skater", 20),
-          document.createTextNode(" " + (p.credit || "A skater") + ", " + photoDay(p.created_at)))));
+          document.createTextNode(" " + (p.credit || "A skater") + ", " + photoDay(p.created_at))));
+      if (isOwner()) {
+        const isCover = lakeEdits[id]?.cover === p.public_id;
+        fig.append(el("div", { class: "owner-row" },
+          ownerBtn(isCover ? "★ Cover" : "Make cover", async () => {
+            if (await saveLakeEdit(id, { cover: isCover ? null : p.public_id })) openLake(id, false);
+          }),
+          ownerBtn("Delete", async () => {
+            if (await ownerDelete(`/api/owner/photos/${encodeURIComponent(p.public_id)}`, "photo", fig) && isCover) {
+              lakeEdits[id].cover = null;
+            }
+          })));
+      }
+      photos.append(fig);
     }
     if (!comments.length) list.append(el("li", { class: "meta", text: "None yet." }));
     for (const c of comments) {
-      list.append(el("li", { class: "comment" }, avatarEl(avatarUrl(WORKER_URL, c.avatar), c.name, 32),
-        el("div", {}, el("b", { text: c.name }), el("span", { class: "meta", text: " · " + shortDay(c.created_at.slice(0, 10)) }), el("p", { text: c.text }))));
+      const li = el("li", { class: "comment" }, avatarEl(avatarUrl(WORKER_URL, c.avatar), c.name, 32),
+        el("div", {}, el("b", { text: c.name }), el("span", { class: "meta", text: " · " + shortDay(c.created_at.slice(0, 10)) }), el("p", { text: c.text }),
+          isOwner() && c.id ? ownerBtn("Delete", () => ownerDelete(`/api/owner/comments/${encodeURIComponent(c.id)}`, "comment", li)) : null));
+      list.append(li);
     }
   });
   return box;
@@ -540,6 +557,9 @@ function renderSpot(id, d) {
     el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }),
       ". Colour comes from skaters' reports only."));
   panel.classList.add("page");
+  if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete spot", onclick: async () => {
+    if (await ownerDelete(`/api/spots/${id}/hide`, "spot", null)) { location.hash = ""; location.reload(); }
+  } })));
   if (canLog()) panel.append(reportSection(id));
   if (WORKER_URL) panel.append(iceLogSection(id));
   panel.hidden = false;
@@ -616,6 +636,93 @@ function photoDay(iso) {
   return d.toLocaleDateString("en-US", opts);
 }
 
+// --- owner tools: rename or remove a lake, pick its cover, delete photos, comments,
+// trip reports and spots, add a spot anywhere (long-press the map). Owner's device only.
+let lakeEdits = {};       // {lakeId: {name, cover, hidden}} from the server
+const catalogName = {};   // names before any owner rename
+
+function applyEdits(edits) {
+  lakeEdits = edits || {};
+  const owner = isOwner();
+  for (const [id, e] of Object.entries(lakeEdits)) {
+    const d = status.lakes[id];
+    if (!d) continue;
+    if (!(id in catalogName)) catalogName[id] = d.name;
+    if (e.name) setLakeName(id, e.name);
+    if (e.cover) d.featured_photo = e.cover;
+    if (e.hidden) {
+      if (owner) d.hidden = true;
+      else delete status.lakes[id];
+    }
+  }
+  // Removed lakes are gone for everyone but the owner (who sees them faded).
+  if (!owner) features = features.filter((f) => !lakeEdits[f.properties.id]?.hidden);
+}
+
+function setLakeName(id, name) {
+  const d = status.lakes[id];
+  if (d) d.name = name;
+  const f = features.find((x) => x.properties.id === id);
+  if (f) f.properties.name = name;
+}
+
+async function saveLakeEdit(id, body) {
+  const r = await ownerCall(`/api/owner/lakes/${encodeURIComponent(id)}`, { ...ICELOG, method: "PUT", body }).catch(() => null);
+  if (!r || r.status !== 200) { showMsg(r?.data?.error || "Couldn't save, try again"); return null; }
+  const d = info(id);
+  if (!(id in catalogName) && d) catalogName[id] = d.name;
+  lakeEdits[id] = r.data;
+  if ("name" in body) setLakeName(id, r.data.name || catalogName[id]);
+  if ("cover" in body && d) d.featured_photo = r.data.cover || d.featured_photo;
+  return r.data;
+}
+
+function lakeOwnerTools(id, d) {
+  const removed = !!lakeEdits[id]?.hidden;
+  return el("div", { class: "row owner-tools" },
+    el("button", { class: "act", text: "Rename", onclick: async () => {
+      const n = prompt("Name (leave blank for the map's own name)", lakeEdits[id]?.name || d.name || "");
+      if (n === null) return;
+      if (await saveLakeEdit(id, { name: n })) { build(); openLake(id, false); }
+    } }),
+    el("button", { class: "act" + (removed ? " on" : ""), text: removed ? "Removed · restore" : "Remove lake", onclick: async () => {
+      if (!removed && !confirm("Remove this lake from the app for everyone?")) return;
+      if (!(await saveLakeEdit(id, { hidden: !removed }))) return;
+      setPref(id, removed ? "unhide" : "hide"); // the daily run skips it too
+    } }));
+}
+
+// Small owner buttons under a photo, comment, trip report or spot.
+function ownerBtn(text, onclick) {
+  return el("button", { type: "button", class: "owner-btn", text, onclick });
+}
+
+async function ownerDelete(path, what, node) {
+  if (!confirm(`Delete this ${what}?`)) return false;
+  const method = path.startsWith("/api/owner/") ? "DELETE" : "POST";
+  const r = await ownerCall(path, { ...ICELOG, method, body: method === "POST" ? { action: "remove" } : undefined }).catch(() => null);
+  if (!r || r.status !== 200) { showMsg(r?.data?.error || "Couldn't delete, try again"); return false; }
+  node?.remove();
+  return true;
+}
+
+// Long-press (or right-click) the map: add a spot there.
+function ownerAddSpot(latlng) {
+  const name = el("input", { type: "text", maxlength: "60", placeholder: "Name", "aria-label": "Spot name" });
+  const kind = el("select", { "aria-label": "Kind" },
+    ...Object.entries(SPOT_KIND).map(([v, t]) => el("option", { value: v, text: t })));
+  const save = el("button", { class: "act", text: "Add spot", onclick: async () => {
+    const r = await ownerCall("/api/owner/spots", { ...ICELOG, method: "POST",
+      body: { name: name.value, kind: kind.value, lat: +latlng.lat.toFixed(5), lon: +latlng.lng.toFixed(5) } }).catch(() => null);
+    if (!r || r.status !== 200) { showMsg(r?.data?.error || "Couldn't add, try again"); return; }
+    location.hash = "#lake=" + r.data.id;
+    location.reload();
+  } });
+  openPage("Add a spot", el("p", { class: "meta", text: `${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}` }),
+    el("div", { class: "owner-form" }, name, kind, save));
+  name.focus();
+}
+
 // Shared options for trip report cards (feed and lake pages).
 function tripOpts(withLake) {
   return {
@@ -626,6 +733,7 @@ function tripOpts(withLake) {
     canKudos: !!getDevice(store),
     onKudos: (r) => giveKudos(r.id, ICELOG),
     openSkater: (who) => { location.hash = "#skater=" + who; },
+    onDelete: isOwner() ? (r, node) => ownerDelete(`/api/review/reports/${encodeURIComponent(r.id)}`, "trip report", node) : null,
   };
 }
 
@@ -893,14 +1001,7 @@ function renderPanel(id, statusText) {
     return;
   }
 
-  if (isOwner()) {
-    const prow = el("div", { class: "row" });
-    prow.append(el("button", {
-      class: "act" + (d.hidden ? " on" : ""), text: d.hidden ? "Hidden (tap to show)" : "Hide",
-      onclick: () => setPref(id, d.hidden ? "unhide" : "hide"),
-    }));
-    panel.append(prow);
-  }
+  if (isOwner()) panel.append(lakeOwnerTools(id, d));
   panel.append(el("div", { class: "status", id: "status", text: statusText || (pending() ? pending() + " waiting to send" : "") }));
   panel.hidden = false;
 }
@@ -1444,6 +1545,7 @@ async function main() {
     return;
   }
   if (WORKER_URL) await loadSpots(ICELOG).then(addSpots).catch(() => { /* spots are extra */ });
+  if (WORKER_URL) await loadLakeEdits(ICELOG).then(applyEdits).catch(() => { /* catalog as is */ });
   showBanner();
   $("msg").addEventListener("click", () => { $("msg").hidden = true; });
   if ("serviceWorker" in navigator && !VIEW_ONLY) navigator.serviceWorker.register("sw.js").catch(() => { /* still works as a site */ });

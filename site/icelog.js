@@ -222,6 +222,13 @@ export async function giveKudos(reportId, { fetch, storage, base }) {
 }
 
 // Member-added spots (marshes, rivers, sloughs, ponds) with their newest recent report.
+// Owner edits over the catalog: {lakeId: {name, cover, hidden}}.
+export async function loadLakeEdits({ fetch, base }) {
+  const res = await call(base, "/api/lake-edits", { fetch });
+  if (res.status !== 200) throw new Error("edits");
+  return res.data.lakes;
+}
+
 export async function loadSpots({ fetch, base }) {
   const res = await call(base, "/api/spots", { fetch });
   if (res.status !== 200) throw new Error("spots");

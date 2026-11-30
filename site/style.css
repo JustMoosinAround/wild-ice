@@ -409,3 +409,13 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
   .home-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 28px; }
   .home-pair .rail { margin-right: 0; padding-right: 0; }
 }
+
+/* Owner tools (owner's device only) */
+.owner-tools { flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.owner-btn { background: none; border: 1px solid var(--line2); color: var(--muted, #9fb4bd); border-radius: 999px; font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.owner-btn:hover { color: #fff; border-color: #c0392b; }
+.owner-row { display: flex; gap: 6px; margin-top: 6px; }
+.trip .owner-btn { margin-left: 8px; }
+.comment .owner-btn { margin-top: 4px; }
+.owner-form { display: grid; gap: 10px; }
+.owner-form input, .owner-form select { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--deep); color: inherit; }
