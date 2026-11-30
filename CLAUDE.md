@@ -9,3 +9,4 @@
 - Ask before changing the ice model's reset rules.
 - Never paste or print tokens or secrets; never commit personal skating data
   (backtest.local.yaml, Strava/Garmin exports).
+- American spelling everywhere: color, not colour.

@@ -582,7 +582,7 @@ function renderSpot(id, d) {
     heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
     el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }),
-      ". Colour comes from skaters' reports only."));
+      ". Color comes from skaters' reports only."));
   panel.classList.add("page");
   if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete spot", onclick: async () => {
     if (await ownerDelete(`/api/spots/${id}/hide`, "spot", null)) { location.hash = ""; location.reload(); }
@@ -1013,8 +1013,8 @@ function renderPanel(id, statusText) {
   }
   // The graph tells the story: weather, water, ice, snow, and the clear images and reports.
   if (d.kind === "marsh" || d.kind === "river") {
-    // A marsh: no lake ice model or satellite reading; its colour is skaters' reports.
-    panel.append(el("p", { class: "meta", text: `${d.kind === "river" ? "River" : "Marsh"}: colour comes from skaters' reports only.` }));
+    // A marsh: no lake ice model or satellite reading; its color is skaters' reports.
+    panel.append(el("p", { class: "meta", text: `${d.kind === "river" ? "River" : "Marsh"}: color comes from skaters' reports only.` }));
   } else {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);

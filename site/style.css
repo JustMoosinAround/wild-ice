@@ -269,7 +269,7 @@ button.save.on { background: var(--bad-bg); border-color: #e26b6b; color: var(--
 .foot { margin-top: 24px; }
 .mk-ice { fill: #0891b2; } .wx-key .k-mark.mk-ice { background: #0891b2; }
 
-/* dark map: OpenStreetMap tiles inverted to night colours; Leaflet chrome to match */
+/* dark map: OpenStreetMap tiles inverted to night colors; Leaflet chrome to match */
 .leaflet-container { background: var(--bg); }
 .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
 .leaflet-bar a, .leaflet-bar a:hover { background: var(--surface); color: var(--fg); border-bottom-color: var(--line); }

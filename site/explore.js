@@ -121,7 +121,7 @@ export function skateMeta(d, labelText) {
 // --- home sections ---------------------------------------------------------------
 export const SEASON_ORDER = ["likely_black_ice", "rough_ice", "freezing", "unknown", "snow_covered", "open_water"];
 
-// How many lakes carry each colour (hidden ones left out).
+// How many lakes carry each color (hidden ones left out).
 export function seasonCounts(lakes) {
   const out = Object.fromEntries(SEASON_ORDER.map((l) => [l, 0]));
   for (const d of Object.values(lakes)) if (!d.hidden && d.label in out) out[d.label] += 1;

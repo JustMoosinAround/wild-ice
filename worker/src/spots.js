@@ -7,7 +7,7 @@ const KINDS = ["marsh", "river", "slough", "pond", "other"];
 const PER_DAY = 10;
 const NEAR_DEG = 0.004;     // ~400 m: a new track this close to a spot's box is that spot
 const MAX_SPAN_DEG = 0.25;  // a track box bigger than ~25 km isn't one spot
-const RECENT_DAYS = 14;     // reports older than this don't colour a spot
+const RECENT_DAYS = 14;     // reports older than this don't color a spot
 const LINK = /https?:\/\/|www\.|\.[a-z]{2,}\//i;
 
 function num(v) { return typeof v === "number" && Number.isFinite(v); }
@@ -41,7 +41,7 @@ export async function postSpot(env, request) {
   return json({ id, name, kind: b.kind, existing: false });
 }
 
-// Every spot with its newest recent report (what colours it on the map).
+// Every spot with its newest recent report (what colors it on the map).
 export async function getSpots(env) {
   const since = new Date(Date.now() - RECENT_DAYS * 86400_000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(

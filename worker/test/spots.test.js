@@ -5,7 +5,7 @@ import { call, friend, owner } from "./helpers.js";
 const marsh = { name: "Potter Marsh", kind: "marsh", lat: 61.0583, lon: -149.8025, bbox: [-149.8067, 61.0555, -149.7984, 61.0613] };
 
 describe("spots", () => {
-  it("a member adds a spot from a track; the same place again is the same spot; reports colour it", async () => {
+  it("a member adds a spot from a track; the same place again is the same spot; reports color it", async () => {
     const ok = await owner();
     const fk = await friend(ok, "Pat");
     expect((await call("POST", "/api/spots", { body: marsh })).status).toBe(401);

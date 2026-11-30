@@ -146,7 +146,7 @@
 
 **Interfaces:**
 - Produces in `icelog.js`: `getSaved({fetch, storage, base}) -> Promise<string[]>`; `setSaved(lakeId, on, {...}) -> Promise<void>`; `getSkated({...}) -> Promise<{lake_id, day}[]>`. No device → saved in localStorage key `wildice.saved`, skated `[]`, and no fetch call (Review Focus 5).
-- Lake page sections in order: hero photo + name + chip + badges; "What we know, and when" (`timeline`); report buttons (members); Field Notes; weather chart + colour strip + hazard notes + Copernicus link; Save toggle.
+- Lake page sections in order: hero photo + name + chip + badges; "What we know, and when" (`timeline`); report buttons (members); Field Notes; weather chart + color strip + hazard notes + Copernicus link; Save toggle.
 
 - [ ] **Step 1: Failing tests** in `icelog.test.mjs`: saved round-trip with a device (fetch called with Authorization); without a device: localStorage used and fetch never called; getSkated without device → `[]`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement** client functions, lake page, My lakes (Saved list + Skated list with current status for each). **Step 4: Run** → PASS.
