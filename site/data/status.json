@@ -126953,6 +126953,54 @@
       ],
       "photo": null,
       "sat": []
+    },
+    "a-rabbit-slough": {
+      "name": "Rabbit Slough",
+      "label": "unknown",
+      "confidence": "low",
+      "reason": "marsh: no skater report in the last two weeks (no ice model for marshes)",
+      "thickness_cm": 21,
+      "last_clear_day": null,
+      "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.530815000000004&lng=-149.26842799418606&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR",
+      "thumb": null,
+      "pinned": false,
+      "hidden": false,
+      "warning": null,
+      "kind": "river",
+      "photo_box": [
+        -149.335998,
+        61.503883,
+        -149.156682,
+        61.558028
+      ],
+      "history": [],
+      "came_in": null,
+      "last_report": null,
+      "featured_photo": null,
+      "timeline": [
+        {
+          "day": "2026-11-27",
+          "kind": "snow",
+          "text": "15 cm new snow at Palmer 2.3 SSE"
+        },
+        {
+          "day": "2026-11-15",
+          "kind": "reset",
+          "text": "Froze up"
+        }
+      ],
+      "hazards": [
+        {
+          "label": "Slush",
+          "text": "34 cm of snow on ~21 cm ice: heavy enough to flood it, expect slush under the snow"
+        },
+        {
+          "label": "Big ice",
+          "text": "Big ice (3.7 mi): expect leads, open areas and thinly refrozen leads; want 5 cm more ice than on a small pond"
+        }
+      ],
+      "photo": null,
+      "sat": []
     }
   }
 }
