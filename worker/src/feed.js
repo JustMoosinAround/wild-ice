@@ -4,25 +4,43 @@ import { HttpError, json, now } from "./http.js";
 
 const FEED_DAYS = 60;
 const FEED_MAX = 50;
+const SKATER_MAX = 100;
 
-// Recent trip reports, newest first; `lakeId` narrows to one lake.
-export async function tripReports(env, request, lakeId = null) {
+// Recent trip reports, newest first; `lakeId` narrows to one lake. A skater's page
+// passes `friendId` and gets their reports from every season.
+export async function tripReports(env, request, lakeId = null, friendId = null) {
   const who = await deviceFriend(env, request).catch(() => null);
-  const since = new Date(Date.now() - FEED_DAYS * 86400_000).toISOString().slice(0, 10);
+  const since = friendId ? "0000" : new Date(Date.now() - FEED_DAYS * 86400_000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.rating, r.grade, r.story, r.created_at,
             -- Strava's terms: a member's Strava data is shown only to that member
             CASE WHEN r.via = 'strava' AND r.friend_id != ? THEN NULL ELSE r.track_minutes END AS track_minutes,
-            f.name, f.avatar_id AS avatar,
+            f.name, f.avatar_id AS avatar, f.public_id AS who,
             CASE WHEN p.status IS NOT NULL AND p.status != 'rejected' THEN p.public_id END AS photo,
             (SELECT COUNT(*) FROM kudos k WHERE k.report_id = r.id) AS kudos,
             (SELECT COUNT(*) FROM kudos k WHERE k.report_id = r.id AND k.friend_id = ?) AS mine
      FROM reports r JOIN friends f ON f.id = r.friend_id
      LEFT JOIN photos p ON p.id = r.photo_id
      WHERE r.day >= ? AND f.revoked_at IS NULL AND (? IS NULL OR r.lake_id = ?)
+       AND (? IS NULL OR r.friend_id = ?)
      ORDER BY r.day DESC, r.created_at DESC LIMIT ?`,
-  ).bind(who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, FEED_MAX).all();
+  ).bind(who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, friendId, friendId, friendId ? SKATER_MAX : FEED_MAX).all();
   return results.map((r) => ({ ...r, mine: undefined, gave_kudos: r.mine > 0 }));
+}
+
+// A skater's public page: name, photo, when they joined, where they've skated, their reports.
+export async function getSkater(env, request, publicId) {
+  const f = await env.DB.prepare(
+    "SELECT id, name, avatar_id AS avatar, created_at FROM friends WHERE public_id = ? AND revoked_at IS NULL",
+  ).bind(publicId).first();
+  if (!f) throw new HttpError(404, "No such skater");
+  const stats = await env.DB.prepare(
+    "SELECT COUNT(*) AS reports, COUNT(DISTINCT lake_id) AS places FROM reports WHERE friend_id = ?",
+  ).bind(f.id).first();
+  const spots = await env.DB.prepare("SELECT COUNT(*) AS n FROM spots WHERE friend_id = ? AND hidden = 0").bind(f.id).first("n");
+  return json({ name: f.name, avatar: f.avatar, joined: f.created_at.slice(0, 7),
+    reports_count: stats.reports, places: stats.places, spots_added: spots,
+    reports: await tripReports(env, request, null, f.id) });
 }
 
 export async function getFeed(env, request) {

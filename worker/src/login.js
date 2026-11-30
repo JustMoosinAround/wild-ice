@@ -1,6 +1,6 @@
 // Username/email/password accounts. A login makes a device key, like the rest of the API
 // uses; passwords are kept only as salted PBKDF2-SHA256 hashes.
-import { hash, newToken, requireDevice, requireOwner } from "./auth.js";
+import { hash, newPublicId, newToken, requireDevice, requireOwner } from "./auth.js";
 import { phoneLabel } from "./account.js";
 import { verifyTurnstile } from "./comments.js";
 import { HttpError, json, now, readJson } from "./http.js";
@@ -70,9 +70,9 @@ export async function signup(env, request) {
   const p = await hashPassword(password);
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    `INSERT INTO friends (id, name, role, created_at, join_hash, username, email, pass_hash, pass_salt)
-     VALUES (?, ?, 'friend', ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, username, now(), joinHash, username, email, p.hash, p.salt).run();
+    `INSERT INTO friends (id, name, role, created_at, join_hash, username, email, pass_hash, pass_salt, public_id)
+     VALUES (?, ?, 'friend', ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, username, now(), joinHash, username, email, p.hash, p.salt, newPublicId()).run();
   return json({ device_key: await newDevice(env, request, id), name: username, role: "friend" });
 }
 

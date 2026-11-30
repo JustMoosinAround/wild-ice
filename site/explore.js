@@ -22,7 +22,11 @@ function days(a, b) { // b - a, ISO dates
 export function shortDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const when = Date.UTC(y, m - 1, d);
+  // Before this skating season (which starts Aug 1): show the year too.
+  const now = new Date();
+  const old = when < Date.UTC(now.getUTCFullYear() - (now.getUTCMonth() < 7 ? 1 : 0), 7, 1);
+  return new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(old ? { year: "numeric" } : {}), timeZone: "UTC" });
 }
 
 export function inLakes(lakes) {

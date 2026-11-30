@@ -7,7 +7,7 @@ import { getLake } from "./lakes.js";
 import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewReport } from "./review.js";
 import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
-import { getFeed, postKudos } from "./feed.js";
+import { getFeed, getSkater, postKudos } from "./feed.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
 import { resolveLink } from "./links.js";
 import { forgot, login, loginInfo, ownerReset, reset, setLogin, signup } from "./login.js";
@@ -31,6 +31,7 @@ const ROUTES = [
   ["POST", /^\/api\/tally$/, tally],
   ["GET", /^\/api\/stats$/, getStats],
   ["GET", /^\/api\/feed$/, getFeed],
+  ["GET", /^\/api\/skaters\/([0-9a-f]{10})$/, getSkater],
   ["GET", /^\/api\/photos-recent$/, recentPhotos],
   ["GET", /^\/api\/spots$/, getSpots],
   ["GET", /^\/api\/resolve-link$/, resolveLink],
