@@ -151,6 +151,8 @@ class Config:
     include_lakes: tuple[str, ...] = ()  # lake names kept whatever their size or road distance
     # Stand-in groups (wildice/groups.py): radius in miles, largest member in acres,
     # nearest road in miles. Radius 0: every lake gets its own check.
+    # Named rivers and sloughs skated as a long strip: ({name, id, width_m}, ...)
+    river_areas: tuple[dict, ...] = ()
     stand_in_radius_mi: float = 0.0
     stand_in_max_acres: float = 0.0
     stand_in_min_road_mi: float = 0.0
@@ -232,6 +234,8 @@ def load_config(path: Path) -> Config:
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
         include_lakes=tuple(str(x) for x in (raw.get("include_lakes") or [])),
         hidden=tuple(str(x) for x in (_get(raw, "hidden") or [])),
+        river_areas=tuple({"name": str(r["name"]), "id": str(r["id"]), "width_m": float(r.get("width_m", 60))}
+                          for r in (raw.get("river_areas") or [])),
         stand_in_radius_mi=float((raw.get("stand_ins") or {}).get("radius_mi", 0)),
         stand_in_max_acres=float((raw.get("stand_ins") or {}).get("max_acres", 0)),
         stand_in_min_road_mi=float((raw.get("stand_ins") or {}).get("min_road_mi", 0)),

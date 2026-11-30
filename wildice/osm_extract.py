@@ -69,10 +69,12 @@ def _feature(kind: str, osm_id: int, tags, geom) -> dict:
             "geometry": json.loads(json.dumps(geom.__geo_interface__))}
 
 
-def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = ()) -> tuple[list[dict], list[dict], list[dict]]:
+def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
+                river_names: tuple[str, ...] = ()) -> tuple[list[dict], list[dict], list[dict]]:
     """(water, roads, trails) features that touch bbox, read from an OSM file. Named
     wetlands in `area_names` (marshes people skate) come with the water, marked skate_area."""
     wanted = set(area_names)
+    rivers = set(river_names)  # named river/slough lines, skated as a strip (catalog.river_areas)
     south, west, north, east = bbox
     region = prep(box(west, south, east, north))
     factory = osmium.geom.WKBFactory()
@@ -101,7 +103,8 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = ()) ->
         elif obj.is_way():
             tags = obj.tags
             road, trail = _is_road(tags), _is_trail(tags)
-            if not (road or trail) or len(obj.nodes) < 2:
+            river = tags.get("waterway") in ("river", "stream", "canal") and tags.get("name") in rivers
+            if not (road or trail or river) or len(obj.nodes) < 2:
                 continue
             try:
                 geom = wkb.loads(factory.create_linestring(obj), hex=True)
@@ -110,6 +113,9 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = ()) ->
             if not region.intersects(geom):
                 continue
             feat = _feature("way", obj.id, tags, geom)
+            if river:
+                feat["properties"]["river_line"] = True
+                water.append(feat)
             if road:
                 roads.append(feat)
             if trail:

@@ -55,7 +55,7 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
     lakes: list[Lake] = []
     areas = [replace(a, road_mi=road_idx.nearest_miles(shape(a.interior)),
                      trail_mi=trail_idx.nearest_miles(shape(a.interior)))
-             for a in skate_areas(water, cfg) + drawn_areas(drawn)]
+             for a in skate_areas(water, cfg) + river_areas(water, cfg) + drawn_areas(drawn)]
     for feat in water:
         if feat["properties"].get("skate_area"):
             continue
@@ -122,6 +122,29 @@ def skate_areas(water: list[dict], cfg: Config) -> list[Lake]:
     return out
 
 
+def river_areas(water: list[dict], cfg: Config) -> list[Lake]:
+    """Rivers and sloughs people skate (config river_areas): a strip `width_m` wide
+    along every mapped line with that name, kind 'river' (labelled from reports)."""
+    import math
+    from shapely import transform as _tf
+    from shapely.ops import unary_union
+    out = []
+    for r in cfg.river_areas:
+        lines = [shape(f["geometry"]) for f in water if f["properties"].get("river_line")
+                 and (f["properties"].get("tags") or {}).get("name") == r["name"]]
+        if not lines:
+            continue
+        geom = unary_union(lines)
+        k = 111_320 * math.cos(math.radians(geom.centroid.y))
+        to_m = lambda xy: xy * [k, 110_540]
+        strip = _tf(_tf(geom, to_m).buffer(r["width_m"] / 2, cap_style=2), lambda xy: xy / [k, 110_540])
+        strip = strip.simplify(0.00003)
+        pt = strip.representative_point()
+        out.append(Lake(id=r["id"], name=r["name"], area_acres=area_acres(strip), road_mi=None, trail_mi=None,
+                        lat=pt.y, lon=pt.x, interior=_plain(strip), warning=None, kind="river"))
+    return out
+
+
 def drawn_areas(features) -> list[Lake]:
     """Skate areas drawn by hand (areas.geojson) where the map has no outline, e.g. a
     marsh and the river through it, which freeze differently. Each feature needs
@@ -184,7 +207,8 @@ def load_catalog(path: Path) -> list[Lake]:
 def main() -> None:
     cfg = load_config(Path("config.yaml"))
     pbf = download_extract(EXTRACT_PATH, requests.Session())
-    water, roads, trails = read_layers(pbf, cfg.region.bbox, cfg.skate_areas)
+    water, roads, trails = read_layers(pbf, cfg.region.bbox, cfg.skate_areas,
+                                       tuple(r["name"] for r in cfg.river_areas))
     lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn()), load_points())
     write_catalog(lakes, Path("site/data/lakes.geojson"))
     print(f"wrote {len(lakes)} lakes")
