@@ -190,11 +190,13 @@ async function toggleHeat(btn) {
   const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
   if (!r || !btn.classList.contains("on")) return;
   const max = Math.max(1, ...r.cells.map((c) => c[2]));
-  const renderer = L.canvas({ padding: 0.3 });
+  // its own pane above the lakes (their fill would hide it), below the markers
+  if (!map.getPane("heat")) { map.createPane("heat"); map.getPane("heat").style.zIndex = 450; map.getPane("heat").style.pointerEvents = "none"; }
+  const renderer = L.canvas({ padding: 0.3, pane: "heat" });
   heatLayer = L.layerGroup(r.cells.map(([lat, lon, n]) => {
     const f = Math.log1p(n) / Math.log1p(max);
-    return L.circle([lat, lon], { radius: 45, stroke: false, fillColor: heatColor(f), fillOpacity: 0.25 + 0.5 * f,
-      renderer, interactive: false });
+    return L.circle([lat, lon], { radius: 32, stroke: false, fillColor: heatColor(f), fillOpacity: 0.3 + 0.55 * f,
+      renderer, pane: "heat", interactive: false });
   })).addTo(map);
   if (!r.cells.length) showMsg("No tracks yet.");
 }
