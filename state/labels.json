@@ -1,4 +1,6 @@
 {
+ "a-twentymile-marsh": "likely_black_ice",
+ "a-twentymile-river": "unknown",
  "r10515873": "snow_covered",
  "r10764316": "snow_covered",
  "r11019025": "snow_covered",
@@ -64,7 +66,7 @@
  "r18022935": "snow_covered",
  "r18432250": "snow_covered",
  "r18443166": "likely_black_ice",
- "r18468312": "open_water",
+ "r18468312": "freezing",
  "r2016082": "open_water",
  "r20307481": "snow_covered",
  "r20339919": "snow_covered",
@@ -163,7 +165,6 @@
  "r8462754": "snow_covered",
  "r8869080": "snow_covered",
  "r8885222": "unknown",
- "r8922352": "unknown",
  "r8947045": "snow_covered",
  "r8972062": "snow_covered",
  "r8972063": "snow_covered",

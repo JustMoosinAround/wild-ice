@@ -972,7 +972,6 @@
   "w624403789": "snow_covered",
   "r3950831": "snow_covered",
   "r8869080": "snow_covered",
-  "r8922352": "unknown",
   "w644825910": "snow_covered",
   "r8947045": "snow_covered",
   "w644931232": "snow_covered",
@@ -1198,7 +1197,7 @@
   "w1338215984": "snow_covered",
   "r18432250": "snow_covered",
   "r18443166": "likely_black_ice",
-  "r18468312": "open_water",
+  "r18468312": "freezing",
   "w1355694733": "snow_covered",
   "w1358277688": "snow_covered",
   "w1358277689": "snow_covered",
@@ -1223,5 +1222,7 @@
   "r21378422": "open_water",
   "r21568386": "snow_covered",
   "w1573854784": "snow_covered",
-  "w44800628": "unknown"
+  "w44800628": "unknown",
+  "a-twentymile-marsh": "likely_black_ice",
+  "a-twentymile-river": "unknown"
 }
