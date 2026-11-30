@@ -1,6 +1,6 @@
 import { chartMarkers, renderWeatherChart } from "./chart.js";
 import { searchLakes } from "./search.js";
-import { outlineArt, renderExplore } from "./views/explore-view.js";
+import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
@@ -1001,7 +1001,7 @@ function renderPanel(id, statusText) {
   chip.style.color = ["snow_covered", "unknown", "likely_black_ice"].includes(d.label) ? "#04090c" : "#fff";
   const lead = leadPicture(d);
   panel.prepend(heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
-    art: lead ? null : outlineArt(layers.get(id)?.feature.geometry || null, s),
+    art: lead ? null : heroArt(id, d, s),
     badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated }).filter((b) => !/ ac$/.test(b)),
     saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) }));
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
@@ -1255,6 +1255,16 @@ function pictureSrc(pic, id) {
   return `data/sat/${encodeURIComponent(id)}/${pic.day}.jpg`;
 }
 
+// The hero with no photo or clear pass: the cloudy best look with the outline on top
+// (badged), or just the outline.
+function heroArt(id, d, st) {
+  const geom = layers.get(id)?.feature.geometry || null;
+  const best = bestAvailable(d);
+  if (!best) return outlineArt(geom, st);
+  return el("div", { class: "hybrid-wrap" }, hybridArt(best.src, best.box, geom, st),
+    el("span", { class: "hero-cap", text: "Best available · may be cloudy" }));
+}
+
 function heroCaption(pic) {
   if (!pic || !pic.day) return "";
   return (pic.kind === "sat" ? "Satellite · " : "Photo · ") + shortDate(pic.day);
@@ -1274,6 +1284,12 @@ function satelliteStrip(id, d) {
       el("figcaption", { text: `Clear pass ${shortDate(day)}` })))));
 }
 
+// No photo and no clear pass: the month's clearest (often cloudy) look, if any, for the
+// outline-on-picture hybrid.
+function bestAvailable(d) {
+  return d && d.photo && Array.isArray(d.photo_box) ? { src: "data/" + d.photo, box: d.photo_box } : null;
+}
+
 // Cards: the newest skater photo or clear satellite picture; "" shows the lake's outline.
 function photoUrl(d) {
   return pictureSrc(leadPicture(d), d.id);
@@ -1286,7 +1302,7 @@ function renderTab() {
       status, props: propsById(), ctx: { runDate: status.run_date, skated },
       onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); showTab("map"); },
       onSeason: (label) => { setFilter({ ...defaults(), labels: [label] }); showTab("map"); },
-      openLake: (id) => openLake(id, true), photoUrl,
+      openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
       saved: [...savedIds],
@@ -1304,7 +1320,7 @@ function renderTab() {
     });
   } else if (tab === "mine") {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
-      openLake: (id) => openLake(id, true), photoUrl, styleOf: (l) => STYLE[l] || STYLE.unknown,
+      openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null });
   } else if (tab === "upload") {
     renderUpload($("upload-view"), { joined: canLog(), features: [...features, ...spotFeatures], storage: store,

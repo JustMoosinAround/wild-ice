@@ -32,6 +32,16 @@ def browser_url(lat: float, lon: float, day: date | None, sensor: str = "s2") ->
     return url
 
 
+def _photo_box(lake: Lake):
+    if lake.interior is None:
+        return None
+    from wildice.imagery import photo_bbox
+    try:
+        return [round(v, 6) for v in photo_bbox(lake.interior)[0]]
+    except (ValueError, TypeError):
+        return None
+
+
 def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[str],
                  hidden: frozenset[str], history: dict[str, list[dict]], run_date: date,
                  stale_since: date | None, explore: Mapping[str, dict] | None = None) -> dict:
@@ -54,6 +64,8 @@ def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[
             "hidden": lake.id in hidden,
             "warning": lake.warning,
             "kind": lake.kind,
+            # lon/lat box the satellite pictures cover (the app draws the outline on top)
+            "photo_box": _photo_box(lake),
             "history": list(history.get(lake.id, [])),
             "came_in": explore.get(lake.id, {}).get("came_in"),
             "last_report": explore.get(lake.id, {}).get("last_report"),
