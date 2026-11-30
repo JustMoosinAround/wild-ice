@@ -522,8 +522,16 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
       if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }
       if (img.getAttribute("src") !== src) img.src = src;
     }
-    if (!reports.length) trips.append(el("li", { class: "meta", text: "None yet." }));
-    for (const r of reports) trips.append(tripCard(r, tripOpts(false)));
+    // This season first; older trips under their own heading.
+    const now = new Date();
+    const seasonStart = `${now.getFullYear() - (now.getMonth() < 7 ? 1 : 0)}-08-01`;
+    const current = reports.filter((r) => r.day >= seasonStart), past = reports.filter((r) => r.day < seasonStart);
+    if (!current.length) trips.append(el("li", { class: "meta", text: past.length ? "None this season yet." : "None yet." }));
+    for (const r of current) trips.append(tripCard(r, tripOpts(false)));
+    if (past.length) {
+      const pastList = el("ol", { class: "trips" }, ...past.map((r) => tripCard(r, tripOpts(false))));
+      trips.after(el("h4", { text: "Past seasons" }), pastList);
+    }
     for (const p of ph || []) {
       const fig = el("figure", {},
         el("img", { src: `${WORKER_URL}/api/photos/${encodeURIComponent(p.public_id)}`, alt: "Photo of the lake", loading: "lazy" }),
