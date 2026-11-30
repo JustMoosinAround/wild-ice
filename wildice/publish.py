@@ -112,15 +112,34 @@ def _write_json(path: Path, obj) -> None:
         fh.write("\n")
 
 
+def _photo_when(key) -> str | None:
+    """'2026-11-22' for a clear day; '2026-11' for a 'recent-<period>' monthly look."""
+    if not isinstance(key, str):
+        return None
+    if key.startswith("recent-"):
+        try:
+            return date.fromordinal(int(key[7:]) * 28).isoformat()[:7]
+        except ValueError:
+            return None
+    return key[:10]
+
+
 def write_outputs(status: dict, site_data: Path, run_date: date) -> None:
     site_data = Path(site_data)
     out = copy.deepcopy(status)
+    try:
+        keys = json.loads((site_data.parent.parent / "state" / "photo_keys.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        keys = {}
+    keys = keys if isinstance(keys, dict) else {}
     for lake_id, entry in out["lakes"].items():
         entry["thumb"] = (f"thumbs/{lake_id}.png"
                           if (site_data / "thumbs" / f"{lake_id}.png").exists() else None)
         # newest photo version first (p3: closer, outlined), p2 until it's refetched
         entry["photo"] = next((f"thumbs/{lake_id}-{v}.png" for v in ("p6", "p5", "p4", "p3", "p2")
                                if (site_data / "thumbs" / f"{lake_id}-{v}.png").exists()), None)
+        # when the picture is from: its clear day, or for the monthly clearest look, its month
+        entry["photo_when"] = _photo_when(keys.get(lake_id)) if entry["photo"] else None
         # dated clear-day satellite pictures, newest first (site/data/sat/<lake>/<day>.jpg)
         sat = site_data / "sat" / lake_id
         entry["sat"] = sorted((f.stem for f in sat.glob("*.jpg")), reverse=True) if sat.is_dir() else []

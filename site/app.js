@@ -581,8 +581,7 @@ function renderSpot(id, d) {
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
     heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
-    el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }),
-      ". Color comes from skaters' reports only."));
+    el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }), "."));
   panel.classList.add("page");
   if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete spot", onclick: async () => {
     if (await ownerDelete(`/api/spots/${id}/hide`, "spot", null)) { location.hash = ""; location.reload(); }
@@ -1070,10 +1069,8 @@ function renderPanel(id, statusText) {
       el("details", { class: "hazard" }, el("summary", { text: "⚠ " + h.label }), el("p", { text: h.text })))));
   }
   // The graph tells the story: weather, water, ice, snow, and the clear images and reports.
-  if (d.kind === "marsh" || d.kind === "river") {
-    // A marsh: no lake ice model or satellite reading; its color is skaters' reports.
-    panel.append(el("p", { class: "meta", text: `${d.kind === "river" ? "River" : "Marsh"}: color comes from skaters' reports only.` }));
-  } else {
+  // Marshes and rivers: no ice model or satellite reading, so no graph.
+  if (!(d.kind === "marsh" || d.kind === "river")) {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);
     loadChart(id, chart);
@@ -1320,7 +1317,16 @@ function heroArt(id, d, st) {
   const best = bestAvailable(d);
   if (!best) return outlineArt(geom, st);
   return el("div", { class: "hybrid-wrap" }, hybridArt(best.src, best.box, geom, st),
-    el("span", { class: "hero-cap", text: "Best available · may be cloudy" }));
+    best.when ? el("span", { class: "hero-cap", text: "Satellite · " + whenText(best.when) }) : null);
+}
+
+// "2026-11-22" → "Nov 22"; "2026-11" (a month's clearest look) → "Nov 2026".
+function whenText(when) {
+  if (/^\d{4}-\d{2}$/.test(when)) {
+    const [y, m] = when.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  }
+  return shortDate(when);
 }
 
 function heroCaption(pic) {
@@ -1339,13 +1345,13 @@ function satelliteStrip(id, d) {
   return el("div", {}, el("h4", { class: "strip-head", text: title }),
     el("div", { class: "featured sat-strip" }, ...src.sat.map((day) => el("figure", {},
       el("img", { src: `data/sat/${encodeURIComponent(srcId)}/${day}.jpg`, alt: `Satellite picture, ${shortDate(day)}`, loading: "lazy" }),
-      el("figcaption", { text: `Clear pass ${shortDate(day)}` })))));
+      el("figcaption", { text: shortDate(day) })))));
 }
 
 // No photo and no clear pass: the month's clearest (often cloudy) look, if any, for the
 // outline-on-picture hybrid.
 function bestAvailable(d) {
-  return d && d.photo && Array.isArray(d.photo_box) ? { src: "data/" + d.photo, box: d.photo_box } : null;
+  return d && d.photo && Array.isArray(d.photo_box) ? { src: "data/" + d.photo, box: d.photo_box, when: d.photo_when || null } : null;
 }
 
 // Cards: the newest skater photo or clear satellite picture; "" shows the lake's outline.
