@@ -173,7 +173,31 @@ function locate() {
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   filter: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>',
+  heat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5.8 1.5 1.6 2 2.5 2C11 7 11 5 12 3z"/></svg>',
 };
+
+// --- heatmap: where people skate (on-ice parts of uploaded tracks, ~55 m cells) ---
+let heatLayer = null;
+function heatColor(f) { // 0..1 → teal, yellow, orange
+  const stops = [[0, [108, 195, 218]], [0.5, [242, 214, 75]], [1, [240, 120, 40]]];
+  const i = f < 0.5 ? 0 : 1, a = stops[i], b = stops[i + 1], t = (f - a[0]) / (b[0] - a[0]);
+  const c = a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t));
+  return `rgb(${c.join(",")})`;
+}
+async function toggleHeat(btn) {
+  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; btn.classList.remove("on"); return; }
+  btn.classList.add("on");
+  const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
+  if (!r || !btn.classList.contains("on")) return;
+  const max = Math.max(1, ...r.cells.map((c) => c[2]));
+  const renderer = L.canvas({ padding: 0.3 });
+  heatLayer = L.layerGroup(r.cells.map(([lat, lon, n]) => {
+    const f = Math.log1p(n) / Math.log1p(max);
+    return L.circle([lat, lon], { radius: 45, stroke: false, fillColor: heatColor(f), fillOpacity: 0.25 + 0.5 * f,
+      renderer, interactive: false });
+  })).addTo(map);
+  if (!r.cells.length) showMsg("No tracks yet.");
+}
 
 function closeTool() {
   for (const id of ["filter-sheet", "search-sheet"]) { const n = $(id); if (n) n.hidden = true; }
@@ -245,6 +269,12 @@ function addMapTools() {
     fb.innerHTML = ICON.filter;
     fb.addEventListener("click", () => toggleTool("filter-sheet", fb));
     box.append(fb);
+    if (WORKER_URL) {
+      const hb = el("button", { type: "button", id: "heat-btn", title: "Where people skate", "aria-label": "Show where people skate" });
+      hb.innerHTML = ICON.heat;
+      hb.addEventListener("click", () => toggleHeat(hb));
+      box.append(hb);
+    }
     L.DomEvent.disableClickPropagation(box);
     return box;
   };

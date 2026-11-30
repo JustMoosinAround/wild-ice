@@ -126,8 +126,9 @@ function phoneSalt(storage) {
   return salt;
 }
 
-export function makeReport({ lakeId, rating, grade, note, story, photo, gps, day, trackMinutes, point, storage, via }) {
+export function makeReport({ lakeId, rating, grade, note, story, photo, gps, day, trackMinutes, point, storage, via, track }) {
   const r = { lake_id: lakeId, rating };
+  if (track && trackMinutes) r.track = track; // {pts, ice}: kept by the worker for the heatmap
   if (via) r.via = via; // "strava": its track details are never shown to others
   if (grade && (rating === "skated" || rating === "rough")) r.grade = grade;
   const n = (note || "").trim().slice(0, 300);
