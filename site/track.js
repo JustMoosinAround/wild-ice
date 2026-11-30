@@ -235,3 +235,25 @@ export function spotFeature(sp) {
   return { type: "Feature", properties: { id: sp.id, name: sp.name },
     geometry: { type: "Polygon", coordinates: [[[w - px, s - py], [e + px, s - py], [e + px, n + py], [w - px, n + py], [w - px, s - py]]] } };
 }
+
+// What a stored track keeps: at most `max` points ([lat, lon, unix seconds], 5 decimals,
+// ~1 m), and the runs of points on the lake ([first, last] indexes) for the heatmap.
+// geometry: the lake's polygon, or null (a spot: no on-ice runs, so not on the heatmap).
+export function packTrack(points, geometry, max = 2000) {
+  const step = Math.max(1, Math.ceil(points.length / max));
+  const kept = points.filter((_, i) => i % step === 0);
+  const pts = kept.map((p) => [Math.round(p.lat * 1e5) / 1e5, Math.round(p.lon * 1e5) / 1e5, Math.round(p.t / 1000)]);
+  const ice = [];
+  const polys = geometry ? rings(geometry) : [];
+  if (polys.length) {
+    const on = lakeIndex(polys, bbox(polys));
+    let start = -1;
+    kept.forEach((p, i) => {
+      const inside = on(p.lat, p.lon);
+      if (inside && start < 0) start = i;
+      if (!inside && start >= 0) { if (i - 1 > start) ice.push([start, i - 1]); start = -1; }
+    });
+    if (start >= 0 && kept.length - 1 > start) ice.push([start, kept.length - 1]);
+  }
+  return { pts, ice };
+}

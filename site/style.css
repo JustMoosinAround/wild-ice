@@ -476,3 +476,5 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .calib-list { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
 .calib-list li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .calib-list li.miss b { color: #f0a35e; }
+
+#heat-btn.on { color: #f2d64b; }

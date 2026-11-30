@@ -2,7 +2,7 @@
 // phone, matched to catalog lakes, and sent as lake + day + minutes + one point.
 import { shortDate } from "../explore.js";
 import { GRADES, makeReport } from "../icelog.js";
-import { TrackError, matchLakes, readTrackFile, trackSummary } from "../track.js";
+import { TrackError, matchLakes, packTrack, readTrackFile, trackSummary } from "../track.js";
 import { browserHref, parseActivityLink } from "../activitylink.js";
 
 function el(tag, props = {}, ...kids) {
@@ -187,8 +187,11 @@ function trackCard(file, getPoints, opts, via) {
       ...[["skated", "Skateable"], ["rough", "Rough ice"]].map(([r, t]) => el("button", { type: "button",
         class: "act" + (r === rating ? " sel" : ""), text: t, onclick: () => { rating = r; redraw(); } })));
     const send = el("button", { type: "button", class: "act on", text: "Post trip report", onclick: () => {
+      // The track is kept (for the heatmap, start to finish); Strava's are never kept.
+      const geom = opts.features.find((f) => f.properties.id === pick.lakeId)?.geometry || null;
+      const track = via === "strava" ? null : packTrack(points, geom);
       opts.queue(makeReport({ lakeId: pick.lakeId, rating, grade, story: note.value, day: pick.day,
-        trackMinutes: pick.minutes, point: pick.point, storage: opts.storage, via }));
+        trackMinutes: pick.minutes, point: pick.point, storage: opts.storage, via, track }));
       posted.push(`${pick.name || pick.lakeId}, ${shortDate(pick.day)}, ${pick.minutes} min`);
       // A track over several lakes: offer the others next.
       matches = matches.filter((m) => m !== pick);

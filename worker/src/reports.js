@@ -1,5 +1,6 @@
 // On-the-ice reports (with an optional, already resized and metadata-free photo).
 import { deviceFriend, newToken, requireDevice, requireService } from "./auth.js";
+import { validateTrack, saveTrack } from "./tracks.js";
 import { HttpError, json, now, readJson, PLACE_ID } from "./http.js";
 import { exportPrefs, pendingCounts } from "./review.js";
 
@@ -80,7 +81,9 @@ export function validateReport(body, today = alaskaDay()) {
   const photo = body.photo == null ? null : decodePhoto(body.photo);
   const via = body.via == null ? null : body.via;
   if (via !== null && via !== "strava") bad("Unknown source");
-  return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via };
+  // A track is kept for the heatmap; never one from Strava (its terms), never without a track time.
+  const track = via === "strava" || trackMinutes === null ? null : validateTrack(body.track);
+  return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via, track };
 }
 
 export async function postReport(env, request) {
@@ -110,6 +113,7 @@ export async function postReport(env, request) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, r.idem, who.id, r.lake_id, r.day, now(), r.rating, r.grade, r.note,
       r.gps?.lat ?? null, r.gps?.lon ?? null, r.gps?.source ?? null, photoId, r.trackMinutes, r.story, r.via).run();
+    if (r.track) await saveTrack(env, id, who.id, r.lake_id, r.day, r.track);
   } catch (err) {
     // A simultaneous resend won the UNIQUE(idem_key) race: answer with its id.
     const row = await env.DB.prepare("SELECT id FROM reports WHERE idem_key = ?").bind(r.idem).first();

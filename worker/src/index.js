@@ -9,6 +9,7 @@ import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
 import { getFeed, getSkater, postKudos } from "./feed.js";
 import { getCalibration, postCalibration } from "./calibration.js";
+import { getHeat } from "./tracks.js";
 import { deleteComment, deletePhoto, getLakeEdits, postOwnerSpot, putLakeEdit } from "./owner.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
 import { resolveLink } from "./links.js";
@@ -35,6 +36,7 @@ const ROUTES = [
   ["GET", /^\/api\/feed$/, getFeed],
   ["GET", /^\/api\/skaters\/([0-9a-f]{10})$/, getSkater],
   ["GET", /^\/api\/lake-edits$/, getLakeEdits],
+  ["GET", /^\/api\/heat$/, getHeat],
   ["POST", /^\/api\/calibration$/, postCalibration],
   ["GET", /^\/api\/calibration$/, getCalibration],
   ["PUT", /^\/api\/owner\/lakes\/([\w-]+)$/, putLakeEdit],
