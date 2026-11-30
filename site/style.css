@@ -397,3 +397,5 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 .dot-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
 .card-sub { font-size: 13px; color: var(--muted); }
 @media (min-width: 900px) { .rail > li { width: 300px; } }
+.size-line { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.size-line .cop { font-size: 13px; }

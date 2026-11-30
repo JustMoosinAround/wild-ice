@@ -22,7 +22,7 @@ export function tripCard(r, opts) {
       el("span", { class: "meta" }, opts.openLake
         ? el("button", { type: "button", class: "linkish", text: opts.lakeName(r.lake_id), onclick: () => opts.openLake(r.lake_id) })
         : null, (opts.openLake ? " · " : "") + shortDate(r.day))));
-  const facts = [RATING[r.rating] || r.rating, r.grade, r.track_minutes ? `${r.track_minutes} min on the ice` : null].filter(Boolean);
+  const facts = [RATING[r.rating] || r.rating, r.grade].filter(Boolean);
   const img = r.photo ? el("img", { class: "trip-photo", src: opts.photoUrl(r.photo), alt: "", loading: "lazy" }) : null;
   if (img) img.addEventListener("error", () => img.remove(), { once: true });
   const kudos = el("button", { type: "button", class: "kudos" + (r.gave_kudos ? " on" : ""), "aria-pressed": String(!!r.gave_kudos),

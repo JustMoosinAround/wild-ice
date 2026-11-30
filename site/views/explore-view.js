@@ -1,5 +1,5 @@
-// Explore (home): a season snapshot and rows of lakes worth a look, AllTrails-style.
-import { SEASON_ORDER, badges, bigIce, comingIn, evidenceLine, inLakes, nearest, outlinePath, seasonCounts, sortLakes } from "../explore.js";
+// Explore (home): rows of lakes and photos worth a look, AllTrails-style.
+import { badges, bigIce, comingIn, evidenceLine, inLakes, nearest, outlinePath, sortLakes } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -56,27 +56,8 @@ function row(title, items, opts, subOf, more) {
 export function renderExplore(mount, opts) {
   const { status, props, ctx } = opts;
   const lakes = status.lakes;
-  const counts = seasonCounts(lakes);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
   const ac = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
   const kids = [];
-
-  // Season snapshot: one bar, tap a colour for those lakes on the map.
-  const inNow = counts.likely_black_ice + counts.rough_ice;
-  kids.push(el("section", { class: "season" },
-    el("div", { class: "season-big" }, el("b", { text: String(inNow) }), el("span", { text: inNow === 1 ? "lake in" : "lakes in" }),
-      el("span", { class: "season-sub", text: `${counts.freezing} freezing · ${total.toLocaleString("en-US")} watched` })),
-    el("div", { class: "season-bar", role: "group", "aria-label": "Lakes by condition" },
-      ...SEASON_ORDER.filter((l) => counts[l]).map((l) => {
-        const st = opts.styleOf(l);
-        return el("button", { type: "button", class: "seg", title: `${counts[l]} ${st.text}`, "aria-label": `${counts[l]} ${st.text}: show on map`,
-          style: `flex-grow:${Math.max(counts[l], total / 60)};background:${st.fill}`, onclick: () => opts.onSeason(l) });
-      })),
-    el("div", { class: "season-key" }, ...SEASON_ORDER.filter((l) => counts[l]).map((l) => {
-      const st = opts.styleOf(l);
-      return el("button", { type: "button", class: "key-item", onclick: () => opts.onSeason(l) },
-        el("i", { style: `background:${st.fill};border-color:${st.line}` }), `${counts[l]} ${st.text}`);
-    }))));
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
   kids.push(row("In now", inList, opts, (d) => [badges(d, props, ctx)[0], evidenceLine(d, ctx.runDate).text].filter(Boolean).join(" · "),
@@ -87,6 +68,23 @@ export function renderExplore(mount, opts) {
   kids.push(el("section", { class: "home-row" }, el("div", { class: "row-head" }, el("h2", { text: "Trip reports" }),
     el("button", { type: "button", class: "linkish", text: "See all", onclick: opts.openTrips })), trips));
   opts.renderTrips(trips, 3);
+
+  // Latest skater photos across lakes: filled in when they load.
+  const pics = el("ol", { class: "rail photo-rail" });
+  const picRow = el("section", { class: "home-row", hidden: true }, el("div", { class: "row-head" }, el("h2", { text: "Latest photos" })), pics);
+  kids.push(picRow);
+  opts.loadPhotos().then((list) => {
+    const per = {};
+    const known = (list || []).filter((p) => lakes[p.lake_id] && (per[p.lake_id] = (per[p.lake_id] || 0) + 1) <= 2); // mix lakes
+    if (!known.length) return;
+    for (const p of known) {
+      const img = el("img", { class: "card-photo", src: opts.photoSrc(p.public_id), alt: "", loading: "lazy" });
+      pics.append(el("li", {}, el("button", { type: "button", class: "card", onclick: () => opts.openLake(p.lake_id) }, img,
+        el("span", { class: "card-body" }, el("b", { class: "card-name", text: lakes[p.lake_id].name }),
+          el("span", { class: "card-sub", text: `${p.credit || "A skater"} · ${opts.photoDay(p.created_at)}` })))));
+    }
+    picRow.hidden = false;
+  }).catch(() => {});
 
   const here = opts.here();
   if (here) {

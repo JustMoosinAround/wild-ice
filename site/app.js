@@ -357,7 +357,7 @@ function reportSection(id) {
   const grid = el("div", { class: "report-grid" });
   for (const [r, c] of Object.entries(REPORT)) {
     const sw = el("i", { class: "sw" });
-    const st = STYLE[c.label || "unknown"];
+    const st = STYLE[c.label || (r === "rough" ? "rough_ice" : "unknown")];
     sw.style.background = st.fill;
     sw.style.borderColor = st.line;
     grid.append(el("button", {
@@ -491,15 +491,22 @@ async function sendQueue() {
 }
 
 // Field Notes (public part): featured photos and comments, for everyone.
-function iceLogSection(id) {
+function iceLogSection(id, photos = el("div", { class: "featured" }), hero = null) {
   const box = el("section", { class: "icelog", "aria-label": "Field Notes" });
-  const photos = el("div", { class: "featured" });
   const trips = el("ol", { class: "trips" });
   const list = el("ol", { class: "comments" });
-  box.append(photos, el("h4", { text: "Trip reports" }), trips, el("h4", { text: "Comments" }), list, commentForm(id, list));
+  if (!photos.isConnected) box.append(photos);
+  box.append(el("h4", { text: "Trip reports" }), trips, el("h4", { text: "Comments" }), list, commentForm(id, list));
   if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt("Join Wild Ice to post ice reports and photos"));
   loadLake(id, ICELOG).then(({ comments, photos: ph, reports = [] }) => {
     if (!box.isConnected) return;
+    // The newest skater photo leads the page right away (the daily run catches up later).
+    if (hero && ph && ph.length) {
+      const src = `${WORKER_URL}/api/photos/${encodeURIComponent(ph[0].public_id)}`;
+      let img = hero.querySelector(".hero-photo");
+      if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }
+      if (img.getAttribute("src") !== src) img.src = src;
+    }
     if (!reports.length) trips.append(el("li", { class: "meta", text: "None yet." }));
     for (const r of reports) trips.append(tripCard(r, tripOpts(false)));
     for (const p of ph || []) {
@@ -818,11 +825,15 @@ function renderPanel(id, statusText) {
   const panel = $("panel");
   panel.replaceChildren();
   const props = (layers.get(id) || {}).feature?.properties || {};
-  if (props.area_acres) {
-    let size = Math.round(props.area_acres).toLocaleString() + " ac";
+  if (props.area_acres || d.browser_url) {
+    let size = props.area_acres ? Math.round(props.area_acres).toLocaleString() + " ac" : "";
     if (props.depth_m) size += " · " + Math.round(props.depth_m) + " m deep";
-    panel.append(el("p", { class: "meta", text: size }));
+    const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
+      ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Satellite view ↗" }) : null;
+    panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
   }
+  const photoStrip = el("div", { class: "featured" }); // skaters' photos, filled by the Field Notes load
+  panel.append(photoStrip);
   const chip = el("span", { class: "chip", text: s.text });
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
@@ -848,16 +859,13 @@ function renderPanel(id, statusText) {
   }
   if (d.warning) panel.append(el("p", { class: "warn", text: d.warning }));
   if (canLog()) panel.append(reportSection(id));
-  if (WORKER_URL) panel.append(iceLogSection(id));
+  if (WORKER_URL) panel.append(iceLogSection(id, photoStrip, panel.querySelector(".hero")));
   if (d.patch_thumb) {
     // Grey ice next to black patches: shade the black part (open water or newer, thinner ice).
     panel.append(el("figure", { class: "patch" },
       el("img", { class: "thumb", src: "data/" + d.patch_thumb, alt: d.name + " satellite image with black patches shaded orange", loading: "lazy" }),
       el("figcaption", { text: "Orange: dark patches, maybe open water."
         + (d.patch_low_sun ? " Low sun: some may be mountain shadow." : "") })));
-  }
-  if (isOwner() && typeof d.browser_url === "string" && d.browser_url.startsWith("https://")) {
-    panel.append(el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Open in Copernicus Browser" }));
   }
   if (VIEW_ONLY) {
     panel.hidden = false;
@@ -1107,6 +1115,9 @@ function renderTab() {
           () => showMsg("Location is off."), { maximumAge: 600000, timeout: 15000 });
       },
       renderTrips: (mount, limit) => renderTrips(mount, tripLoad, limit),
+      loadPhotos: () => fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos),
+      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+      photoDay,
       openTrips: () => { const box = el("div", { class: "trips-box" }); openPage("Trip reports", box); renderTrips(box, tripLoad); },
     });
   } else if (tab === "mine") {
