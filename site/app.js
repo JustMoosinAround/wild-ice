@@ -663,6 +663,64 @@ function photoDay(iso) {
   return d.toLocaleDateString("en-US", opts);
 }
 
+// --- photo viewer: tap a photo to see it full screen; step through the row it's in ---
+const VIEWABLE = "#panel .featured img, #panel img.hero-photo, #panel .trip-photo, #explore-view .trip-photo";
+
+function openViewer(items, start) {
+  let i = start;
+  const img = el("img", { class: "viewer-img", alt: "" });
+  const cap = el("p", { class: "viewer-cap" });
+  const count = el("span", { class: "viewer-count" });
+  const show = () => {
+    img.src = items[i].src;
+    img.alt = items[i].alt || "";
+    cap.textContent = items[i].caption || "";
+    count.textContent = items.length > 1 ? `${i + 1} / ${items.length}` : "";
+    prev.hidden = next.hidden = items.length < 2;
+  };
+  const step = (d) => { i = (i + d + items.length) % items.length; show(); };
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+  };
+  const prev = el("button", { type: "button", class: "viewer-nav prev", "aria-label": "Previous photo", text: "‹", onclick: (e) => { e.stopPropagation(); step(-1); } });
+  const next = el("button", { type: "button", class: "viewer-nav next", "aria-label": "Next photo", text: "›", onclick: (e) => { e.stopPropagation(); step(1); } });
+  const box = el("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": "Photo",
+    onclick: (e) => { if (e.target === box) close(); } },
+    el("button", { type: "button", class: "viewer-close", "aria-label": "Close", text: "✕", onclick: close }),
+    prev, img, next, el("div", { class: "viewer-foot" }, cap, count));
+  let x0 = null;
+  box.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+  });
+  document.addEventListener("keydown", onKey);
+  document.body.append(box);
+  show();
+  box.querySelector(".viewer-close").focus();
+}
+
+function captionOf(imgEl) {
+  const fig = imgEl.closest("figure");
+  if (fig) return fig.querySelector("figcaption")?.textContent.trim() || "";
+  return imgEl.parentElement?.querySelector(".hero-cap")?.textContent.trim() || "";
+}
+
+document.addEventListener("click", (e) => {
+  const hit = e.target.closest?.(VIEWABLE);
+  if (!hit) return;
+  e.preventDefault();
+  // the row it's in (a Photos or Satellite strip), or just this one
+  const row = hit.closest(".featured");
+  const imgs = row ? [...row.querySelectorAll("img")] : [hit];
+  openViewer(imgs.map((m) => ({ src: m.currentSrc || m.src, alt: m.alt, caption: captionOf(m) })), Math.max(0, imgs.indexOf(hit)));
+});
+
 // --- owner tools: rename or remove a lake, pick its cover, delete photos, comments,
 // trip reports and spots, add a spot anywhere (long-press the map). Owner's device only.
 let lakeEdits = {};       // {lakeId: {name, cover, hidden}} from the server
