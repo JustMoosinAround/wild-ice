@@ -207,3 +207,14 @@ def test_drawn_areas_absorb_ponds_inside(cfg):
              "geometry": {"type": "Polygon", "coordinates": [[[-148.99, 60.86], [-148.98, 60.86], [-148.98, 60.9], [-148.99, 60.9], [-148.99, 60.86]]]}}
     lakes = build_catalog([pond], [], [], cfg, [marsh, river])
     assert sorted((l.id, l.name, l.kind) for l in lakes) == [("a-marsh", "Twentymile Marsh", "marsh"), ("a-river", "Twentymile River", "river")]
+
+
+def test_named_slough_becomes_a_skinny_strip(cfg):
+    """Rabbit Slough: its mapped line becomes a strip of the configured width, kind river."""
+    cfg = replace(cfg, river_areas=({"name": "Rabbit Slough", "id": "a-rabbit-slough", "width_m": 50},))
+    line = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-149.30, 61.52], [-149.25, 61.54]]},
+            "properties": {"type": "way", "id": 9, "tags": {"waterway": "river", "name": "Rabbit Slough"}, "river_line": True}}
+    lakes = build_catalog([line], [], [], cfg)
+    assert [(l.id, l.name, l.kind) for l in lakes] == [("a-rabbit-slough", "Rabbit Slough", "river")]
+    s = lakes[0]
+    assert 40 < s.area_acres < 60  # ~3.4 km long x 50 m wide = ~42 acres

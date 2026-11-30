@@ -9,6 +9,7 @@ export const POPULAR = [
   "w44800628", // Potter Marsh
   "a-twentymile-marsh", // hand-drawn (areas.geojson)
   "a-twentymile-river",
+  "a-rabbit-slough",
   "w60785587", // Lake Lucille
   "w257882089", // Mirror Lake
 ];

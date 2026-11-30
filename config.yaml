@@ -130,6 +130,9 @@ pinned: []
 skate_areas:
   - Potter Marsh
 # Twentymile Marsh and Twentymile River have no map outline: they're drawn in areas.geojson.
+# Rivers and sloughs skated as a long strip along their mapped channel (width in metres).
+river_areas:
+  - {name: Rabbit Slough, id: a-rabbit-slough, width_m: 50}
 # Stand-ins: remote lakes near each other share one satellite check (the biggest is
 # checked, the rest borrow its look, "via <lake>"). Each still runs its own ice model.
 # Lakes with a report this season, pinned lakes and include_lakes always get their own.
