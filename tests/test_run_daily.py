@@ -1007,3 +1007,18 @@ def test_every_lake_gets_a_photo_even_without_a_clear_day():
     assert rd._photo_key(sc, RUN + timedelta(days=28))[0] != key
     clear = replace(sc, last_clear_day=RUN - timedelta(days=2))
     assert rd._photo_key(clear, RUN)[0] == (RUN - timedelta(days=2)).isoformat()
+
+
+def test_clear_day_satellite_pictures_kept_dated(tmp_path):
+    """Clear-day pictures are kept as dated JPEGs, newest six; monthly fallbacks are not."""
+    import io
+    from PIL import Image
+    from wildice.run_daily import keep_satellite
+    b = io.BytesIO()
+    Image.new("RGB", (8, 8), (10, 20, 30)).save(b, "PNG")
+    png = b.getvalue()
+    keep_satellite(tmp_path, "w1", "recent-26426", png)
+    assert not (tmp_path / "w1").exists()
+    for d in range(1, 9):
+        keep_satellite(tmp_path, "w1", f"2026-11-0{d}", png)
+    assert sorted(f.stem for f in (tmp_path / "w1").glob("*.jpg")) == [f"2026-11-0{d}" for d in range(3, 9)]

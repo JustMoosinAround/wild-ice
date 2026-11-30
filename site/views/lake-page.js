@@ -18,7 +18,10 @@ export function heroSection(opts) {
   // No onSave (the view-only embed): no Save button.
   const save = opts.onSave ? el("button", { type: "button", class: "save" + (opts.saved ? " on" : ""),
     "aria-pressed": String(!!opts.saved), text: opts.saved ? "♥ Saved" : "♡ Save", onclick: opts.onSave }) : null;
-  return el("div", { class: img ? "hero has-photo" : "hero" }, img,
+  const cap = img && opts.caption ? el("span", { class: "hero-cap", text: opts.caption }) : null;
+  // No picture at all: the lake's own outline (opts.art).
+  const art = !img && opts.art ? el("div", { class: "hero-art" }, opts.art) : null;
+  return el("div", { class: img ? "hero has-photo" : art ? "hero has-art" : "hero" }, img, art, cap,
     el("div", { class: "hero-head" }, el("h2", { text: d.name }), save),
     el("div", { class: "hero-chips" }, opts.chip, ...opts.badges.map((b) => el("span", { class: "badge", text: b }))));
 }

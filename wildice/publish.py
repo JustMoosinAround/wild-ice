@@ -109,6 +109,9 @@ def write_outputs(status: dict, site_data: Path, run_date: date) -> None:
         # newest photo version first (p3: closer, outlined), p2 until it's refetched
         entry["photo"] = next((f"thumbs/{lake_id}-{v}.png" for v in ("p6", "p5", "p4", "p3", "p2")
                                if (site_data / "thumbs" / f"{lake_id}-{v}.png").exists()), None)
+        # dated clear-day satellite pictures, newest first (site/data/sat/<lake>/<day>.jpg)
+        sat = site_data / "sat" / lake_id
+        entry["sat"] = sorted((f.stem for f in sat.glob("*.jpg")), reverse=True) if sat.is_dir() else []
     _write_json(site_data / "status.json", out)
     _write_json(site_data / "history" / f"{run_date.isoformat()}.json",
                 {k: v["label"] for k, v in out["lakes"].items()})

@@ -16,7 +16,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 // No photo yet: the lake's own shape in its colour, on night ice.
-function outlineArt(geometry, st) {
+export function outlineArt(geometry, st) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 160 100");
   svg.setAttribute("class", "card-art");

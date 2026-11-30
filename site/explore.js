@@ -165,3 +165,17 @@ export function outlinePath(geometry, w = 160, h = 90, pad = 8) {
   const f = (v) => Math.round(v * 10) / 10;
   return rings.map((r) => "M" + r.map(([x, y]) => `${f(ox + (x - minX) * k * s)},${f(oy + (maxY - y) * s)}`).join("L") + "Z").join("");
 }
+
+// The picture that leads a lake (cards and the top of its page): the owner's chosen cover;
+// otherwise the newer of the newest skater photo and the newest clear-day satellite picture
+// (a tie goes to the photo). Null: show the lake's outline. `photo` overrides d's newest
+// skater photo ({public_id, day}) when the page has loaded fresher ones.
+export function leadPicture(d, photo = null) {
+  if (!d) return null;
+  if (d.cover) return { kind: "photo", id: d.cover, day: d.cover_day || null };
+  const p = photo || (d.featured_photo ? { public_id: d.featured_photo, day: d.featured_day || null } : null);
+  const sat = Array.isArray(d.sat) && d.sat.length ? d.sat[0] : null;
+  if (p && (!sat || !p.day || p.day >= sat)) return { kind: "photo", id: p.public_id, day: p.day };
+  if (sat) return { kind: "sat", day: sat };
+  return null;
+}

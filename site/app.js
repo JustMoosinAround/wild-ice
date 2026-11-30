@@ -1,6 +1,6 @@
 import { chartMarkers, renderWeatherChart } from "./chart.js";
 import { searchLakes } from "./search.js";
-import { renderExplore } from "./views/explore-view.js";
+import { outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
@@ -9,7 +9,7 @@ import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
-import { badges, evidenceLine, shortDate } from "./explore.js";
+import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
 import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
@@ -516,12 +516,18 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     if (!box.isConnected) return;
     // The newest skater photo leads the page right away (the daily run catches up later).
     if (hero && ph && ph.length) {
-      const lead = ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : ph[0].public_id;
-      const src = `${WORKER_URL}/api/photos/${encodeURIComponent(lead)}`;
+      const d = info(id) || {};
+      const lead = leadPicture({ ...d, cover: ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : null },
+        { public_id: ph[0].public_id, day: String(ph[0].created_at || "").slice(0, 10) || null });
+      const src = pictureSrc(lead, id);
       let img = hero.querySelector(".hero-photo");
       if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }
       if (img.getAttribute("src") !== src) img.src = src;
+      hero.querySelector(".hero-cap")?.remove();
+      const cap = heroCaption(lead);
+      if (cap) img.after(el("span", { class: "hero-cap", text: cap }));
     }
+    if (ph && ph.length) photos.before(el("h4", { class: "strip-head", text: "Photos" }));
     // This season first; older trips under their own heading.
     const now = new Date();
     const seasonStart = `${now.getFullYear() - (now.getMonth() < 7 ? 1 : 0)}-08-01`;
@@ -573,7 +579,7 @@ function renderSpot(id, d) {
   const last = d.last_report ? `${REPORT[d.last_report.rating]?.text || d.last_report.rating}${d.last_report.grade ? " " + d.last_report.grade : ""} ${shortDay(d.last_report.day)}.` : "No recent reports.";
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
-    heroSection({ d, photo: null, chip, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
+    heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
     el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }),
       ". Colour comes from skaters' reports only."));
@@ -670,7 +676,7 @@ function applyEdits(edits) {
     if (!d) continue;
     if (!(id in catalogName)) catalogName[id] = d.name;
     if (e.name) setLakeName(id, e.name);
-    if (e.cover) d.featured_photo = e.cover;
+    if (e.cover) d.cover = e.cover;
     if (e.hidden) {
       if (owner) d.hidden = true;
       else delete status.lakes[id];
@@ -694,7 +700,7 @@ async function saveLakeEdit(id, body) {
   if (!(id in catalogName) && d) catalogName[id] = d.name;
   lakeEdits[id] = r.data;
   if ("name" in body) setLakeName(id, r.data.name || catalogName[id]);
-  if ("cover" in body && d) d.featured_photo = r.data.cover || d.featured_photo;
+  if ("cover" in body && d) d.cover = r.data.cover || null;
   return r.data;
 }
 
@@ -987,11 +993,15 @@ function renderPanel(id, statusText) {
   }
   const photoStrip = el("div", { class: "featured" }); // skaters' photos, filled by the Field Notes load
   panel.append(photoStrip);
+  const satStrip = satelliteStrip(id, d);
+  if (satStrip) panel.append(satStrip);
   const chip = el("span", { class: "chip", text: s.text });
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
   chip.style.color = ["snow_covered", "unknown", "likely_black_ice"].includes(d.label) ? "#04090c" : "#fff";
-  panel.prepend(heroSection({ d, photo: photoUrl(d), chip,
+  const lead = leadPicture(d);
+  panel.prepend(heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
+    art: lead ? null : outlineArt(layers.get(id)?.feature.geometry || null, s),
     badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated }).filter((b) => !/ ac$/.test(b)),
     saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) }));
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
@@ -1238,11 +1248,30 @@ async function toggleSave(id) {
 }
 
 
+// Where a lead picture lives: skater photos on the worker, satellite pictures in data/sat/.
+function pictureSrc(pic, id) {
+  if (!pic) return "";
+  if (pic.kind === "photo") return WORKER_URL ? `${WORKER_URL}/api/photos/${encodeURIComponent(pic.id)}` : "";
+  return `data/sat/${encodeURIComponent(id)}/${pic.day}.jpg`;
+}
+
+function heroCaption(pic) {
+  if (!pic || !pic.day) return "";
+  return (pic.kind === "sat" ? "Satellite · " : "Photo · ") + shortDate(pic.day);
+}
+
+// A lake's clear-day satellite pictures, newest first, each with its date.
+function satelliteStrip(id, d) {
+  if (!Array.isArray(d.sat) || !d.sat.length) return null;
+  return el("div", {}, el("h4", { class: "strip-head", text: "Satellite" }),
+    el("div", { class: "featured sat-strip" }, ...d.sat.map((day) => el("figure", {},
+      el("img", { src: `data/sat/${encodeURIComponent(id)}/${day}.jpg`, alt: `Satellite picture, ${shortDate(day)}`, loading: "lazy" }),
+      el("figcaption", { text: `Clear pass ${shortDate(day)}` })))));
+}
+
+// Cards: the newest skater photo or clear satellite picture; "" shows the lake's outline.
 function photoUrl(d) {
-  // A skater's featured photo first, then the uncut satellite photo of the lake and
-  // its surroundings. The lake-shaped thumbnail is for the checks, not for people.
-  if (d.featured_photo && WORKER_URL) return `${WORKER_URL}/api/photos/${encodeURIComponent(d.featured_photo)}`;
-  return d.photo ? "data/" + d.photo : "";
+  return pictureSrc(leadPicture(d), d.id);
 }
 
 function renderTab() {

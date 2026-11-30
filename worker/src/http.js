@@ -43,4 +43,5 @@ export function preflight(request, env) {
 export const now = () => new Date().toISOString();
 
 // A catalog lake (OSM way/relation) or a member-added spot.
-export const PLACE_ID = /^([wr]\d{1,12}|s[0-9a-f]{12})$/;
+// Catalog lakes (w/r + OSM id), member spots (s + 12 hex), hand-drawn areas (a-name).
+export const PLACE_ID = /^([wr]\d{1,12}|s[0-9a-f]{12}|a-[a-z0-9-]{1,40})$/;
