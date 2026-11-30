@@ -188,3 +188,11 @@ def test_named_lake_kept_whatever_its_size(cfg):
     tiny = _sq(5, -149.0, 61.5, 0.001, {"natural": "water", "name": "Grey Lake"})
     other = _sq(6, -149.1, 61.5, 0.001, {"natural": "water", "name": "Other Pond"})
     assert [l.name for l in build_catalog([tiny, other], [], [], cfg)] == ["Grey Lake"]
+
+
+def test_named_river_is_a_skate_area(cfg):
+    """Twentymile River: its named water polygons join into one area of kind 'river'."""
+    cfg = replace(cfg, skate_areas=("Twentymile River",))
+    river = _sq(7, -148.98, 60.83, 0.01, {"natural": "water", "water": "river", "name": "Twentymile River"}, skate=True)
+    lakes = build_catalog([river], [], [], cfg)
+    assert [(l.name, l.kind) for l in lakes] == [("Twentymile River", "river")]

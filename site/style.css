@@ -399,3 +399,8 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 @media (min-width: 900px) { .rail > li { width: 300px; } }
 .size-line { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .size-line .cop { font-size: 13px; }
+
+@media (min-width: 1100px) {
+  .home-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 28px; }
+  .home-pair .rail { margin-right: 0; padding-right: 0; }
+}
