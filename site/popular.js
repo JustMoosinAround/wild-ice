@@ -7,7 +7,8 @@ export const POPULAR = [
   "r1527882",  // Kenai Lake
   "r2375186",  // Westchester Lagoon
   "w44800628", // Potter Marsh
-  "twentymile", // Twentymile River (filled in once it's in the catalog)
+  "a-twentymile-marsh", // hand-drawn (areas.geojson)
+  "a-twentymile-river",
   "w60785587", // Lake Lucille
   "w257882089", // Mirror Lake
 ];

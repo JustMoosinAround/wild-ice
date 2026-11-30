@@ -16,6 +16,7 @@ from wildice.osm_extract import download_extract, read_layers
 
 NARROW_WARNING = "Lake too narrow for satellite readings"
 EXTRACT_PATH = Path(".cache/osm/alaska-latest.osm.pbf")
+DRAWN_PATH = Path("areas.geojson")  # hand-drawn skate areas (marsh, river...) the map lacks
 
 
 def _lake_id(feat: dict) -> str:
@@ -45,7 +46,7 @@ def min_acres_near_road(road_mi: float, f) -> float:
 
 
 def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
-                  cfg: Config) -> list[Lake]:
+                  cfg: Config, drawn: list[dict] = ()) -> list[Lake]:
     road_idx = LineIndex(_line_geoms(roads))
     trail_idx = LineIndex(_line_geoms(trails))
     f = cfg.filters
@@ -53,7 +54,8 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
     include = set(cfg.include_lakes)  # named lakes people skate, kept whatever their size or access
     lakes: list[Lake] = []
     areas = [replace(a, road_mi=road_idx.nearest_miles(shape(a.interior)),
-                     trail_mi=trail_idx.nearest_miles(shape(a.interior))) for a in skate_areas(water, cfg)]
+                     trail_mi=trail_idx.nearest_miles(shape(a.interior)))
+             for a in skate_areas(water, cfg) + drawn_areas(drawn)]
     for feat in water:
         if feat["properties"].get("skate_area"):
             continue
@@ -120,6 +122,28 @@ def skate_areas(water: list[dict], cfg: Config) -> list[Lake]:
     return out
 
 
+def drawn_areas(features) -> list[Lake]:
+    """Skate areas drawn by hand (areas.geojson) where the map has no outline, e.g. a
+    marsh and the river through it, which freeze differently. Each feature needs
+    properties id, name and kind; ponds inside one become part of it."""
+    out = []
+    for f in features:
+        p = f["properties"]
+        geom = shape(f["geometry"])
+        if geom.is_empty:
+            continue
+        pt = geom.representative_point()
+        out.append(Lake(id=p["id"], name=p["name"], area_acres=area_acres(geom), road_mi=None, trail_mi=None,
+                        lat=pt.y, lon=pt.x, interior=_plain(geom), warning=None, kind=p["kind"]))
+    return out
+
+
+def load_drawn(path: Path = DRAWN_PATH) -> list[dict]:
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))["features"]
+
+
 def drop_duplicates(lakes: list[Lake]) -> list[Lake]:
     """OpenStreetMap sometimes maps a lake twice (a named way and an unnamed relation):
     drop an unnamed lake that mostly overlaps a named one."""
@@ -161,7 +185,7 @@ def main() -> None:
     cfg = load_config(Path("config.yaml"))
     pbf = download_extract(EXTRACT_PATH, requests.Session())
     water, roads, trails = read_layers(pbf, cfg.region.bbox, cfg.skate_areas)
-    lakes = attach_depths(build_catalog(water, roads, trails, cfg), load_points())
+    lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn()), load_points())
     write_catalog(lakes, Path("site/data/lakes.geojson"))
     print(f"wrote {len(lakes)} lakes")
 

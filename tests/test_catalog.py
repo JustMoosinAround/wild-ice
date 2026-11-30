@@ -196,3 +196,14 @@ def test_named_river_is_a_skate_area(cfg):
     river = _sq(7, -148.98, 60.83, 0.01, {"natural": "water", "water": "river", "name": "Twentymile River"}, skate=True)
     lakes = build_catalog([river], [], [], cfg)
     assert [(l.name, l.kind) for l in lakes] == [("Twentymile River", "river")]
+
+
+def test_drawn_areas_absorb_ponds_inside(cfg):
+    """A hand-drawn marsh and river: both kept with their kinds; a pond inside the marsh joins it."""
+    pond = _sq(8, -149.0, 60.85, 0.001, {"natural": "water"})
+    marsh = {"type": "Feature", "properties": {"id": "a-marsh", "name": "Twentymile Marsh", "kind": "marsh"},
+             "geometry": {"type": "Polygon", "coordinates": [[[-149.01, 60.84], [-148.99, 60.84], [-148.99, 60.86], [-149.01, 60.86], [-149.01, 60.84]]]}}
+    river = {"type": "Feature", "properties": {"id": "a-river", "name": "Twentymile River", "kind": "river"},
+             "geometry": {"type": "Polygon", "coordinates": [[[-148.99, 60.86], [-148.98, 60.86], [-148.98, 60.9], [-148.99, 60.9], [-148.99, 60.86]]]}}
+    lakes = build_catalog([pond], [], [], cfg, [marsh, river])
+    assert sorted((l.id, l.name, l.kind) for l in lakes) == [("a-marsh", "Twentymile Marsh", "marsh"), ("a-river", "Twentymile River", "river")]
