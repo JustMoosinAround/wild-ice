@@ -9,7 +9,7 @@ import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
-import { badges, shortDate } from "./explore.js";
+import { badges, evidenceLine, shortDate } from "./explore.js";
 import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
@@ -976,8 +976,10 @@ function renderPanel(id, statusText) {
   const panel = $("panel");
   panel.replaceChildren();
   const props = (layers.get(id) || {}).feature?.properties || {};
-  if (props.area_acres || d.browser_url) {
-    let size = props.area_acres ? Math.round(props.area_acres).toLocaleString() + " ac" : "";
+  {
+    // What we last saw and when, then size and depth.
+    let size = evidenceLine(d, status.run_date).text;
+    if (props.area_acres) size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
     if (props.depth_m) size += " · " + Math.round(props.depth_m) + " m deep";
     const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
       ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Satellite view ↗" }) : null;
@@ -1090,7 +1092,7 @@ function setupSearch() {
       sw.style.borderColor = st.line;
       const li = el("li", { role: "option", id: "opt-" + i, "aria-selected": String(i === active) },
         sw, el("span", { class: "nm", text: d.name }),
-        el("span", { class: "sub", text: st.text }));
+        el("span", { class: "sub", text: `${st.text} · ${evidenceLine(d, status.run_date).text}` }));
       li.addEventListener("mousedown", (e) => { e.preventDefault(); choose(h.id); });
       list.append(li);
     });
