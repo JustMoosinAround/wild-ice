@@ -1,5 +1,5 @@
 // Explore (home): rows of lakes and photos worth a look, AllTrails-style.
-import { badges, bigIce, comingIn, evidenceLine, inLakes, nearest, outlinePath, sortLakes } from "../explore.js";
+import { badges, bigIce, comingIn, evidenceLine, inLakes, outlinePath, sortLakes } from "../explore.js";
 import { POPULAR } from "../popular.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -92,13 +92,6 @@ export function renderExplore(mount, opts) {
     picRow.hidden = false;
   }).catch(() => {});
 
-  const here = opts.here();
-  if (here) {
-    kids.push(row("Near you", nearest(lakes, props, here), opts, (d) => `${d.mi < 10 ? d.mi.toFixed(1) : Math.round(d.mi)} mi`));
-  } else {
-    kids.push(el("section", { class: "home-row" }, el("div", { class: "row-head" }, el("h2", { text: "Near you" }),
-      el("button", { type: "button", class: "linkish", text: "Use my location", onclick: () => opts.locate() }))));
-  }
   const saved = (opts.saved || []).filter((id) => lakes[id]).map((id) => ({ id, ...lakes[id] }));
   kids.push(row("Your lakes", saved, opts, ac));
   kids.push(row("Big ice to watch", bigIce(lakes, props), opts, ac));
