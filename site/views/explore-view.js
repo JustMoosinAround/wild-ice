@@ -33,7 +33,7 @@ function outlineArt(geometry, st) {
   return svg;
 }
 
-function lakeCard(d, opts, sub) {
+export function lakeCard(d, opts, sub) {
   const st = opts.styleOf(d.label);
   const src = opts.photoUrl(d);
   const art = src ? el("img", { class: "card-photo", src, alt: "", loading: "lazy" }) : outlineArt(opts.geometry(d.id), st);
@@ -57,7 +57,9 @@ function row(title, items, opts, subOf, more) {
 export function renderExplore(mount, opts) {
   const { status, props, ctx } = opts;
   const lakes = status.lakes;
-  const ac = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
+  const acres = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
+  // What we last saw and when (satellite or a skater), then the size.
+  const ac = (d) => [evidenceLine(d, ctx.runDate).text, acres(d)].filter(Boolean).join(" · ");
   const kids = [];
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
@@ -65,7 +67,7 @@ export function renderExplore(mount, opts) {
   const pair = el("div", { class: "home-pair" },
     row("In now", inList, opts, (d) => [badges(d, props, ctx)[0], evidenceLine(d, ctx.runDate).text].filter(Boolean).join(" · "),
       el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap })),
-    row("Coming in", comingIn(lakes), opts, (d) => [ac(d), d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
+    row("Coming in", comingIn(lakes), opts, (d) => [evidenceLine(d, ctx.runDate).text, d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
   kids.push(pair);
   kids.push(row("Popular spots", POPULAR.filter((id) => id && lakes[id] && !lakes[id].hidden).map((id) => ({ id, ...lakes[id] })), opts, ac));
 
