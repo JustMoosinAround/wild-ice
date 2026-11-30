@@ -84,7 +84,8 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = ()) ->
                  .with_areas(osmium.filter.TagFilter(("natural", "water"), ("natural", "wetland"))))
     for obj in processor:
         if obj.is_area():
-            area = obj.tags.get("natural") == "wetland" and obj.tags.get("name") in wanted
+            # a named marsh or river skated as one area (its water polygons, any water type)
+            area = obj.tags.get("natural") in ("wetland", "water") and obj.tags.get("name") in wanted
             if not (_is_lake(obj.tags) or area):
                 continue
             try:

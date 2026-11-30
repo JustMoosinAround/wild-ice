@@ -849,9 +849,9 @@ function renderPanel(id, statusText) {
       el("details", { class: "hazard" }, el("summary", { text: "⚠ " + h.label }), el("p", { text: h.text })))));
   }
   // The graph tells the story: weather, water, ice, snow, and the clear images and reports.
-  if (d.kind === "marsh") {
+  if (d.kind === "marsh" || d.kind === "river") {
     // A marsh: no lake ice model or satellite reading; its colour is skaters' reports.
-    panel.append(el("p", { class: "meta", text: "Marsh: colour comes from skaters' reports only." }));
+    panel.append(el("p", { class: "meta", text: `${d.kind === "river" ? "River" : "Marsh"}: colour comes from skaters' reports only.` }));
   } else {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);

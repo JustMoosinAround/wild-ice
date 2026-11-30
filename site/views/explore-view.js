@@ -1,5 +1,6 @@
 // Explore (home): rows of lakes and photos worth a look, AllTrails-style.
 import { badges, bigIce, comingIn, evidenceLine, inLakes, nearest, outlinePath, sortLakes } from "../explore.js";
+import { POPULAR } from "../popular.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -60,9 +61,14 @@ export function renderExplore(mount, opts) {
   const kids = [];
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
-  kids.push(row("In now", inList, opts, (d) => [badges(d, props, ctx)[0], evidenceLine(d, ctx.runDate).text].filter(Boolean).join(" · "),
-    el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap })));
-  kids.push(row("Coming in", comingIn(lakes), opts, (d) => [ac(d), d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
+  // Wide screens: the two short rows side by side, so the space gets used.
+  const pair = el("div", { class: "home-pair" },
+    row("In now", inList, opts, (d) => [badges(d, props, ctx)[0], evidenceLine(d, ctx.runDate).text].filter(Boolean).join(" · "),
+      el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap })),
+    row("Coming in", comingIn(lakes), opts, (d) => [ac(d), d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
+  kids.push(pair);
+  const popularIds = POPULAR.map((id) => (id === "twentymile" ? Object.keys(lakes).find((k) => /^Twentymile/.test(lakes[k].name || "")) : id));
+  kids.push(row("Popular spots", popularIds.filter((id) => id && lakes[id] && !lakes[id].hidden).map((id) => ({ id, ...lakes[id] })), opts, ac));
 
   const trips = el("div", { class: "trips-box" });
   kids.push(el("section", { class: "home-row" }, el("div", { class: "row-head" }, el("h2", { text: "Trip reports" }),

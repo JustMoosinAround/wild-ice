@@ -677,7 +677,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                                if notes else sc)
             snow_ev = (hit[0], hit[1], st.name) if hit else None
             explore_in[lake.id] = (rep, hist, snow_ev, ice.last_reset, hazards(kinds))
-            if lake.kind == "marsh":
+            if lake.kind in ("marsh", "river"):
                 scores[lake.id] = marsh_score(scores[lake.id], rep, run_date)
         _save_texture_history(texture_path, texture_history)
 

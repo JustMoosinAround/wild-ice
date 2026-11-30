@@ -111,10 +111,12 @@ def skate_areas(water: list[dict], cfg: Config) -> list[Lake]:
         if geom.is_empty:
             continue
         biggest = max(feats, key=lambda f: shape(f["geometry"]).area)
+        tags = biggest["properties"].get("tags") or {}
+        kind = "marsh" if tags.get("natural") == "wetland" else "river" if tags.get("water") in ("river", "stream", "canal", "oxbow") else "marsh"
         pt = geom.representative_point()
         out.append(Lake(id=_lake_id(biggest), name=name, area_acres=area_acres(geom), road_mi=None,
                         trail_mi=None, lat=pt.y, lon=pt.x, interior=_plain(geom.simplify(0.0001)),
-                        warning=None, kind="marsh"))
+                        warning=None, kind=kind))
     return out
 
 
