@@ -1262,10 +1262,15 @@ function heroCaption(pic) {
 
 // A lake's clear-day satellite pictures, newest first, each with its date.
 function satelliteStrip(id, d) {
-  if (!Array.isArray(d.sat) || !d.sat.length) return null;
-  return el("div", {}, el("h4", { class: "strip-head", text: "Satellite" }),
-    el("div", { class: "featured sat-strip" }, ...d.sat.map((day) => el("figure", {},
-      el("img", { src: `data/sat/${encodeURIComponent(id)}/${day}.jpg`, alt: `Satellite picture, ${shortDate(day)}`, loading: "lazy" }),
+  // A stand-in member has no pictures of its own: show its neighbour's, named.
+  let srcId = id, src = d, title = "Satellite";
+  if (!(d.sat && d.sat.length) && d.via && info(d.via.id)) {
+    srcId = d.via.id; src = info(srcId); title = `Satellite · via ${d.via.name}`;
+  }
+  if (!Array.isArray(src.sat) || !src.sat.length) return null;
+  return el("div", {}, el("h4", { class: "strip-head", text: title }),
+    el("div", { class: "featured sat-strip" }, ...src.sat.map((day) => el("figure", {},
+      el("img", { src: `data/sat/${encodeURIComponent(srcId)}/${day}.jpg`, alt: `Satellite picture, ${shortDate(day)}`, loading: "lazy" }),
       el("figcaption", { text: `Clear pass ${shortDate(day)}` })))));
 }
 

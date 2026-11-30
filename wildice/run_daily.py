@@ -21,6 +21,7 @@ from wildice import alert, publish, thumbpatch
 from wildice.catalog import load_catalog
 from wildice.config import Config, load_config
 from wildice.icemodel import in_low_sun, run_ice_model
+from wildice.groups import stand_ins
 from wildice.imagery import PHOTO_WINDOW_DAYS, Budget, CopernicusClient, fetch_imagery, s1_baseline
 from wildice.models import (
     ImageryStats, Label, Lake, S1Obs, Score, SourceUnavailable, SurfaceClass,
@@ -492,8 +493,9 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
         for lake_id, sc in scores.items():
             lake = lakes[lake_id]
             pk = _photo_key(sc, run_date)
-            # open water needs no photo (and is most lakes before freeze-up: budget)
-            if lake.interior is None or pk is None or sc.label == Label.OPEN_WATER:
+            # Open water gets a picture of each clear pass too (people judge the ice from it),
+            # but not the monthly cloudy fallback: that's most lakes before freeze-up.
+            if lake.interior is None or pk is None or (sc.label == Label.OPEN_WATER and sc.last_clear_day is None):
                 continue
             key, day, window = pk
             path = thumbs_dir / f"{lake_id}-p6.png"  # p6: summer shoreline, checked against the mapped size
@@ -573,6 +575,14 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     pinned, hidden = load_prefs(cfg, root / "prefs", export.prefs if export else (),
                                 export.owner_saved if export else ())
     pending = (export.pending_comments, export.pending_photos) if export else (0, 0)
+    # Remote lakes near each other share one satellite check (wildice/groups.py).
+    keep = frozenset(pinned) | frozenset(reports) | frozenset(
+        l.id for l in lake_list if l.name in cfg.include_lakes)
+    stand_in = stand_ins(lake_list, cfg.stand_in_radius_mi, cfg.stand_in_max_acres,
+                         cfg.stand_in_min_road_mi, keep)
+    if stand_in:
+        log.info("stand-ins: %d lake(s) borrow the satellite look of %d", len(stand_in),
+                 len(set(stand_in.values())))
     budget = Budget(state / "usage.json", cfg.imagery.monthly_request_budget,
                     today=lambda: run_date)
     baselines_path = state / "baselines.json"
@@ -625,8 +635,9 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         # spread what is left of the monthly budget evenly over the rest of the month
         allowance = min(budget.remaining() // days_left_in_month(run_date),
                         cfg.imagery.max_lakes_per_day * REQUESTS_PER_LAKE)
-        ranked = (shortlist(lake_list, ice0, pinned, cfg,
-                            remaining_requests=REQUESTS_PER_LAKE * len(lake_list),
+        own_check = [l for l in lake_list if l.id not in stand_in]
+        ranked = (shortlist(own_check, ice0, pinned, cfg,
+                            remaining_requests=REQUESTS_PER_LAKE * len(own_check),
                             hidden=hidden, last_checked=last_checked)
                   if client is not None and allowance > 0 else [])
         # no lake worth a request today: don't spend one on the catalog either
@@ -670,17 +681,23 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         explore_in: dict[str, tuple] = {}
         window_start = run_date - timedelta(days=cfg.imagery.lookback_days)
         for lake in lake_list:
-            hist = optical_classes(s2_history.get(lake.id), ls_history.get(lake.id))
+            # A stand-in member scores with its stand-in's satellite look but keeps its
+            # own ice model (ice0: the borrowed look never feeds the model).
+            src = stand_in.get(lake.id, lake.id)
+            hist = optical_classes(s2_history.get(src), ls_history.get(src))
             rep = reports.get(lake.id)
             ice = (ice_with_report(lake_wx[lake.id], cfg, hist, lake.area_acres,
                                    rep, depth_m=lake.depth_m)
                    if lake.id in imagery else ice0[lake.id])
-            img = _with_saved_radar(imagery.get(lake.id), s1_history.get(lake.id, {}),
-                                    window_start, run_date, ice, lake.id, baselines)
-            sc = score_lake(lake, ice, img, run_date, cfg, s2_history=s2_history.get(lake.id),
-                            ls_history=ls_history.get(lake.id))
+            img = _with_saved_radar(imagery.get(src), s1_history.get(src, {}),
+                                    window_start, run_date, ice, src, baselines)
+            sc = score_lake(lake, ice, img, run_date, cfg, s2_history=s2_history.get(src),
+                            ls_history=ls_history.get(src))
+            if src != lake.id:
+                sc = replace(sc, reason=f"{sc.reason}; satellite via {publish.display_name(lakes[src])}")
             days = lake_wx[lake.id]
-            tex = texture_by_day(texture_history.get(lake.id), imagery.get(lake.id), cfg)
+            tex = (texture_by_day(texture_history.get(lake.id), imagery.get(lake.id), cfg)
+                   if src == lake.id else {})
             if tex:
                 texture_history[lake.id] = tex
             # a crack network brightens the same percentiles as grey-and-black patches
@@ -708,7 +725,9 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         _save_texture_history(texture_path, texture_history)
 
         if client is not None:
-            _thumbnails(client, lakes, scores, prev_status, site_data / "thumbs", budget,
+            # stand-in members get no satellite pictures of their own (their outline shows)
+            _thumbnails(client, lakes, {k: v for k, v in scores.items() if k not in stand_in},
+                        prev_status, site_data / "thumbs", budget,
                         patches, run_date)
         _write_json(patches_path, patches)
     except SourceUnavailable as exc:
@@ -731,6 +750,9 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     status = publish.build_status(lake_list, scores, frozenset(), hidden, history, run_date,
                                   stale_since=None,
                                   explore=_explore(scores, explore_in, history, export, run_date))
+    for member, lead in stand_in.items():
+        if member in status["lakes"] and lead in status["lakes"]:
+            status["lakes"][member]["via"] = {"id": lead, "name": status["lakes"][lead]["name"]}
     for lake_id, entry in status["lakes"].items():
         p = patches.get(lake_id) or {}
         if p.get("mixed") and p.get("day") == entry.get("last_clear_day"):
