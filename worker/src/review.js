@@ -124,3 +124,12 @@ export async function featuredPhotos(env, lakeId) {
   ).bind(lakeId, MAX_FEATURED).all();
   return results;
 }
+
+// Newest featured photos across all lakes (for the home screen), newest added first.
+export async function recentPhotos(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT p.public_id, p.lake_id, f.name AS credit, f.avatar_id AS avatar, p.created_at
+     FROM photos p LEFT JOIN friends f ON f.id = p.friend_id
+     WHERE p.status = 'featured' ORDER BY p.decided_at DESC LIMIT 24`).all();
+  return json({ photos: results });
+}

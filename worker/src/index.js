@@ -4,7 +4,7 @@ import { HttpError, json, preflight, withCors } from "./http.js";
 import { getExport, getPhoto, postReport } from "./reports.js";
 import { postComment } from "./comments.js";
 import { getLake } from "./lakes.js";
-import { getReview, postPref, reviewComment, reviewPhoto, reviewReport } from "./review.js";
+import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewReport } from "./review.js";
 import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
 import { getFeed, postKudos } from "./feed.js";
@@ -31,6 +31,7 @@ const ROUTES = [
   ["POST", /^\/api\/tally$/, tally],
   ["GET", /^\/api\/stats$/, getStats],
   ["GET", /^\/api\/feed$/, getFeed],
+  ["GET", /^\/api\/photos-recent$/, recentPhotos],
   ["GET", /^\/api\/spots$/, getSpots],
   ["GET", /^\/api\/resolve-link$/, resolveLink],
   ["GET", /^\/api\/strava$/, stravaStatus],
