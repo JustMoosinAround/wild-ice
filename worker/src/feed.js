@@ -10,7 +10,8 @@ const SKATER_MAX = 100;
 // passes `friendId` and gets their reports from every season.
 export async function tripReports(env, request, lakeId = null, friendId = null) {
   const who = await deviceFriend(env, request).catch(() => null);
-  const since = friendId ? "0000" : new Date(Date.now() - FEED_DAYS * 86400_000).toISOString().slice(0, 10);
+  // A lake or skater page shows every season (the app splits off past seasons).
+  const since = friendId || lakeId ? "0000" : new Date(Date.now() - FEED_DAYS * 86400_000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.rating, r.grade, r.story, r.created_at,
             -- Strava's terms: a member's Strava data is shown only to that member
@@ -24,7 +25,7 @@ export async function tripReports(env, request, lakeId = null, friendId = null) 
      WHERE r.day >= ? AND f.revoked_at IS NULL AND (? IS NULL OR r.lake_id = ?)
        AND (? IS NULL OR r.friend_id = ?)
      ORDER BY r.day DESC, r.created_at DESC LIMIT ?`,
-  ).bind(who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, friendId, friendId, friendId ? SKATER_MAX : FEED_MAX).all();
+  ).bind(who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, friendId, friendId, friendId || lakeId ? SKATER_MAX : FEED_MAX).all();
   return results.map((r) => ({ ...r, mine: undefined, gave_kudos: r.mine > 0 }));
 }
 
