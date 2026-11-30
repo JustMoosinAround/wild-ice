@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chartMarkers } from "../../site/chart.js";
 
-test("graph markers: clear images and reports, coloured by what was seen", () => {
+test("graph markers: clear images and reports, colored by what was seen", () => {
   const m = chartMarkers([
     { day: "2026-11-21", kind: "report", text: "Skated (B+)" },
     { day: "2026-11-20", kind: "image", text: "Crack network seen" },

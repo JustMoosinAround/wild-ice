@@ -24,7 +24,7 @@ What Wild Ice takes from lakeice.org (Bob Dill's site). Numbers in °F are conve
 
 - Spring, gas, reef, drain, puddle and weed holes; under-ice streams; swamps; dock bubblers. These are local features. Ice Log reports and photos are the way to record them.
 - Rivers and river-fed lakes: our HydroLAKES extract has no residence time yet.
-- Ice types (S1/S2, snow ice, corn, cobblestone, shell ice), ice colour, slush balls.
+- Ice types (S1/S2, snow ice, corn, cobblestone, shell ice), ice color, slush balls.
 
 ## Open proposals: reset rules (owner is reworking these)
 

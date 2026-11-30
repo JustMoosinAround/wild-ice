@@ -1,9 +1,9 @@
-// Glossary page content: what the app's colours, badges, warnings and graph mean.
+// Glossary page content: what the app's colors, badges, warnings and graph mean.
 // Plain data so a test can check every chip and badge has an entry.
 
 export const GLOSSARY = [
   {
-    title: "Lake colours",
+    title: "Lake colors",
     items: [
       { term: "Likely skateable", text: "2+ in of ice, little snow, and something confirms bare ice." },
       { term: "Skateable, rough", text: "Skated recently, graded D or worse." },

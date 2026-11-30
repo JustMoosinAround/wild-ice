@@ -126,7 +126,7 @@ season_start: "10-01"
 # which the daily run checks every day. Lakes listed here are also checked daily.
 pinned: []
 # Named marshes and rivers skated as one big area (OpenStreetMap wetland or water, by name). Their
-# colour comes only from skaters' reports: the lake ice model doesn't fit a marsh.
+# color comes only from skaters' reports: the lake ice model doesn't fit a marsh.
 skate_areas:
   - Potter Marsh
 # Twentymile Marsh and Twentymile River have no map outline: they're drawn in areas.geojson.

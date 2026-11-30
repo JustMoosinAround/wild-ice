@@ -15,7 +15,7 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
-// No photo yet: the lake's own shape in its colour, on night ice.
+// No photo yet: the lake's own shape in its color, on night ice.
 export function outlineArt(geometry, st) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 160 100");
@@ -34,7 +34,7 @@ export function outlineArt(geometry, st) {
 }
 
 // A cloudy "best available" satellite picture with the lake's outline drawn on top in
-// its condition colour, so the lake shows even where cloud hides the shore.
+// its condition color, so the lake shows even where cloud hides the shore.
 // box: [west, south, east, north] the picture covers.
 export function hybridArt(src, box, geometry, st, cls = "card-art") {
   const svg = document.createElementNS(SVG, "svg");

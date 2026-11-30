@@ -97,7 +97,7 @@ Empty state: "Nothing looks in today" plus the lakes closest to coming in (freez
 
 ### Map tab
 
-Today's map, all lakes, colour key, search. Tapping a lake opens the lake page.
+Today's map, all lakes, color key, search. Tapping a lake opens the lake page.
 
 ### Lake page
 
@@ -107,7 +107,7 @@ Replaces the bottom-sheet card with a full page (still a sheet on wide screens):
    reports (`Skated Nov 21, B+`; no names, as today), images (`Crack network seen Nov 20`,
    `White on Nov 12`), snow (`8 cm new snow Nov 18 at …`), thaws/resets.
 3. Report buttons (members), Field Notes (photos, comments).
-4. Weather chart, colour strip, hazard notes, Copernicus link, Save button.
+4. Weather chart, color strip, hazard notes, Copernicus link, Save button.
 
 ### My lakes
 
