@@ -67,8 +67,7 @@ export function renderExplore(mount, opts) {
       el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap })),
     row("Coming in", comingIn(lakes), opts, (d) => [ac(d), d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
   kids.push(pair);
-  const popularIds = POPULAR.map((id) => (id === "twentymile" ? Object.keys(lakes).find((k) => /^Twentymile/.test(lakes[k].name || "")) : id));
-  kids.push(row("Popular spots", popularIds.filter((id) => id && lakes[id] && !lakes[id].hidden).map((id) => ({ id, ...lakes[id] })), opts, ac));
+  kids.push(row("Popular spots", POPULAR.filter((id) => id && lakes[id] && !lakes[id].hidden).map((id) => ({ id, ...lakes[id] })), opts, ac));
 
   const trips = el("div", { class: "trips-box" });
   kids.push(el("section", { class: "home-row" }, el("div", { class: "row-head" }, el("h2", { text: "Trip reports" }),
