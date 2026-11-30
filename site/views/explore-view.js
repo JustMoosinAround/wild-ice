@@ -33,10 +33,46 @@ export function outlineArt(geometry, st) {
   return svg;
 }
 
+// A cloudy "best available" satellite picture with the lake's outline drawn on top in
+// its condition colour, so the lake shows even where cloud hides the shore.
+// box: [west, south, east, north] the picture covers.
+export function hybridArt(src, box, geometry, st, cls = "card-art") {
+  const svg = document.createElementNS(SVG, "svg");
+  const k = Math.cos(((box[1] + box[3]) / 2) * Math.PI / 180);
+  const W = 1000, H = Math.round(W * (box[3] - box[1]) / ((box[2] - box[0]) * k));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+  svg.setAttribute("class", cls + " hybrid");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Best available satellite picture, with the lake outlined");
+  const img = document.createElementNS(SVG, "image");
+  img.setAttribute("href", src);
+  img.setAttribute("width", W); img.setAttribute("height", H);
+  img.setAttribute("preserveAspectRatio", "none");
+  svg.append(img);
+  const polys = !geometry ? [] : geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+  const pt = ([lon, lat]) => `${((lon - box[0]) / (box[2] - box[0]) * W).toFixed(1)},${((box[3] - lat) / (box[3] - box[1]) * H).toFixed(1)}`;
+  const d = polys.flatMap((rings) => rings.map((r) => "M" + r.map(pt).join("L") + "Z")).join("");
+  if (d) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", st.fill);
+    path.setAttribute("fill-opacity", "0.18");
+    path.setAttribute("stroke", st.line === "#fff" || st.line === "#ffffff" ? st.fill : st.line);
+    path.setAttribute("stroke-width", "5");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    path.style.strokeWidth = "2.5px";
+    svg.append(path);
+  }
+  return svg;
+}
+
 export function lakeCard(d, opts, sub) {
   const st = opts.styleOf(d.label);
   const src = opts.photoUrl(d);
-  const art = src ? el("img", { class: "card-photo", src, alt: "", loading: "lazy" }) : outlineArt(opts.geometry(d.id), st);
+  const best = !src && opts.bestAvailable ? opts.bestAvailable(d) : null;
+  const art = src ? el("img", { class: "card-photo", src, alt: "", loading: "lazy" })
+    : best ? hybridArt(best.src, best.box, opts.geometry(d.id), st) : outlineArt(opts.geometry(d.id), st);
   if (src) art.addEventListener("error", () => art.replaceWith(outlineArt(opts.geometry(d.id), st)), { once: true });
   const chip = el("span", { class: "dot-chip" }, el("i", { style: `background:${st.fill};border-color:${st.line}` }), st.text);
   return el("li", {}, el("button", { type: "button", class: "card", onclick: () => opts.openLake(d.id) },

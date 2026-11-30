@@ -452,3 +452,8 @@ body.embed #panel.page.full { top: 0; bottom: 0; }
 .featured figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
 .hero-art .card-art { aspect-ratio: 21 / 9; border-radius: 14px; }
 #panel:not(.full) .hero-art .card-art { border-radius: 14px 14px 0 0; }
+
+/* cloudy best-available picture with the outline on top */
+svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(--line); }
+.hero-art svg.hybrid { aspect-ratio: 21 / 9; border-radius: 14px; }
+.hybrid-wrap { position: relative; }
