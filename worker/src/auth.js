@@ -8,6 +8,16 @@ export async function hash(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Names are unique among active members (case-insensitive), and no one's name may be
+// someone else's username, so two people never show up as the same person.
+export async function checkNameFree(env, name, exceptId = "") {
+  const hit = await env.DB.prepare(
+    `SELECT 1 FROM friends WHERE revoked_at IS NULL AND id != ?
+       AND (lower(name) = lower(?) OR lower(username) = lower(?))`,
+  ).bind(exceptId, name, name).first();
+  if (hit) throw new HttpError(409, "That name is taken, try another");
+}
+
 // A member's public id for skater-page links: 10 hex characters.
 export function newPublicId() {
   return [...crypto.getRandomValues(new Uint8Array(5))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -98,6 +108,7 @@ export async function redeem(env, request) {
   const codeHash = await hash(body.code);
   const inv = await env.DB.prepare("SELECT * FROM invites WHERE code_hash = ?").bind(codeHash).first();
   if (!inv) throw new HttpError(404, "Unknown invite");
+  if (!inv.friend_id && !inv.used_at) await checkNameFree(env, cleanName(body.name, inv.name || "Skater"));
   // Claim the invite atomically: a second redeem (or a race) finds used_at set.
   const claim = await env.DB.prepare(
     "UPDATE invites SET used_at = ? WHERE code_hash = ? AND used_at IS NULL",
@@ -161,6 +172,7 @@ export async function join(env, request) {
   const body = await readJson(request);
   const name = cleanName(body.name, "");
   if (!name) throw new HttpError(400, "Add your name");
+  await checkNameFree(env, name);
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const joinHash = await hash(`join:${ip}`);
   const since = new Date(Date.now() - 86400e3).toISOString();
