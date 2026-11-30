@@ -43,9 +43,11 @@ export function tripCard(r, opts) {
     kudos.classList.toggle("on", r.gave_kudos);
     kudos.setAttribute("aria-pressed", String(r.gave_kudos));
   });
-  return el("li", { class: "trip" }, head,
+  const li = el("li", { class: "trip" }, head,
     el("p", { class: "trip-facts", text: facts.join(" · ") }),
-    r.story ? el("p", { class: "trip-story", text: r.story }) : null, img, kudos);
+    r.story ? el("p", { class: "trip-story", text: r.story }) : null, img, kudos,
+    opts.onDelete ? el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: () => opts.onDelete(r, li) }) : null);
+  return li;
 }
 
 // The Trip reports feed (Explore): newest first.

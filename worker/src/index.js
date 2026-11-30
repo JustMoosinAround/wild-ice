@@ -8,6 +8,7 @@ import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewRe
 import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
 import { getFeed, getSkater, postKudos } from "./feed.js";
+import { deleteComment, deletePhoto, getLakeEdits, postOwnerSpot, putLakeEdit } from "./owner.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
 import { resolveLink } from "./links.js";
 import { forgot, login, loginInfo, ownerReset, reset, setLogin, signup } from "./login.js";
@@ -32,6 +33,11 @@ const ROUTES = [
   ["GET", /^\/api\/stats$/, getStats],
   ["GET", /^\/api\/feed$/, getFeed],
   ["GET", /^\/api\/skaters\/([0-9a-f]{10})$/, getSkater],
+  ["GET", /^\/api\/lake-edits$/, getLakeEdits],
+  ["PUT", /^\/api\/owner\/lakes\/([\w-]+)$/, putLakeEdit],
+  ["DELETE", /^\/api\/owner\/photos\/([\w-]+)$/, deletePhoto],
+  ["DELETE", /^\/api\/owner\/comments\/([\w-]+)$/, deleteComment],
+  ["POST", /^\/api\/owner\/spots$/, postOwnerSpot],
   ["GET", /^\/api\/photos-recent$/, recentPhotos],
   ["GET", /^\/api\/spots$/, getSpots],
   ["GET", /^\/api\/resolve-link$/, resolveLink],
