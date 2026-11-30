@@ -1,5 +1,5 @@
 // The account page: name and photo, my reports, my phones, download and delete.
-import { createInvite, hash, newToken, requireDevice } from "./auth.js";
+import { checkNameFree, createInvite, hash, newToken, requireDevice } from "./auth.js";
 import { HttpError, json, now, readJson } from "./http.js";
 import { decodePhoto } from "./reports.js";
 
@@ -20,6 +20,7 @@ export async function putMe(env, request) {
   const body = await readJson(request);
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ").slice(0, 40) : "";
   if (!name) throw new HttpError(400, "Name can't be empty");
+  await checkNameFree(env, name, who.id);
   await env.DB.prepare("UPDATE friends SET name = ? WHERE id = ?").bind(name, who.id).run();
   return json({ ok: true, name });
 }

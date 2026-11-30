@@ -287,16 +287,29 @@ function zoomTo(id) {
 
 function closePanel() {
   commitReport();
-  $("panel").hidden = true;
-  if (location.hash.startsWith("#lake=")) history.replaceState(null, "", location.pathname + location.search);
+  const panel = $("panel");
+  panel.hidden = true;
+  panel.classList.remove("full");
+  document.body.classList.remove("full-open");
+  if (/^#(lake|skater)=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+}
+
+// Lake, spot and skater pages fill the screen between the header and the tabs,
+// and get a history entry so the phone's Back button returns to where you were.
+function asFullPage(hash) {
+  const panel = $("panel");
+  panel.classList.add("page", "full");
+  document.body.classList.add("full-open");
+  panel.scrollTop = 0;
+  if (location.hash !== hash) history.pushState(null, "", hash);
 }
 
 function openLake(id, zoom) {
   if (!info(id)) return;
   if (pendingReport && pendingReport.id !== id) commitReport();
   if (zoom) zoomTo(id);
-  history.replaceState(null, "", "#lake=" + encodeURIComponent(id));
   renderPanel(id);
+  asFullPage("#lake=" + encodeURIComponent(id));
 }
 
 function todayLocal() {
@@ -742,6 +755,7 @@ async function showSkater(who) {
   if (!WORKER_URL) return;
   const body = el("div", { class: "skater" }, el("p", { class: "meta", text: "Loading…" }));
   openPage("", body);
+  asFullPage("#skater=" + who);
   const p = await loadSkater(ICELOG, who).catch(() => null);
   if (!p) { body.replaceChildren(el("p", { class: "meta", text: "Couldn't find that skater." })); return; }
   const facts = [`${p.reports_count} trip${p.reports_count === 1 ? "" : "s"}`, `${p.places} place${p.places === 1 ? "" : "s"}`,
@@ -1155,7 +1169,7 @@ function routeHash() {
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }
   const m = location.hash.match(/^#lake=(.+)$/);
-  if (!m) return;
+  if (!m) { if ($("panel").classList.contains("full")) closePanel(); return; }
   const id = decodeURIComponent(m[1]);
   if (info(id)) openLake(id, true);
 }
@@ -1337,7 +1351,8 @@ function showGlossary() {
 function openPage(title, ...kids) {
   currentId = null;
   const panel = $("panel");
-  panel.classList.remove("page");
+  panel.classList.remove("page", "full");
+  document.body.classList.remove("full-open");
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
     el("h2", { text: title }), ...kids.filter(Boolean));
@@ -1508,6 +1523,9 @@ async function main() {
   addKey();
   addMapTools();
   window.addEventListener("hashchange", routeHash);
+  const barH = () => document.documentElement.style.setProperty("--bar-h", $("bar").offsetHeight + "px");
+  barH();
+  window.addEventListener("resize", barH);
   if (VIEW_ONLY) {
     document.body.classList.add("embed");
     twoFingerMap();

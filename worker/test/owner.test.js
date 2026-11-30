@@ -39,3 +39,14 @@ describe("owner tools", () => {
     expect((await call("POST", `/api/spots/${sp.id}/hide`, { token: ok })).status).toBe(200);
   });
 });
+
+describe("names", () => {
+  it("no two members share a name", async () => {
+    const ok = await owner();
+    const pat = await friend(ok, "Pat");
+    const sam = await friend(ok, "Sam");
+    expect((await call("PUT", "/api/me", { body: { name: "pat" }, token: sam })).status).toBe(409);
+    expect((await call("PUT", "/api/me", { body: { name: "Pat" }, token: pat })).status).toBe(200); // your own is fine
+    expect((await call("PUT", "/api/me", { body: { name: "Sammy" }, token: sam })).status).toBe(200);
+  });
+});

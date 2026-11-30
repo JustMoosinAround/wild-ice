@@ -419,3 +419,20 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 .comment .owner-btn { margin-top: 4px; }
 .owner-form { display: grid; gap: 10px; }
 .owner-form input, .owner-form select { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--deep); color: inherit; }
+
+/* Lake, spot and skater pages: a real page between the header and the tabs, not a sheet. */
+#panel.page.full, body.embed #panel.page.full {
+  top: var(--bar-h, 57px); bottom: calc(var(--tabs-h) + var(--sab)); left: 0; right: 0; width: auto;
+  max-height: none; border-radius: 0; box-shadow: none; background: var(--bg);
+  padding: 0 max(var(--gutter), calc((100% - 760px) / 2)) calc(24px + var(--sab));
+}
+body.embed #panel.page.full { top: 0; bottom: 0; }
+#panel.full .hero { margin: 0 calc(-1 * max(var(--gutter), calc((100vw - 760px) / 2))) 8px; }
+#panel.full .hero-photo { border-radius: 0; aspect-ratio: 21 / 9; max-height: 46vh; }
+@media (min-width: 900px) {
+  #panel.full .hero { margin: 16px 0 12px; }
+  #panel.full .hero-photo { border-radius: 14px; }
+  #panel.full .hero-head, #panel.full .hero-chips { padding-left: 0; padding-right: 0; }
+}
+#panel.full .close { position: fixed; top: calc(var(--bar-h, 57px) + 8px); right: max(12px, calc((100vw - 760px) / 2 - 56px)); }
+#panel.full .skater { padding-top: 20px; }

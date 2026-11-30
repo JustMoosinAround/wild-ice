@@ -1,6 +1,6 @@
 // Username/email/password accounts. A login makes a device key, like the rest of the API
 // uses; passwords are kept only as salted PBKDF2-SHA256 hashes.
-import { hash, newPublicId, newToken, requireDevice, requireOwner } from "./auth.js";
+import { checkNameFree, hash, newPublicId, newToken, requireDevice, requireOwner } from "./auth.js";
 import { phoneLabel } from "./account.js";
 import { verifyTurnstile } from "./comments.js";
 import { HttpError, json, now, readJson } from "./http.js";
@@ -48,6 +48,7 @@ async function taken(env, username, email, exceptId = "") {
   if (u) throw new HttpError(409, "That username is taken");
   const e = await env.DB.prepare("SELECT 1 FROM friends WHERE lower(email) = lower(?) AND id != ?").bind(email, exceptId).first();
   if (e) throw new HttpError(409, "That email already has an account: log in instead");
+  await checkNameFree(env, username, exceptId);
 }
 
 async function newDevice(env, request, friendId) {
