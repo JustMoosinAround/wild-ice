@@ -454,6 +454,29 @@ def _photo_key(sc: Score, run_date: date | None) -> tuple[str, date, int] | None
     return f"recent-{period}", run_date, RECENT_PHOTO_DAYS
 
 
+SAT_KEEP = 6  # dated clear-day satellite pictures kept per lake (site/data/sat/<lake>/<day>.jpg)
+
+
+def keep_satellite(sat_dir: Path, lake_id: str, key: str, png: bytes) -> None:
+    """Keep a dated JPEG of a lake's clear-day satellite picture, newest SAT_KEEP only.
+    Pictures from the 'clearest look this month' fallback are not good imagery: skipped."""
+    if key.startswith("recent"):
+        return
+    out = sat_dir / lake_id / f"{key}.jpg"
+    if out.exists():
+        return
+    try:
+        from PIL import Image
+        import io as _io
+        im = Image.open(_io.BytesIO(png)).convert("RGB")
+    except (OSError, ValueError):
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out, "JPEG", quality=78, optimize=True)
+    for old in sorted(out.parent.glob("*.jpg"))[:-SAT_KEEP]:
+        old.unlink()
+
+
 def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes: dict,
             thumbs_dir: Path, budget: Budget, run_date: date | None = None) -> None:
     """The uncut photo of every lake (what people see on cards and lake pages): fetched
@@ -477,6 +500,7 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
             prev_day = (prev_lakes.get(lake_id) or {}).get("last_clear_day")
             if path.exists() and (keys.get(lake_id) == key or (lake_id not in keys and prev_day == key)):
                 keys[lake_id] = key
+                keep_satellite(thumbs_dir.parent / "sat", lake_id, key, path.read_bytes())  # backfill
                 continue
             if not path.exists():
                 backfill += 1
@@ -493,6 +517,7 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(png)
             keys[lake_id] = key
+            keep_satellite(thumbs_dir.parent / "sat", lake_id, key, png)
     finally:
         keys_path.parent.mkdir(parents=True, exist_ok=True)
         keys_path.write_text(json.dumps(keys, indent=0, sort_keys=True) + "\n", encoding="utf-8")
@@ -516,6 +541,7 @@ def _explore(scores: dict[str, Score], explore_in: dict[str, tuple], history: di
             "last_report": ({"day": rep.day.isoformat(), "rating": rep.rating, "grade": rep.grade}
                             if rep else None),
             "featured_photo": (featured.get(lake_id) or {}).get("public_id"),
+            "featured_day": (str((featured.get(lake_id) or {}).get("created_at") or "")[:10] or None),
             "timeline": timeline(rep, classes or {}, snow_ev, reset),
             "hazards": hz,
         }

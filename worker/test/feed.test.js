@@ -45,3 +45,12 @@ describe("trip reports", () => {
     expect((await call("GET", "/api/skaters/0000000000")).status).toBe(404);
   });
 });
+
+describe("hand-drawn areas", () => {
+  it("take reports and have a page", async () => {
+    const fk = await friend(await owner(), "Pat");
+    expect((await call("POST", "/api/reports", { body: report({ lake_id: "a-twentymile-marsh" }), token: fk })).status).toBe(200);
+    const lake = await (await call("GET", "/api/lakes/a-twentymile-marsh")).json();
+    expect(lake.reports).toHaveLength(1);
+  });
+});
