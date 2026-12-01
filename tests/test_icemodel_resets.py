@@ -207,3 +207,20 @@ def test_snow_needs_an_image_to_say_snow_covered():
     assert score_lake(lake, ice, None, d(9), cfg).label is Label.SNOW_COVERED
     c = _replace(cfg, snow=_replace(cfg.snow, needs_image=True))
     assert score_lake(lake, ice, None, d(9), c).label is Label.UNKNOWN
+
+
+def test_white_image_without_recent_snow_is_frost():
+    from wildice.models import IceState, ImageryStats, Label, Lake, S2Obs
+    from wildice.score import score_lake
+    import inspect
+    lake = Lake(id="w1", name="L", area_acres=50, road_mi=0, trail_mi=None, lat=61, lon=-150,
+                interior={"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}, warning=None)
+    ice = IceState(cum_fdd=400, thickness_cm=30, freeze_up=d(0), last_reset=None, snow_since_reset_cm=0,
+                   last_snow_day=None, possible_resets=(), water_c=0)
+    hist = {d(8): SurfaceClass.WHITE}
+    assert score_lake(lake, ice, None, d(9), cfg, s2_history=hist).label is Label.SNOW_COVERED
+    c = _replace(cfg, snow=_replace(cfg.snow, white_is_frost_days=5))
+    sc = score_lake(lake, ice, None, d(9), c, s2_history=hist)
+    assert sc.label is Label.LIKELY_BLACK_ICE and "frosty" in sc.reason
+    snowy = _replace(ice, snow_since_reset_cm=1.0, last_snow_day=d(6))  # snowed 2 days before the image
+    assert score_lake(lake, snowy, None, d(9), c, s2_history=hist).label is Label.SNOW_COVERED

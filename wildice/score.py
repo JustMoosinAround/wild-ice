@@ -129,15 +129,21 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
     else:
         s2_after_snow = last_clear_day is not None and last_clear_day > ice.last_snow_day
 
+    # White with no snowfall for days before the image: frost on bare ice, not snow.
+    frost = (cfg.snow.white_is_frost_days > 0 and latest_cls is SurfaceClass.WHITE
+             and snow <= cover and last_clear_day is not None
+             and (ice.last_snow_day is None
+                  or (last_clear_day - ice.last_snow_day).days >= cfg.snow.white_is_frost_days))
+
     if h < cfg.ice.open_cm or seen_water:
         label = Label.OPEN_WATER
-    elif latest_cls is SurfaceClass.WHITE or (snow > cover and not s2_after_snow
+    elif (latest_cls is SurfaceClass.WHITE and not frost) or (snow > cover and not s2_after_snow
                                                and not cfg.snow.needs_image):
         label = Label.SNOW_COVERED
     elif h < cfg.ice.skate_cm:
         label = Label.FREEZING
     elif snow <= cover and (latest_cls in (SurfaceClass.CRACKED, SurfaceClass.ICE)
-                            or dark_confirmed or radar_frozen):
+                            or frost or dark_confirmed or radar_frozen):
         label = Label.LIKELY_BLACK_ICE
     else:
         label = Label.UNKNOWN
@@ -160,6 +166,8 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
             caveats.append("radar does not confirm ice")
         if latest_cls is SurfaceClass.DARK and in_low_sun(last_clear_day, cfg):
             caveats.append("low sun")
+        if frost:
+            caveats.append("frosty: white on the image with no recent snow")
     if caveats and conf is Confidence.HIGH:
         conf = Confidence.MEDIUM
 
