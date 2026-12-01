@@ -131,7 +131,8 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
 
     if h < cfg.ice.open_cm or seen_water:
         label = Label.OPEN_WATER
-    elif latest_cls is SurfaceClass.WHITE or (snow > cover and not s2_after_snow):
+    elif latest_cls is SurfaceClass.WHITE or (snow > cover and not s2_after_snow
+                                               and not cfg.snow.needs_image):
         label = Label.SNOW_COVERED
     elif h < cfg.ice.skate_cm:
         label = Label.FREEZING

@@ -128,6 +128,7 @@ def run_ice_model(
     freeze_up: date | None = None
     last_reset: ResetEvent | None = None
     snow_cm = 0.0
+    snow_log: list[tuple[date, float]] = []  # (day, cm) since the last reset, for snow_age_days
     last_snow_day: date | None = None
     possible: list[ResetEvent] = []
     seen_white = False
@@ -177,6 +178,7 @@ def run_ice_model(
             freeze_up = d.day
             last_reset = ResetEvent(d.day, ResetKind.FREEZE_UP)
             snow_cm = 0.0
+            snow_log = []
             possible = []
             seen_white = False
         elif not frozen and was_caught:
@@ -184,6 +186,7 @@ def run_ice_model(
             freeze_up = None
             last_reset = None
             snow_cm = 0.0
+            snow_log = []
             possible = []
             seen_white = False
 
@@ -211,9 +214,14 @@ def run_ice_model(
                 and (prev_warm_days >= r.thaw_days or prev_warm_rain >= r.rain_mm)
             ):
                 reset_kind = ResetKind.LIKELY
+            elif (r.wind_clear_gust_kmh > 0 and d.gust_kmh >= r.wind_clear_gust_kmh
+                  and 0 < snow_cm <= r.wind_clear_cm):
+                # strong wind blows light snow off the ice (owner-approved, Dec 2026)
+                reset_kind = ResetKind.LIKELY
             if reset_kind is not None:
                 last_reset = ResetEvent(d.day, reset_kind)
                 snow_cm = 0.0
+                snow_log = []
                 possible = []
                 seen_white = False
             elif d.gust_kmh >= r.wind_gust_kmh and 0 < snow_cm <= r.light_snow_cm:
@@ -222,7 +230,12 @@ def run_ice_model(
             # 3. snow counter
             if d.snowfall_cm > 0:
                 snow_cm += d.snowfall_cm
+                snow_log.append((d.day, d.snowfall_cm))
                 last_snow_day = d.day
+            if r.snow_age_days > 0:
+                # older snow has blown off, packed down or gone: only recent snow counts
+                snow_log = [(dd, cm) for dd, cm in snow_log if (d.day - dd).days < r.snow_age_days]
+                snow_cm = sum(cm for _, cm in snow_log)
 
         if trace is not None:
             trace.append((d.day, water, thickness))

@@ -65,8 +65,11 @@ class _NoBudget:
         pass
 
 
-def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] | None = None) -> list[Row]:
-    """Replay each observation; `items` (from the ice log) replaces the yaml file."""
+def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] | None = None,
+                 variants: dict | None = None):
+    """Replay each observation; `items` (from the ice log) replaces the yaml file.
+    With `variants` ({name: Config}), each case's weather and imagery are fetched once
+    and scored under every variant: returns {name: [Row]} instead of [Row]."""
     root = Path(root)
     cfg = load_config(root / "config.yaml")
     lake_list = load_catalog(root / "site" / "data" / "lakes.geojson")
@@ -76,22 +79,25 @@ def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] 
     if items is None:
         doc = yaml.safe_load(Path(obs_path).read_text(encoding="utf-8")) or {}
         items = doc.get("observations") or []
-    rows: list[Row] = []
+    by_variant: dict[str, list[Row]] = {}
     snow_cache: dict = {}
     for item in items:
         lake_id, observed = str(item.get("lake_id")), str(item.get("observed"))
         try:
             day = _as_date(item.get("day"))
         except ValueError:
-            rows.append(_error_row(lake_id, item.get("day"), observed,
-                                   f"bad day {item.get('day')!r}"))
+            for name in (variants or {"": cfg}):
+                by_variant.setdefault(name, []).append(_error_row(lake_id, item.get("day"), observed,
+                                                                  f"bad day {item.get('day')!r}"))
             continue
         lake = lakes.get(lake_id)
         if lake is None:
-            rows.append(_error_row(lake_id, day, observed, "unknown lake_id"))
+            for name in (variants or {"": cfg}):
+                by_variant.setdefault(name, []).append(_error_row(lake_id, day, observed, "unknown lake_id"))
             continue
         if observed not in EXPECTED:
-            rows.append(_error_row(lake_id, day, observed, f"unknown observed {observed!r}"))
+            for name in (variants or {"": cfg}):
+                by_variant.setdefault(name, []).append(_error_row(lake_id, day, observed, f"unknown observed {observed!r}"))
             continue
         try:
             cell = cell_of(lake.lat, lake.lon)
@@ -120,18 +126,23 @@ def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] 
                 hist = {lake.id: valid_s2_classes(img, cfg)}
                 check_cracks(client, {lake.id: lake}, {lake.id: img}, {lake.id: ice}, hist, {},
                              cfg, _NoBudget())
-                ice = run_ice_model(wx, cfg, optical_classes(hist[lake.id],
-                                                             valid_ls_classes(img, cfg)),
-                                    lake.area_acres, depth_m=lake.depth_m)
-                sc = score_lake(lake, ice, img, day, cfg, s2_history=hist[lake.id])
             else:
-                sc = score_lake(lake, ice, img, day, cfg)
+                hist = None
         except SourceUnavailable as exc:
-            rows.append(_error_row(lake_id, day, observed, str(exc)))
+            for name in (variants or {"": cfg}):
+                by_variant.setdefault(name, []).append(_error_row(lake_id, day, observed, str(exc)))
             continue
-        rows.append(Row(lake_id, day, observed, sc.label, sc.confidence, sc.reason,
-                        sc.label in EXPECTED[observed], note=note))
-    return rows
+        for name, vcfg in (variants or {"": cfg}).items():
+            if hist is not None:
+                vice = run_ice_model(wx, vcfg, optical_classes(hist[lake.id], valid_ls_classes(img, vcfg)),
+                                     lake.area_acres, depth_m=lake.depth_m)
+                sc = score_lake(lake, vice, img, day, vcfg, s2_history=hist[lake.id])
+            else:
+                vice = run_ice_model(wx, vcfg, area_acres=lake.area_acres, depth_m=lake.depth_m)
+                sc = score_lake(lake, vice, img, day, vcfg)
+            by_variant.setdefault(name, []).append(Row(lake_id, day, observed, sc.label, sc.confidence,
+                                                       sc.reason, sc.label in EXPECTED[observed], note=note))
+    return by_variant if variants else by_variant.get("", [])
 
 
 def summarize(rows: list[Row]) -> str:
@@ -172,6 +183,18 @@ def icelog_items(reports: list[dict], lakes: dict) -> list[dict]:
         seen.add((lake_id, day))
         out.append({"lake_id": lake_id, "day": day, "observed": rating})
     return out
+
+
+def snow_variants(cfg) -> dict:
+    """The current settings and the three snow changes the owner asked to try (Dec 2026)."""
+    from dataclasses import replace
+    age = replace(cfg, reset=replace(cfg.reset, snow_age_days=7))
+    wind = replace(cfg, reset=replace(cfg.reset, wind_clear_gust_kmh=45, wind_clear_cm=10))
+    image = replace(cfg, snow=replace(cfg.snow, needs_image=True))
+    allc = replace(cfg, reset=replace(cfg.reset, snow_age_days=7, wind_clear_gust_kmh=45, wind_clear_cm=10),
+                   snow=replace(cfg.snow, needs_image=True))
+    return {"current": cfg, "snow ages out (7 d)": age, "wind clears snow (45 km/h, <=10 cm)": wind,
+            "snow needs an image": image, "all three": allc}
 
 
 def aggregate(rows: list[Row]) -> str:
@@ -217,8 +240,17 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         lakes = {l.id: l for l in load_catalog(Path("site/data/lakes.geojson"))}
         items = icelog_items(export.reports, lakes)
-        rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
-        print(aggregate(rows))
+        if "--variants" in args:
+            # Each change on its own and all together, on the same weather and imagery.
+            res = run_backtest(Path("-"), Path.cwd(), session, client, items=items,
+                               variants=snow_variants(load_config(Path("config.yaml"))))
+            for name, vrows in res.items():
+                print(f"\n== {name} ==")
+                print(aggregate(vrows))
+            rows = res["all three"]
+        else:
+            rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
+            print(aggregate(rows))
         post_results(rows, base, token, session)
         print("per-trip results: on the Review page")
         return 0
