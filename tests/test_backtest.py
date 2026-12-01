@@ -1,3 +1,4 @@
+from tests.rules import classic_yaml
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def _days(end, t_mean=-8.0, snow_last=0.0):
 def root(tmp_path):
     import json
     import shutil
-    shutil.copy(REPO / "config.yaml", tmp_path / "config.yaml")
+    (tmp_path / "config.yaml").write_text(classic_yaml((REPO / "config.yaml").read_text(encoding="utf-8")), encoding="utf-8")
     data = tmp_path / "site" / "data"
     data.mkdir(parents=True)
     feat = {"type": "Feature", "geometry": POLY,

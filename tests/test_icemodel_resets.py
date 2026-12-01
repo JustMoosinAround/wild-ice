@@ -4,10 +4,11 @@ from pathlib import Path
 import pytest
 
 from wildice.config import load_config
+from tests.rules import classic
 from wildice.icemodel import run_ice_model
 from wildice.models import DayWeather, ResetEvent, ResetKind, SurfaceClass
 
-cfg = load_config(Path("config.yaml"))
+cfg = classic(load_config(Path("config.yaml")))
 
 
 def wx(day_offset, t_mean, snow=0.0, rain=0.0, gust=0.0):

@@ -78,3 +78,10 @@ def test_landsat_keys():
     assert cfg.imagery.ls_dark_brightness == 0.15
     assert cfg.imagery.ls_snow_brightness == 0.30
     assert cfg.imagery.ls_open_water_c == 1.5
+
+
+def test_snow_options_on():
+    """Dec 2026: the four snow changes are on (replay of the owner's trips: 12 -> 20 of 49)."""
+    c = load_config(Path("config.yaml"))
+    assert (c.reset.snow_age_days, c.reset.wind_clear_gust_kmh, c.reset.wind_clear_cm) == (7, 45.0, 10.0)
+    assert c.snow.needs_image is True and c.snow.white_is_frost_days == 5

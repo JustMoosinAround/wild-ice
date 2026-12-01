@@ -1,0 +1,18 @@
+"""The base snow rules, for tests of the logic underneath the Dec 2026 options (each
+option has its own tests). config.yaml turns the options on."""
+from dataclasses import replace
+
+
+def classic(cfg):
+    return replace(cfg, reset=replace(cfg.reset, snow_age_days=0, wind_clear_gust_kmh=0.0, wind_clear_cm=0.0),
+                   snow=replace(cfg.snow, needs_image=False, white_is_frost_days=0))
+
+
+CLASSIC_YAML = [("  snow_age_days: 7 ", "  snow_age_days: 0 "), ("  wind_clear_gust_kmh: 45 ", "  wind_clear_gust_kmh: 0 "),
+                ("  needs_image: true ", "  needs_image: false "), ("  white_is_frost_days: 5 ", "  white_is_frost_days: 0 ")]
+
+
+def classic_yaml(text: str) -> str:
+    for a, b in CLASSIC_YAML:
+        text = text.replace(a, b)
+    return text
