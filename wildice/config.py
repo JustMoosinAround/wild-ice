@@ -40,6 +40,9 @@ class SnowCfg:
     wet_snow_cm_per_mm: float  # cm of wet snow per mm of that water
     # Modelled snow with no clear image since it fell: "unknown", not "snow covered".
     needs_image: bool = False
+    # A white image with no snowfall in the N days before it is frost (hoarfrost, frost
+    # flowers) on bare ice, not snow (0: white always means snow). Owner's videos, Dec 2026.
+    white_is_frost_days: int = 0
 
 
 @dataclass(frozen=True)
@@ -214,7 +217,7 @@ def load_config(path: Path) -> Config:
         ice=_section(raw, "ice", IceCfg, dict(ashton_h=float, skate_cm=float, open_cm=float,
                                                          water_start_c=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
-                                                 wet_snow_cm_per_mm=float), dict(needs_image=bool)),
+                                                 wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int)),
         reset=_section(raw, "reset", ResetCfg,
                        dict(rain_mm=float, thaw_days=int, wind_gust_kmh=float, light_snow_cm=float),
                        dict(snow_age_days=int, wind_clear_gust_kmh=float, wind_clear_cm=float)),

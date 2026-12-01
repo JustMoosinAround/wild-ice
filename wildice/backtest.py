@@ -193,8 +193,11 @@ def snow_variants(cfg) -> dict:
     image = replace(cfg, snow=replace(cfg.snow, needs_image=True))
     allc = replace(cfg, reset=replace(cfg.reset, snow_age_days=7, wind_clear_gust_kmh=45, wind_clear_cm=10),
                    snow=replace(cfg.snow, needs_image=True))
+    frost = replace(cfg, snow=replace(cfg.snow, white_is_frost_days=5))
+    all4 = replace(allc, snow=replace(allc.snow, white_is_frost_days=5))
     return {"current": cfg, "snow ages out (7 d)": age, "wind clears snow (45 km/h, <=10 cm)": wind,
-            "snow needs an image": image, "all three": allc}
+            "snow needs an image": image, "white is frost (no snow 5 d before)": frost,
+            "all three": allc, "all four": all4}
 
 
 def aggregate(rows: list[Row]) -> str:
@@ -247,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
             for name, vrows in res.items():
                 print(f"\n== {name} ==")
                 print(aggregate(vrows))
-            rows = res["all three"]
+            rows = res["all four"]
         else:
             rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
             print(aggregate(rows))
