@@ -19,7 +19,9 @@ ice:
   # the Wolverine Lake (Mat-Su) logger on Oct 1.
   water_start_c: 7
 snow:
-  cover_cm: 2
+  cover_cm: 2  # ~3/4 in: you can skate through that much (owner)
+  needs_image: true        # modelled snow with no clear image since: unknown, not snow covered
+  white_is_frost_days: 5   # white image, no snowfall in the 5 days before: frost on bare ice (owner's videos)
   # Near freezing, the weather model often calls wet snow "rain". Nov 18-19 2026 around
   # Anchorage: 27 mm recorded as rain at daily means of +0.9/+1.5 C fell as 4-8 in of
   # wet snow (owner). So rain on a day with a mean at or below wet_snow_max_c counts as
@@ -31,6 +33,10 @@ reset:  # placeholders, tuned by backtest
   thaw_days: 2
   wind_gust_kmh: 60
   light_snow_cm: 5
+  # Dec 2026, owner-approved after replaying 49 skated days (12 -> 20 called right with all four, no false alarms):
+  snow_age_days: 7          # only snow from the last 7 days counts (it blows off, packs down, goes)
+  wind_clear_gust_kmh: 45   # a 45 km/h gust clears up to 10 cm of snow
+  wind_clear_cm: 10
 imagery:  # placeholders, tuned by backtest
   min_valid_fraction: 0.7
   fresh_days: 3

@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from wildice.config import load_config
+from tests.rules import classic
 from wildice.models import (
     Confidence, IceState, ImageryStats, Label, Lake, LSObs, ResetEvent, ResetKind, S1Obs, S2Obs,
     SurfaceClass,
@@ -11,7 +12,7 @@ from wildice.score import (
     valid_s2_classes,
 )
 
-cfg = load_config(Path("config.yaml"))
+cfg = classic(load_config(Path("config.yaml")))
 RUN = date(2026, 2, 10)  # outside the low-sun window
 D = RUN
 lake = Lake("w1", "Test", 50, 1, None, 61, -149, None, None)

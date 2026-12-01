@@ -1,3 +1,4 @@
+from tests.rules import classic_yaml
 import json
 import logging
 import shutil
@@ -46,7 +47,7 @@ def no_sleep(monkeypatch):
 def tmp_repo(tmp_path):
     shutil.copy(REPO / "config.yaml", tmp_path / "config.yaml")
     # Stand-in groups off by default here (tests/test_groups.py and the test below cover them).
-    cfg_text = (tmp_path / "config.yaml").read_text(encoding="utf-8")
+    cfg_text = classic_yaml((tmp_path / "config.yaml").read_text(encoding="utf-8"))
     (tmp_path / "config.yaml").write_text(cfg_text.replace("  radius_mi: 3 ", "  radius_mi: 0 "), encoding="utf-8")
     data = tmp_path / "site" / "data"
     data.mkdir(parents=True)
