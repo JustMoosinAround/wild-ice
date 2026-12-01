@@ -5,6 +5,11 @@ name: calibrate-trips
 # the per-trip results go to the worker, for the owner's Review page.
 on:
   workflow_dispatch:
+    inputs:
+      variants:
+        description: "Also score the snow-rule changes under trial (same imagery)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,4 +28,4 @@ jobs:
           CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
           ICELOG_URL: ${{ secrets.ICELOG_URL }}
           ICELOG_TOKEN: ${{ secrets.ICELOG_TOKEN }}
-        run: python -m wildice.backtest --icelog | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -m wildice.backtest --icelog ${{ inputs.variants && '--variants' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"

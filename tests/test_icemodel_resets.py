@@ -175,3 +175,35 @@ def test_dark_alone_no_longer_confirms_a_reset_but_cold_landsat_does():
     assert s.last_reset.kind == ResetKind.FREEZE_UP and s.snow_since_reset_cm == 3
     s = run_ice_model(days, cfg, {date(2026, 2, 10): SurfaceClass.ICE})
     assert s.last_reset == ResetEvent(date(2026, 2, 10), ResetKind.CONFIRMED)
+
+
+# --- options from the Dec 2026 trip replay (off unless set in config) ---
+from dataclasses import replace as _replace
+
+
+def test_snow_age_days_counts_only_recent_snow():
+    c = _replace(cfg, reset=_replace(cfg.reset, snow_age_days=5))
+    s = run_ice_model(cold(snow={1: 4.0, 8: 1.0}, n=10), c)
+    assert s.snow_since_reset_cm == pytest.approx(1.0)  # day 1's snow has aged out
+    assert run_ice_model(cold(snow={1: 4.0, 8: 1.0}, n=10), cfg).snow_since_reset_cm == pytest.approx(5.0)
+
+
+def test_strong_wind_clears_light_snow():
+    c = _replace(cfg, reset=_replace(cfg.reset, wind_clear_gust_kmh=45, wind_clear_cm=6))
+    s = run_ice_model(cold(snow={2: 4.0}, gust={5: 50.0}, n=8), c)
+    assert s.snow_since_reset_cm == 0 and s.last_reset == ResetEvent(d(5), ResetKind.LIKELY)
+    deep = run_ice_model(cold(snow={2: 10.0}, gust={5: 50.0}, n=8), c)
+    assert deep.snow_since_reset_cm == pytest.approx(10.0)  # too deep for wind to clear
+
+
+def test_snow_needs_an_image_to_say_snow_covered():
+    from wildice.models import IceState, Label
+    from wildice.score import score_lake
+    from wildice.models import Lake
+    lake = Lake(id="w1", name="L", area_acres=50, road_mi=0, trail_mi=None, lat=61, lon=-150,
+                interior={"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}, warning=None)
+    ice = IceState(cum_fdd=400, thickness_cm=30, freeze_up=d(0), last_reset=None, snow_since_reset_cm=10,
+                   last_snow_day=d(5), possible_resets=(), water_c=0)
+    assert score_lake(lake, ice, None, d(9), cfg).label is Label.SNOW_COVERED
+    c = _replace(cfg, snow=_replace(cfg.snow, needs_image=True))
+    assert score_lake(lake, ice, None, d(9), c).label is Label.UNKNOWN

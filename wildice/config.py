@@ -38,6 +38,8 @@ class SnowCfg:
     cover_cm: float
     wet_snow_max_c: float      # "rain" on a day with a mean at or below this fell as wet snow
     wet_snow_cm_per_mm: float  # cm of wet snow per mm of that water
+    # Modelled snow with no clear image since it fell: "unknown", not "snow covered".
+    needs_image: bool = False
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,11 @@ class ResetCfg:
     thaw_days: int
     wind_gust_kmh: float
     light_snow_cm: float
+    # Snow on the ice counts only if it fell in the last N days (0: since the last reset).
+    snow_age_days: int = 0
+    # A gust this strong clears snow up to wind_clear_cm (0: wind never clears snow).
+    wind_clear_gust_kmh: float = 0.0
+    wind_clear_cm: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -175,11 +182,13 @@ def _mmdd(value) -> str:
     return text
 
 
-def _section(raw: dict, name: str, cls, casts: dict):
+def _section(raw: dict, name: str, cls, casts: dict, optional: dict | None = None):
     sec = _get(raw, name)
     if not isinstance(sec, dict):
         raise ConfigError(f"config key must be a mapping: {name}")
-    return cls(**{k: cast(_get(sec, k, name)) for k, cast in casts.items()})
+    out = {k: cast(_get(sec, k, name)) for k, cast in casts.items()}
+    out.update({k: cast(sec[k]) for k, cast in (optional or {}).items() if k in sec})
+    return cls(**out)
 
 
 def load_config(path: Path) -> Config:
@@ -205,9 +214,10 @@ def load_config(path: Path) -> Config:
         ice=_section(raw, "ice", IceCfg, dict(ashton_h=float, skate_cm=float, open_cm=float,
                                                          water_start_c=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
-                                                 wet_snow_cm_per_mm=float)),
+                                                 wet_snow_cm_per_mm=float), dict(needs_image=bool)),
         reset=_section(raw, "reset", ResetCfg,
-                       dict(rain_mm=float, thaw_days=int, wind_gust_kmh=float, light_snow_cm=float)),
+                       dict(rain_mm=float, thaw_days=int, wind_gust_kmh=float, light_snow_cm=float),
+                       dict(snow_age_days=int, wind_clear_gust_kmh=float, wind_clear_cm=float)),
         imagery=_section(raw, "imagery", ImageryCfg, dict(
             min_valid_fraction=float, fresh_days=int, shore_buffer_m=float,
             snow_ndsi=float, snow_brightness=float, dark_brightness=float,
