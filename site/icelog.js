@@ -262,11 +262,21 @@ export async function loadFeed({ fetch, storage, base }) {
   return res.data.reports;
 }
 
-// Talk (forum). Each returns the response data, or null / {error} on failure.
+// Forum. Each returns the response data, or null / {error} on failure.
 export const forum = {
-  async list({ fetch, storage, base }, { cat, sort, page }) {
+  async sections({ fetch, base }) {
+    const r = await call(base, "/api/forum/sections", { fetch });
+    return r.status === 200 ? r.data : null;
+  },
+  async flag({ fetch, storage, base }, id, reason) {
+    const r = await call(base, `/api/forum/flag/${encodeURIComponent(id)}`, { fetch, method: "POST", body: { reason }, token: getDevice(storage)?.key });
+    return r.status === 200;
+  },
+  async list({ fetch, storage, base }, { cat, sort, page, q: text, lake }) {
     const q = new URLSearchParams({ sort: sort || "active", page: String(page || 0) });
     if (cat) q.set("cat", cat);
+    if (text) q.set("q", text);
+    if (lake) q.set("lake", lake);
     const r = await call(base, `/api/forum?${q}`, { fetch, token: getDevice(storage)?.key });
     return r.status === 200 ? r.data : null;
   },
