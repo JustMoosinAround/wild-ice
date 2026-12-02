@@ -11,6 +11,7 @@ import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
+import { BASES, OVERLAYS, baseLayer, radarLayer, terrainLayer } from "./layers.js";
 import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
@@ -78,7 +79,7 @@ function el(tag, props = {}, ...kids) {
     if (k === "class") n.className = v;
     else if (k === "text") n.textContent = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v); // false/null: leave it off
   }
   for (const k of kids) if (k) n.append(k);
   return n;
@@ -174,6 +175,7 @@ function locate() {
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   filter: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg>',
   heat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5.8 1.5 1.6 2 2.5 2C11 7 11 5 12 3z"/></svg>',
 };
 
@@ -185,25 +187,92 @@ function heatColor(f) { // 0..1 → teal, yellow, orange
   const c = a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t));
   return `rgb(${c.join(",")})`;
 }
-async function toggleHeat(btn) {
-  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; btn.classList.remove("on"); return; }
-  btn.classList.add("on");
+async function showHeat() {
   const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
-  if (!r || !btn.classList.contains("on")) return;
+  if (!r || !layerState.overlays.includes("heat")) return null;
   const max = Math.max(1, ...r.cells.map((c) => c[2]));
   // its own pane above the lakes (their fill would hide it), below the markers
   if (!map.getPane("heat")) { map.createPane("heat"); map.getPane("heat").style.zIndex = 450; map.getPane("heat").style.pointerEvents = "none"; }
   const renderer = L.canvas({ padding: 0.3, pane: "heat" });
-  heatLayer = L.layerGroup(r.cells.map(([lat, lon, n]) => {
+  if (!r.cells.length) showMsg("No tracks yet.");
+  return L.layerGroup(r.cells.map(([lat, lon, n]) => {
     const f = Math.log1p(n) / Math.log1p(max);
     return L.circle([lat, lon], { radius: 32, stroke: false, fillColor: heatColor(f), fillOpacity: 0.3 + 0.55 * f,
       renderer, pane: "heat", interactive: false });
-  })).addTo(map);
-  if (!r.cells.length) showMsg("No tracks yet.");
+  }));
+}
+
+// --- map layers: base maps and overlays (Layers button) ---
+const LAYERS_KEY = "wildice.layers";
+const layerState = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYERS_KEY));
+    return { base: BASES.some((b) => b.id === v.base) ? v.base : "dark",
+      overlays: (v.overlays || []).filter((o) => OVERLAYS.some((x) => x.id === o)), sunHour: null };
+  } catch { return { base: "dark", overlays: [], sunHour: null }; }
+})();
+const live = { base: null, overlays: new Map() };
+function saveLayers() {
+  try { localStorage.setItem(LAYERS_KEY, JSON.stringify({ base: layerState.base, overlays: layerState.overlays })); } catch { /* fine */ }
+}
+function sunTime() {
+  const d = new Date();
+  if (layerState.sunHour != null) d.setHours(layerState.sunHour, 0, 0, 0);
+  return d;
+}
+function setBase(id) {
+  layerState.base = id;
+  if (live.base) map.removeLayer(live.base);
+  live.base = baseLayer(L, BASES.find((b) => b.id === id)).addTo(map);
+  live.base.bringToBack();
+  document.body.dataset.base = id;
+  saveLayers();
+}
+async function setOverlay(id, on) {
+  layerState.overlays = on ? [...new Set([...layerState.overlays, id])] : layerState.overlays.filter((x) => x !== id);
+  saveLayers();
+  const old = live.overlays.get(id);
+  if (old) { map.removeLayer(old); live.overlays.delete(id); }
+  if (!on) return;
+  let layer = null;
+  try {
+    if (id === "slope" || id === "hillshade" || id === "sun") layer = terrainLayer(L, id, sunTime);
+    else if (id === "radar") layer = await radarLayer(L);
+    else if (id === "heat") layer = await showHeat();
+  } catch { showMsg("That layer didn't load. Try again later."); }
+  if (layer && layerState.overlays.includes(id)) { live.overlays.set(id, layer.addTo(map)); }
+  if (id === "slope" && map.getZoom() < 9) showMsg("Zoom in to see slope angles.");
+}
+
+function drawLayerSheet() {
+  const sheet = $("layer-sheet");
+  const sunOn = layerState.overlays.includes("sun");
+  const hour = layerState.sunHour ?? new Date().getHours();
+  const hourLabel = (h) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: "numeric" });
+  const slider = el("input", { type: "range", min: "0", max: "23", step: "1", value: String(hour), "aria-label": "Time of day for sun and shade" });
+  const hourText = el("b", { text: hourLabel(hour) });
+  slider.addEventListener("input", () => { hourText.textContent = hourLabel(+slider.value); });
+  slider.addEventListener("change", () => { layerState.sunHour = +slider.value; setOverlay("sun", true); drawLayerSheet(); });
+  sheet.replaceChildren(...[
+    el("div", { class: "fhead" }, el("b", { text: "Map layers" }),
+      el("button", { type: "button", class: "fclose", "aria-label": "Close", text: "✕", onclick: closeTool })),
+    el("h4", { text: "Map" }),
+    el("div", { class: "base-grid" }, ...BASES.map((b) => el("button", { type: "button",
+      class: "base-opt base-" + b.id + (layerState.base === b.id ? " on" : ""), "aria-pressed": String(layerState.base === b.id),
+      onclick: () => { setBase(b.id); drawLayerSheet(); } }, el("span", { class: "swatch" }), b.name))),
+    el("h4", { text: "On top" }),
+    el("div", { class: "overlay-list" }, ...OVERLAYS.filter((o) => o.id !== "heat" || WORKER_URL).map((o) => {
+      const cb = el("input", { type: "checkbox", checked: layerState.overlays.includes(o.id) });
+      cb.addEventListener("change", () => { setOverlay(o.id, cb.checked); drawLayerSheet(); });
+      return el("label", { class: "overlay-opt" }, cb, el("span", {}, el("b", { text: o.name }), o.note ? el("span", { class: "meta", text: o.note }) : null));
+    })),
+    sunOn ? el("div", { class: "sun-time" }, el("span", { class: "meta" }, "Sun and shade at ", hourText, " today"), slider) : null,
+    layerState.overlays.includes("slope") ? el("div", { class: "slope-key" }, ...[["27°", "#f2e650"], ["30°", "#f5be3c"], ["32°", "#f08728"], ["35°", "#e1321e"], ["40°", "#a01e7d"], ["46°", "#502d8c"], ["51°+", "#1e1e1e"]]
+      .map(([t, c]) => el("span", { style: `--c:${c}` }, t))) : null].filter(Boolean));
 }
 
 function closeTool() {
-  for (const id of ["filter-sheet", "search-sheet"]) { const n = $(id); if (n) n.hidden = true; }
+  for (const id of ["filter-sheet", "search-sheet", "layer-sheet"]) { const n = $(id); if (n) n.hidden = true; }
   for (const b of document.querySelectorAll(".map-tools button")) b.setAttribute("aria-expanded", "false");
 }
 
@@ -213,7 +282,7 @@ function toggleTool(id, btn) {
   if (!open) return;
   $(id).hidden = false;
   btn.setAttribute("aria-expanded", "true");
-  if (id === "filter-sheet") drawFilterSheet(); else $("q").focus();
+  if (id === "filter-sheet") drawFilterSheet(); else if (id === "search-sheet") $("q").focus();
 }
 
 function paintFilterButton() {
@@ -272,12 +341,10 @@ function addMapTools() {
     fb.innerHTML = ICON.filter;
     fb.addEventListener("click", () => toggleTool("filter-sheet", fb));
     box.append(fb);
-    if (WORKER_URL) {
-      const hb = el("button", { type: "button", id: "heat-btn", title: "Where people skate", "aria-label": "Show where people skate" });
-      hb.innerHTML = ICON.heat;
-      hb.addEventListener("click", () => toggleHeat(hb));
-      box.append(hb);
-    }
+    const lb = el("button", { type: "button", id: "layers-btn", title: "Map layers", "aria-label": "Map layers", "aria-expanded": "false" });
+    lb.innerHTML = ICON.layers;
+    lb.addEventListener("click", () => { drawLayerSheet(); toggleTool("layer-sheet", lb); });
+    box.append(lb);
     L.DomEvent.disableClickPropagation(box);
     return box;
   };
@@ -285,6 +352,7 @@ function addMapTools() {
   const holder = map.getContainer();
   const sheet = el("div", { id: "filter-sheet", class: "map-sheet", hidden: true });
   holder.append(sheet);
+  holder.append(el("div", { id: "layer-sheet", class: "map-sheet", hidden: true }));
   if (VIEW_ONLY) {
     const ss = el("div", { id: "search-sheet", class: "map-sheet search-sheet", hidden: true });
     ss.append(document.querySelector(".search")); // the embedded map's search lives under the button
@@ -311,8 +379,11 @@ function zoomTo(id) {
   const rec = layers.get(id);
   if (!rec) return;
   const f = rec.feature;
+  // leave room for the docked lake page on the left
+  const pad = document.body.classList.contains("side-open") ? { paddingTopLeft: [500, 40], paddingBottomRight: [40, 40] } : { padding: [40, 40] };
   if (f.geometry) {
-    map.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 16, padding: [40, 40] });
+    map.invalidateSize();
+    map.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 14, ...pad });
   } else {
     map.setView([f.properties.lat, f.properties.lon], 15);
   }
@@ -341,7 +412,7 @@ function locator(id, d) {
     if (!mount.isConnected) return;
     if (miniMap) { miniMap.remove(); miniMap = null; }
     miniMap = L.map(mount, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.5 });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(miniMap);
+    baseLayer(L, BASES.find((b) => b.id === layerState.base) || BASES[0]).addTo(miniMap); // same map style as the main map
     const st = lakeStyle(id);
     if (f?.geometry) {
       const shape = L.geoJSON(f, { style: { ...st, weight: 2.5, fillOpacity: 0.6, opacity: 1 } }).addTo(miniMap);
@@ -360,18 +431,27 @@ function closePanel() {
   commitReport();
   const panel = $("panel");
   panel.hidden = true;
-  panel.classList.remove("full");
+  panel.classList.remove("full", "side");
   document.body.classList.remove("full-open");
+  document.body.classList.remove("side-open"); // like Google Maps: the map stays
   if (/^#(lake|skater|forum)[=-]/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   if (tab === "forum") renderTab(); // replies and votes from the topic show in the list
 }
 
 // Lake, spot and skater pages fill the screen between the header and the tabs,
 // and get a history entry so the phone's Back button returns to where you were.
+// Wide screens: a lake page docks on the left with the live map behind it (like Google
+// Maps); closing it leaves you on the map. Phones: a full page.
+const wide = () => window.matchMedia("(min-width: 900px)").matches;
 function asFullPage(hash) {
   const panel = $("panel");
-  panel.classList.add("page", "full");
-  document.body.classList.add("full-open");
+  const side = wide() && /^#lake=/.test(hash) && !VIEW_ONLY;
+  panel.classList.add("page");
+  panel.classList.toggle("full", !side);
+  panel.classList.toggle("side", side);
+  document.body.classList.toggle("full-open", !side);
+  document.body.classList.toggle("side-open", side);
+  if (side && tab !== "map") showTab("map");
   panel.scrollTop = 0;
   if (location.hash !== hash) history.pushState(null, "", hash);
 }
@@ -379,9 +459,9 @@ function asFullPage(hash) {
 function openLake(id, zoom) {
   if (!info(id)) return;
   if (pendingReport && pendingReport.id !== id) commitReport();
-  if (zoom) zoomTo(id);
   renderPanel(id);
   asFullPage("#lake=" + encodeURIComponent(id));
+  if (zoom || document.body.classList.contains("side-open")) zoomTo(id);
 }
 
 function todayLocal() {
@@ -1326,7 +1406,7 @@ function routeHash() {
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }
   const m = location.hash.match(/^#lake=(.+)$/);
-  if (!m) { if ($("panel").classList.contains("full")) closePanel(); return; }
+  if (!m) { if ($("panel").classList.contains("full") || $("panel").classList.contains("side")) closePanel(); return; }
   const id = decodeURIComponent(m[1]);
   if (info(id)) openLake(id, true);
 }
@@ -1606,8 +1686,8 @@ function showGlossary() {
 function openPage(title, ...kids) {
   currentId = null;
   const panel = $("panel");
-  panel.classList.remove("page", "full");
-  document.body.classList.remove("full-open");
+  panel.classList.remove("page", "full", "side");
+  document.body.classList.remove("full-open", "side-open");
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
     el("h2", { text: title }), ...kids.filter(Boolean));
@@ -1800,9 +1880,9 @@ async function load() {
 
 async function main() {
   map = L.map("map").setView([61.2, -149.5], 8);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors · lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)",
-  }).addTo(map);
+  map.attributionControl.addAttribution("lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)");
+  setBase(layerState.base);
+  for (const o of layerState.overlays) setOverlay(o, true);
   addKey();
   addMapTools();
   window.addEventListener("hashchange", routeHash);
