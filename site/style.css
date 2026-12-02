@@ -478,3 +478,48 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .calib-list li.miss b { color: #f0a35e; }
 
 #heat-btn.on { color: #f2d64b; }
+
+/* Talk (forum) */
+#tabs button span { font-size: 18px; }
+.talk { max-width: 760px; margin: 0 auto; }
+.talk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
+.talk-head h2 { margin: 0; }
+.talk-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+.talk-cats::-webkit-scrollbar { display: none; }
+.talk-cats .fchip { flex: none; }
+.talk-sorts { display: flex; gap: 14px; margin: 10px 0 4px; font-size: 14px; }
+.talk-sorts .linkish { color: var(--muted); text-decoration: none; }
+.talk-sorts .linkish.on { color: var(--fg); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.threads { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.thread { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.thread.pinned { border-color: var(--accent); }
+.thread-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.thread-title { font-size: 16px; line-height: 1.3; }
+.thread-excerpt { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.thread-foot { font-size: 12px; }
+.thread-tags { display: flex; gap: 6px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+.tag.pin { background: var(--accent); color: #04090c; }
+.vote { flex: none; min-width: 48px; min-height: 40px; border: 1px solid var(--line2); border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.vote.on { color: var(--accent); border-color: var(--accent); }
+.talk-empty { padding: 24px 4px; text-align: center; }
+.talk-more { margin: 8px auto; display: block; }
+.talk-page { padding-top: 16px; }
+.talk-back { display: inline-block; margin: 0 0 10px; }
+.thread-h { font-size: 22px !important; line-height: 1.25; margin: 6px 0 10px !important; }
+.reply-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
+.byline { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.post-body p { margin: 0 0 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.post-body a { color: var(--accent); }
+.replies { list-style: none; padding: 0; margin: 0; }
+.reply { padding: 4px 0 8px; border-top: 1px solid var(--line); }
+.reply-form { margin: 16px 0 24px; display: grid; gap: 8px; }
+.compose { display: grid; gap: 10px; }
+.compose input[type=text] { width: 100%; }
+@media (min-width: 900px) { .talk-cats { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
+.talk-more[hidden] { display: none; }
+.talk-thread .owner-tools { justify-content: flex-start; }
+.talk-thread .owner-tools .owner-btn { flex: none; width: auto; }
+.talk-thread .owner-tools > button { flex: 0 0 auto !important; width: auto !important; padding: 3px 12px; }
+.reply-form .row > button { flex: 0 0 auto; min-width: 120px; }
+.talk-thread .row, .compose .row, .reply-form .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
