@@ -578,3 +578,10 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 }
 /* Photos: keep heads in the frame when a tall photo is cropped wide */
 .card-photo, .hero-photo { object-position: 50% 30%; }
+
+/* lake page: where it is */
+.locator { margin: 10px 0 14px; }
+.locator .row-head h4 { margin: 0 0 6px; }
+.locator-links { display: flex; gap: 14px; font-size: 14px; }
+.mini-map { height: 220px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
+@media (min-width: 900px) { .mini-map { height: 280px; } }

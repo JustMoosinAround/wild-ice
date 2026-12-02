@@ -318,6 +318,44 @@ function zoomTo(id) {
   }
 }
 
+// "Where is it": a small live map of the lake in its surroundings (zoomed out to show
+// roads and towns), with View on map and Directions.
+let miniMap = null;
+function locator(id, d) {
+  const rec = layers.get(id);
+  const f = rec?.feature || features.find((x) => x.properties.id === id);
+  const p = f?.properties || {};
+  if (p.lat == null && !f?.geometry) return null;
+  const mount = el("div", { class: "mini-map", role: "region", "aria-label": `Map of ${d.name || "the lake"}` });
+  const where = f?.geometry ? L.geoJSON(f).getBounds().getCenter() : L.latLng(p.lat, p.lon);
+  const box = el("section", { class: "locator" },
+    el("div", { class: "row-head" }, el("h4", { text: "Where it is" }),
+      el("span", { class: "locator-links" },
+        el("button", { type: "button", class: "linkish", text: "View on map", onclick: () => {
+          closePanel(); showTab("map"); zoomTo(id); } }),
+        el("a", { class: "linkish", target: "_blank", rel: "noopener",
+          href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" }))),
+    mount);
+  // Leaflet needs the box in the page and sized: build it on the next frame.
+  requestAnimationFrame(() => {
+    if (!mount.isConnected) return;
+    if (miniMap) { miniMap.remove(); miniMap = null; }
+    miniMap = L.map(mount, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.5 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(miniMap);
+    const st = lakeStyle(id);
+    if (f?.geometry) {
+      const shape = L.geoJSON(f, { style: { ...st, weight: 2.5, fillOpacity: 0.6, opacity: 1 } }).addTo(miniMap);
+      // far enough out to see the nearest roads and town
+      miniMap.fitBounds(shape.getBounds(), { maxZoom: 11, padding: [30, 30] });
+      if (miniMap.getZoom() > 10) miniMap.setZoom(10);
+    } else {
+      miniMap.setView(where, 10);
+    }
+    L.circleMarker(where, { radius: 6, color: "#fff", weight: 2, fillColor: st.fillColor || "#2bb0c8", fillOpacity: 1 }).addTo(miniMap);
+  });
+  return box;
+}
+
 function closePanel() {
   commitReport();
   const panel = $("panel");
@@ -622,6 +660,8 @@ function renderSpot(id, d) {
   if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete spot", onclick: async () => {
     if (await ownerDelete(`/api/spots/${id}/hide`, "spot", null)) { location.hash = ""; location.reload(); }
   } })));
+  const loc = locator(id, d);
+  if (loc) panel.append(loc);
   if (canLog()) panel.append(reportSection(id));
   if (WORKER_URL) panel.append(iceLogSection(id));
   panel.hidden = false;
@@ -1083,6 +1123,8 @@ function renderPanel(id, statusText) {
     const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
       ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Satellite view ↗" }) : null;
     panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
+    const loc = locator(id, d);
+    if (loc) panel.append(loc);
   }
   const photoStrip = el("div", { class: "featured" }); // skaters' photos, filled by the Field Notes load
   panel.append(photoStrip);
