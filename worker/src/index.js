@@ -10,6 +10,7 @@ import { getStats, ping, tally } from "./stats.js";
 import { getFeed, getSkater, postKudos } from "./feed.js";
 import { getCalibration, postCalibration } from "./calibration.js";
 import { getHeat } from "./tracks.js";
+import { getThread, hidePost, listThreads, modThread, postReply, postThread, vote } from "./forum.js";
 import { deleteComment, deletePhoto, getLakeEdits, postOwnerSpot, putLakeEdit } from "./owner.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
 import { resolveLink } from "./links.js";
@@ -37,6 +38,13 @@ const ROUTES = [
   ["GET", /^\/api\/skaters\/([0-9a-f]{10})$/, getSkater],
   ["GET", /^\/api\/lake-edits$/, getLakeEdits],
   ["GET", /^\/api\/heat$/, getHeat],
+  ["GET", /^\/api\/forum$/, listThreads],
+  ["POST", /^\/api\/forum$/, postThread],
+  ["POST", /^\/api\/forum\/vote\/([0-9a-f]{12})$/, vote],
+  ["POST", /^\/api\/forum\/posts\/([0-9a-f]{12})\/hide$/, hidePost],
+  ["GET", /^\/api\/forum\/([0-9a-f]{12})$/, getThread],
+  ["POST", /^\/api\/forum\/([0-9a-f]{12})\/replies$/, postReply],
+  ["POST", /^\/api\/forum\/([0-9a-f]{12})\/mod$/, modThread],
   ["POST", /^\/api\/calibration$/, postCalibration],
   ["GET", /^\/api\/calibration$/, getCalibration],
   ["PUT", /^\/api\/owner\/lakes\/([\w-]+)$/, putLakeEdit],

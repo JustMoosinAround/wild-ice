@@ -262,6 +262,32 @@ export async function loadFeed({ fetch, storage, base }) {
   return res.data.reports;
 }
 
+// Talk (forum). Each returns the response data, or null / {error} on failure.
+export const forum = {
+  async list({ fetch, storage, base }, { cat, sort, page }) {
+    const q = new URLSearchParams({ sort: sort || "active", page: String(page || 0) });
+    if (cat) q.set("cat", cat);
+    const r = await call(base, `/api/forum?${q}`, { fetch, token: getDevice(storage)?.key });
+    return r.status === 200 ? r.data : null;
+  },
+  async get({ fetch, storage, base }, id) {
+    const r = await call(base, `/api/forum/${encodeURIComponent(id)}`, { fetch, token: getDevice(storage)?.key });
+    return r.status === 200 ? r.data : null;
+  },
+  async post({ fetch, storage, base }, body) {
+    const r = await call(base, "/api/forum", { fetch, method: "POST", body, token: getDevice(storage)?.key });
+    return r.status === 200 ? { ok: true, id: r.data.id } : { error: r.data?.error };
+  },
+  async reply({ fetch, storage, base }, id, body) {
+    const r = await call(base, `/api/forum/${encodeURIComponent(id)}/replies`, { fetch, method: "POST", body: { body }, token: getDevice(storage)?.key });
+    return r.status === 200 ? { ok: true } : { error: r.data?.error };
+  },
+  async vote({ fetch, storage, base }, id) {
+    const r = await call(base, `/api/forum/vote/${encodeURIComponent(id)}`, { fetch, method: "POST", token: getDevice(storage)?.key });
+    return r.status === 200 ? r.data : null;
+  },
+};
+
 // A skater's public page (name, photo, places, all their trip reports).
 export async function loadSkater({ fetch, storage, base }, publicId) {
   const res = await call(base, `/api/skaters/${encodeURIComponent(publicId)}`, { fetch, token: getDevice(storage)?.key });

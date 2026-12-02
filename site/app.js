@@ -4,6 +4,7 @@ import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
+import { composeForm, renderForum, renderThread } from "./views/forum-view.js";
 import { renderUpload } from "./views/upload-view.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
@@ -15,7 +16,7 @@ import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, flushReports, getDevice, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 
@@ -323,7 +324,8 @@ function closePanel() {
   panel.hidden = true;
   panel.classList.remove("full");
   document.body.classList.remove("full-open");
-  if (/^#(lake|skater)=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+  if (/^#(lake|skater|talk)[=-]/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+  if (tab === "talk") renderTab(); // replies and votes from the thread show in the list
 }
 
 // Lake, spot and skater pages fill the screen between the header and the tabs,
@@ -1272,6 +1274,9 @@ function routeHash() {
   if (location.hash.startsWith("#reset=")) { showReset(location.hash.slice(7)); return; }
   const sk = location.hash.match(/^#skater=([0-9a-f]{10})$/);
   if (sk) { showSkater(sk[1]); return; }
+  const th = location.hash.match(/^#talk=([0-9a-f]{12})$/);
+  if (th) { if (tab !== "talk") showTab("talk"); showThread(th[1]); return; }
+  if (location.hash === "#talk-new") { showTab("talk"); showCompose(talkState.cat); return; }
   if (location.hash === "#skateable") { showTab("explore"); return; }
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }
@@ -1287,7 +1292,7 @@ function propsById() {
   return out;
 }
 
-const TABS = ["explore", "map", "mine", "upload"];
+const TABS = ["explore", "map", "talk", "mine", "upload"];
 let tab = "explore";
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
@@ -1391,6 +1396,43 @@ function photoUrl(d) {
   return pictureSrc(leadPicture(d), d.id);
 }
 
+// --- Talk (forum) ---
+const talkState = { cat: null, sort: "active" };
+function talkOpts() {
+  return {
+    state: talkState,
+    member: !!getDevice(store) && WORKER_URL !== "",
+    owner: isOwner(),
+    join: () => { location.hash = "#join"; },
+    load: (q) => forum.list(ICELOG, q),
+    get: (id) => forum.get(ICELOG, id),
+    vote: (id) => forum.vote(ICELOG, id),
+    reply: (id, body) => forum.reply(ICELOG, id, body),
+    mod: (id, action) => ownerCall(`/api/forum/${id}/mod`, { ...ICELOG, method: "POST", body: { action } }),
+    hidePost: (id) => ownerCall(`/api/forum/posts/${id}/hide`, { ...ICELOG, method: "POST", body: {} }),
+    avatar: (item, size) => avatarEl(avatarUrl(WORKER_URL, item.avatar), item.author || "A skater", size),
+    open: (id) => { location.hash = "#talk=" + id; },
+    back: () => { if (/^#talk=/.test(location.hash)) history.back(); else closePanel(); },
+    compose: (cat) => showCompose(cat),
+  };
+}
+
+function showThread(id) {
+  const box = el("div", { class: "talk-page" });
+  openPage("", box);
+  $("panel").querySelector("h2")?.remove();
+  asFullPage("#talk=" + id);
+  renderThread(box, id, talkOpts());
+}
+
+function showCompose(cat) {
+  const box = el("div", { class: "talk-page" });
+  openPage("New post", box);
+  asFullPage("#talk-new");
+  box.append(composeForm({ cat, submit: (b) => forum.post(ICELOG, b),
+    done: (id) => { history.replaceState(null, "", "#talk=" + id); showThread(id); } }));
+}
+
 function renderTab() {
   if (tab === "explore") {
     const tripLoad = { ...tripOpts(true), load: () => loadFeed(ICELOG) };
@@ -1414,6 +1456,8 @@ function renderTab() {
       photoDay,
       openTrips: () => { const box = el("div", { class: "trips-box" }); openPage("Trip reports", box); renderTrips(box, tripLoad); },
     });
+  } else if (tab === "talk") {
+    if (WORKER_URL) renderForum($("talk-view"), talkOpts());
   } else if (tab === "mine") {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
@@ -1449,6 +1493,7 @@ function showTab(name) {
   $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
   $("upload-view").hidden = tab !== "upload";
+  $("talk-view").hidden = tab !== "talk";
   $("map").classList.toggle("off", tab !== "map");
   document.body.dataset.tab = tab;
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false");
