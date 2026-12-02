@@ -389,7 +389,7 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 .season-key { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .key-item { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .key-item i, .dot-chip i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid; display: inline-block; }
-.home-row { margin: 0 0 22px; }
+.home-row { margin: 0; padding: 16px 0 22px; }
 .row-head { display: flex; align-items: baseline; justify-content: space-between; }
 .row-head h2 { font-size: 19px; margin: 0 0 10px; }
 .rail { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 4px; display: flex; gap: 12px; overflow-x: auto;
@@ -561,3 +561,20 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .forum-topic .owner-tools > button { flex: 0 0 auto !important; width: auto !important; padding: 3px 12px; }
 .lake-topics { margin: 8px 0; }
 .lake-topics .row-head h4 { margin: 0; }
+
+/* Home: clear breaks between sections */
+#explore-view > .home-row, #explore-view > .home-pair { border-top: 1px solid var(--line); }
+#explore-view > :first-child { border-top: 0; }
+#explore-view > .band { background: var(--surface); margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter));
+  padding-left: var(--gutter); padding-right: var(--gutter); border-top-color: transparent; }
+#explore-view > .band + * { border-top-color: transparent; }
+#explore-view > .band .card { background: var(--bg); }
+.row-head h2 { display: flex; align-items: center; gap: 10px; }
+.row-head h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--accent); flex: none; }
+.row-in-now .row-head h2::before { background: #2bb0c8; box-shadow: 0 0 0 1px #f2d64b; }
+.row-coming-in .row-head h2::before { background: #9b6bff; }
+@media (min-width: 900px) {
+  .home-pair > .home-row + .home-row { border-left: 1px solid var(--line); padding-left: 28px; }
+}
+/* Photos: keep heads in the frame when a tall photo is cropped wide */
+.card-photo, .hero-photo { object-position: 50% 30%; }

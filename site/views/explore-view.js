@@ -82,7 +82,7 @@ export function lakeCard(d, opts, sub) {
 
 function row(title, items, opts, subOf, more) {
   if (!items.length) return null;
-  return el("section", { class: "home-row" },
+  return el("section", { class: "home-row row-" + title.toLowerCase().replace(/[^a-z]+/g, "-") },
     el("div", { class: "row-head" }, el("h2", { text: title }), more || null),
     el("ol", { class: "rail" }, ...items.map((d) => lakeCard(d, opts, subOf(d)))));
 }
@@ -132,5 +132,7 @@ export function renderExplore(mount, opts) {
   const saved = (opts.saved || []).filter((id) => lakes[id]).map((id) => ({ id, ...lakes[id] }));
   kids.push(row("Your lakes", saved, opts, ac));
   kids.push(row("Big ice to watch", bigIce(lakes, props), opts, ac));
+  // Every other section on a lighter band, so sections read as separate blocks.
+  kids.filter(Boolean).forEach((k, i) => k.classList.toggle("band", i % 2 === 1));
   mount.replaceChildren(...kids.filter(Boolean));
 }
