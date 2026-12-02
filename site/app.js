@@ -4,7 +4,7 @@ import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
-import { composeForm, renderForum, renderThread } from "./views/forum-view.js";
+import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
 import { renderUpload } from "./views/upload-view.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
@@ -324,8 +324,8 @@ function closePanel() {
   panel.hidden = true;
   panel.classList.remove("full");
   document.body.classList.remove("full-open");
-  if (/^#(lake|skater|talk)[=-]/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
-  if (tab === "talk") renderTab(); // replies and votes from the thread show in the list
+  if (/^#(lake|skater|forum)[=-]/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+  if (tab === "forum") renderTab(); // replies and votes from the topic show in the list
 }
 
 // Lake, spot and skater pages fill the screen between the header and the tabs,
@@ -544,7 +544,9 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
   const trips = el("ol", { class: "trips" });
   const list = el("ol", { class: "comments" });
   if (!photos.isConnected) box.append(photos);
-  box.append(el("h4", { text: "Trip reports" }), trips, el("h4", { text: "Comments" }), list, commentForm(id, list));
+  const topics = el("div", { class: "lake-topics" }); // forum topics about this lake
+  box.append(el("h4", { text: "Trip reports" }), trips, topics, el("h4", { text: "Comments" }), list, commentForm(id, list));
+  if (WORKER_URL && !VIEW_ONLY) renderLakeTopics(topics, id, forumOpts());
   if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt("Join Wild Ice to post ice reports and photos"));
   loadLake(id, ICELOG).then(({ comments, photos: ph, reports = [] }) => {
     if (!box.isConnected) return;
@@ -1274,9 +1276,10 @@ function routeHash() {
   if (location.hash.startsWith("#reset=")) { showReset(location.hash.slice(7)); return; }
   const sk = location.hash.match(/^#skater=([0-9a-f]{10})$/);
   if (sk) { showSkater(sk[1]); return; }
-  const th = location.hash.match(/^#talk=([0-9a-f]{12})$/);
-  if (th) { if (tab !== "talk") showTab("talk"); showThread(th[1]); return; }
-  if (location.hash === "#talk-new") { showTab("talk"); showCompose(talkState.cat); return; }
+  const th = location.hash.match(/^#(?:forum|talk)=([0-9a-f]{12})$/);
+  if (th) { if (tab !== "forum") showTab("forum"); showThread(th[1]); return; }
+  if (location.hash === "#forum-new") { showTab("forum"); showCompose(forumState.cat); return; }
+  if (location.hash === "#forum") { closePanel(); showTab("forum"); return; }
   if (location.hash === "#skateable") { showTab("explore"); return; }
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }
@@ -1292,7 +1295,7 @@ function propsById() {
   return out;
 }
 
-const TABS = ["explore", "map", "talk", "mine", "upload"];
+const TABS = ["explore", "map", "forum", "mine", "upload"];
 let tab = "explore";
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
@@ -1396,41 +1399,49 @@ function photoUrl(d) {
   return pictureSrc(leadPicture(d), d.id);
 }
 
-// --- Talk (forum) ---
-const talkState = { cat: null, sort: "active" };
-function talkOpts() {
+// --- Forum (Mountain Project style) ---
+const forumState = { cat: null, sort: "active", q: "" };
+function forumOpts() {
   return {
-    state: talkState,
+    state: forumState,
     member: !!getDevice(store) && WORKER_URL !== "",
     owner: isOwner(),
     join: () => { location.hash = "#join"; },
+    sections: () => forum.sections(ICELOG),
     load: (q) => forum.list(ICELOG, q),
     get: (id) => forum.get(ICELOG, id),
     vote: (id) => forum.vote(ICELOG, id),
+    flag: (id, reason) => forum.flag(ICELOG, id, reason),
     reply: (id, body) => forum.reply(ICELOG, id, body),
     mod: (id, action) => ownerCall(`/api/forum/${id}/mod`, { ...ICELOG, method: "POST", body: { action } }),
     hidePost: (id) => ownerCall(`/api/forum/posts/${id}/hide`, { ...ICELOG, method: "POST", body: {} }),
     avatar: (item, size) => avatarEl(avatarUrl(WORKER_URL, item.avatar), item.author || "A skater", size),
-    open: (id) => { location.hash = "#talk=" + id; },
-    back: () => { if (/^#talk=/.test(location.hash)) history.back(); else closePanel(); },
-    compose: (cat) => showCompose(cat),
+    lakeName: (id) => info(id)?.name || null,
+    open: (id) => { location.hash = "#forum=" + id; },
+    openLake: (id) => { closePanel(); openLake(id, true); },
+    back: () => { if (/^#forum=/.test(location.hash)) history.back(); else closePanel(); },
+    toSection: (cat) => { forumState.cat = cat; forumState.q = ""; closePanel(); showTab("forum"); },
+    rerender: () => renderTab(),
+    compose: (cat, lakeId) => showCompose(cat, lakeId),
   };
 }
 
 function showThread(id) {
-  const box = el("div", { class: "talk-page" });
+  const box = el("div", { class: "forum-page" });
   openPage("", box);
   $("panel").querySelector("h2")?.remove();
-  asFullPage("#talk=" + id);
-  renderThread(box, id, talkOpts());
+  asFullPage("#forum=" + id);
+  renderThread(box, id, forumOpts());
 }
 
-function showCompose(cat) {
-  const box = el("div", { class: "talk-page" });
-  openPage("New post", box);
-  asFullPage("#talk-new");
-  box.append(composeForm({ cat, submit: (b) => forum.post(ICELOG, b),
-    done: (id) => { history.replaceState(null, "", "#talk=" + id); showThread(id); } }));
+function showCompose(cat, lakeId) {
+  const box = el("div", { class: "forum-page" });
+  openPage("New topic", box);
+  asFullPage("#forum-new");
+  const lakes = Object.entries(status.lakes).filter(([, d]) => d.name && !d.removed)
+    .map(([id, d]) => [id, d.name]).sort((a, b) => a[1].localeCompare(b[1]));
+  box.append(composeForm({ cat, lakeId, lakes, submit: (b) => forum.post(ICELOG, b),
+    done: (id) => { history.replaceState(null, "", "#forum=" + id); showThread(id); } }));
 }
 
 function renderTab() {
@@ -1456,8 +1467,8 @@ function renderTab() {
       photoDay,
       openTrips: () => { const box = el("div", { class: "trips-box" }); openPage("Trip reports", box); renderTrips(box, tripLoad); },
     });
-  } else if (tab === "talk") {
-    if (WORKER_URL) renderForum($("talk-view"), talkOpts());
+  } else if (tab === "forum") {
+    if (WORKER_URL) renderForum($("forum-view"), forumOpts());
   } else if (tab === "mine") {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
@@ -1493,7 +1504,7 @@ function showTab(name) {
   $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
   $("upload-view").hidden = tab !== "upload";
-  $("talk-view").hidden = tab !== "talk";
+  $("forum-view").hidden = tab !== "forum";
   $("map").classList.toggle("off", tab !== "map");
   document.body.dataset.tab = tab;
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false");
@@ -1609,6 +1620,17 @@ async function showReview() {
       el("p", { class: "meta", text: [plat, `${d.installs.new_7d} new installs and ${d.members.new_7d} new members this week`,
         `${d.reports_30d} reports in 30 days`].filter(Boolean).join(" · ") }),
       el("p", { class: "meta", text: "Anonymous." }));
+  }).catch(() => {});
+  // Forum posts members flagged.
+  const flagged = el("section", { class: "calib" });
+  body.append(flagged);
+  ownerCall("/api/forum/flags", ICELOG).then((fr) => {
+    if (!fr || fr.status !== 200 || !fr.data.flags.length) return;
+    flagged.append(el("h3", { text: `Flagged forum posts (${fr.data.flags.length})` }),
+      el("ol", { class: "calib-list" }, ...fr.data.flags.map((f) => el("li", { class: "miss" },
+        el("button", { type: "button", class: "linkish", text: f.title || "(topic)", onclick: () => { location.hash = "#forum=" + f.topic_id; } }),
+        el("span", { class: "meta", text: ` · ${f.kind} · ${f.flags} flag${f.flags === 1 ? "" : "s"}${f.reasons ? ": " + f.reasons : ""}` }),
+        el("p", { class: "meta", text: f.excerpt })))));
   }).catch(() => {});
   // How the satellite check did on your own trips (run by hand: calibrate-trips job).
   const calib = el("section", { class: "calib" });

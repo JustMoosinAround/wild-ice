@@ -10,7 +10,7 @@ import { getStats, ping, tally } from "./stats.js";
 import { getFeed, getSkater, postKudos } from "./feed.js";
 import { getCalibration, postCalibration } from "./calibration.js";
 import { getHeat } from "./tracks.js";
-import { getThread, hidePost, listThreads, modThread, postReply, postThread, vote } from "./forum.js";
+import { flag, getThread, hidePost, listFlags, listSections, listThreads, modThread, postReply, postThread, vote } from "./forum.js";
 import { deleteComment, deletePhoto, getLakeEdits, postOwnerSpot, putLakeEdit } from "./owner.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
 import { resolveLink } from "./links.js";
@@ -41,6 +41,9 @@ const ROUTES = [
   ["GET", /^\/api\/forum$/, listThreads],
   ["POST", /^\/api\/forum$/, postThread],
   ["POST", /^\/api\/forum\/vote\/([0-9a-f]{12})$/, vote],
+  ["GET", /^\/api\/forum\/sections$/, listSections],
+  ["GET", /^\/api\/forum\/flags$/, listFlags],
+  ["POST", /^\/api\/forum\/flag\/([0-9a-f]{12})$/, flag],
   ["POST", /^\/api\/forum\/posts\/([0-9a-f]{12})\/hide$/, hidePost],
   ["GET", /^\/api\/forum\/([0-9a-f]{12})$/, getThread],
   ["POST", /^\/api\/forum\/([0-9a-f]{12})\/replies$/, postReply],

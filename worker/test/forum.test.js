@@ -45,3 +45,43 @@ describe("Talk (forum)", () => {
     expect((await post(pat, { cat: "general", title: "one more", body: "b" })).status).toBe(429);
   });
 });
+
+describe("Forum, Mountain Project style", () => {
+  it("sections index, lake-linked topics, search, author stats", async () => {
+    const ok = await owner();
+    const pat = await friend(ok, "Pat");
+    const a = (await (await post(pat, { cat: "conditions", title: "Eklutna this weekend?", body: "How's the ice past the island?", lake_id: "w49200373" })).json()).id;
+    await post(pat, { cat: "forsale", title: "FS: Lundhags, size 44", body: "Barely used." });
+    expect((await post(pat, { cat: "general", title: "x", body: "y", lake_id: "bad id" })).status).toBe(400);
+    await call("POST", `/api/forum/${a}/replies`, { body: { body: "Clear to the island Saturday." }, token: ok });
+    const s = (await (await call("GET", "/api/forum/sections")).json()).sections;
+    expect(s.map((x) => x.cat)).toEqual(["conditions", "gear", "trips", "spots", "forsale", "general", "help"]);
+    expect(s[0]).toMatchObject({ topics: 1, posts: 2, latest: { id: a, title: "Eklutna this weekend?" } });
+    expect(s[1]).toMatchObject({ topics: 0, latest: null });
+    expect((await (await call("GET", "/api/forum?lake=w49200373")).json()).threads.map((t) => t.id)).toEqual([a]);
+    expect((await (await call("GET", "/api/forum?q=island")).json()).threads.map((t) => t.id)).toEqual([a]);
+    expect((await (await call("GET", "/api/forum?q=saturday")).json()).threads.map((t) => t.id)).toEqual([a]); // found in a reply
+    const list = (await (await call("GET", "/api/forum?cat=conditions")).json()).threads;
+    expect(list[0].last_by).toBe("Owner");
+    const t = await (await call("GET", `/api/forum/${a}`)).json();
+    expect(t.thread).toMatchObject({ author: "Pat", posts: 2, lake_id: "w49200373" });
+    expect(t.thread.joined).toMatch(/^\d{4}-\d{2}$/);
+    expect(t.replies[0]).toMatchObject({ is_owner: true });
+  });
+
+  it("members flag posts; only the owner sees the flags", async () => {
+    const ok = await owner();
+    const pat = await friend(ok, "Pat");
+    const sam = await friend(ok, "Sam");
+    const a = (await (await post(pat, { cat: "general", title: "Buy cheap watches", body: "spam" })).json()).id;
+    expect((await call("POST", `/api/forum/flag/${a}`, { body: { reason: "spam" } })).status).toBe(401);
+    await call("POST", `/api/forum/flag/${a}`, { body: { reason: "spam" }, token: sam });
+    await call("POST", `/api/forum/flag/${a}`, { body: { reason: "ad" }, token: ok });
+    expect((await call("GET", "/api/forum/flags", { token: sam })).status).toBe(403);
+    const f = (await (await call("GET", "/api/forum/flags", { token: ok })).json()).flags;
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ id: a, flags: 2, kind: "topic", title: "Buy cheap watches" });
+    await call("POST", `/api/forum/${a}/mod`, { body: { action: "hide" }, token: ok });
+    expect((await (await call("GET", "/api/forum/flags", { token: ok })).json()).flags).toHaveLength(0);
+  });
+});
