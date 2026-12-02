@@ -626,3 +626,22 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
   body.side-open #map .leaflet-top.leaflet-left { left: 484px; }
   body.side-open #map .map-sheet { left: 540px; }
 }
+
+/* Floating panels over the map: clear edges so dark doesn't melt into dark */
+:root { --edge: #3b5a66; }
+#panel.page.side, .map-sheet, .key, #map .leaflet-bar, .search .results, #results {
+  border: 1px solid var(--edge) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 10px 28px rgba(0, 0, 0, .55) !important;
+}
+#panel.page.side, .map-sheet, .key { background: #0c1a1f; }
+#map .leaflet-bar a, #map .leaflet-bar button { border-bottom-color: var(--edge) !important; }
+#map .leaflet-control-attribution { border-top-left-radius: 6px; border: 1px solid var(--edge); border-right: 0; border-bottom: 0; }
+/* sections inside the docked lake page */
+#panel.side .icelog h4, #panel.side .locator, #panel.side .featured { border-color: var(--edge); }
+.map-sheet .fhead { border-bottom: 1px solid var(--edge); padding-bottom: 8px; margin-bottom: 4px; }
+.base-opt, .overlay-opt input { border-color: var(--edge); }
+/* a touch of drop shadow: deeper on floating panels, light on cards */
+#panel.page.side, .map-sheet, .key, #map .leaflet-bar {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .55), 0 18px 44px rgba(0, 0, 0, .7) !important;
+}
+.card, .trip, .topics, .sections, .posts, .thread, .upload-card { box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .25); }
