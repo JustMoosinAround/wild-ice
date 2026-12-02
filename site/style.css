@@ -1,7 +1,7 @@
 :root { --gutter: 16px; color-scheme: dark;
   /* palette from the owner's ice photo: night-black, deep teal, glacier blue, lit ice */
   --bg: #04090c; --surface: #0a1519; --surface2: #10222a; --fg: #e3f1f5; --muted: #8aa4ae;
-  --line: #1b3038; --line2: #2c4a55; --accent: #6cc3da; --teal: #1d6f84; --deep: #052a33; --ice: #488fa7;
+  --line: #284451; --line2: #3b5a66; --accent: #6cc3da; --teal: #1d6f84; --deep: #052a33; --ice: #488fa7;
   --good: #6ad8b0; --warn-bg: #33270b; --warn-fg: #f2c46b; --bad-bg: #3a1416; --bad-fg: #f3a9a9; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow-x: hidden; }
@@ -645,3 +645,86 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .55), 0 18px 44px rgba(0, 0, 0, .7) !important;
 }
 .card, .trip, .topics, .sections, .posts, .thread, .upload-card { box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .25); }
+
+/* ---- the map-panel look, app-wide: clear edges, lighter surfaces, a touch of shadow ---- */
+:root { --shadow-float: 0 0 0 1px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .55), 0 18px 44px rgba(0, 0, 0, .7);
+        --shadow-card: 0 2px 6px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .25); }
+/* header and tab bar: edges and a soft shadow onto the content */
+#bar { border-bottom-color: var(--edge); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); background: #071116; }
+#tabs { border-top-color: var(--edge); box-shadow: 0 -4px 14px rgba(0, 0, 0, .45); }
+/* sheets and pop-ups (Join, Account, Review, Install, Glossary, filter) */
+#panel:not(.page) { border: 1px solid var(--edge); box-shadow: var(--shadow-float); background: #0c1a1f; }
+#msg { border: 1px solid var(--edge); box-shadow: var(--shadow-float); }
+/* cards and boxes everywhere */
+.card, .trip, .topics, .sections, .posts, .thread, .upload-card, .comment, .stat, .calib, .mini-map,
+.featured figure img, .hero-photo, .hero-art .card-art, svg.hybrid { border-color: var(--edge); }
+.card, .trip, .upload-card, .stat { border: 1px solid var(--edge); box-shadow: var(--shadow-card); }
+.topics, .sections, .posts { border-color: var(--edge); box-shadow: var(--shadow-card); }
+.featured figure img { border: 1px solid var(--edge); box-shadow: var(--shadow-card); }
+.mini-map { box-shadow: var(--shadow-card); }
+/* full pages (lake, skater, forum topic): the content column reads as a raised sheet on wide screens */
+@media (min-width: 900px) {
+  #panel.page.full { background: var(--bg); }
+  #panel.full .hero-photo, #panel.full .hero-art .card-art, #panel.full svg.hybrid { border: 1px solid var(--edge); box-shadow: var(--shadow-card); }
+}
+/* form fields and buttons */
+input[type=text], input[type=search], input[type=email], input[type=password], textarea, select, .story-in, .grade-sel {
+  border-color: var(--edge) !important; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.act, button.save, .fchip, .vote, .owner-btn, .kudos { border-color: var(--edge); }
+.act.on { box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+/* section dividers on the home page and in lists use the stronger edge too */
+#explore-view > .home-row, #explore-view > .home-pair, .topic, .section, .post, .reply, .comment { border-top-color: var(--edge); }
+.search input, #q { border-color: var(--edge) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+
+/* ===== One design language across the app =====
+   Type: page title 24/700, section heading 18/700 with the accent bar, small heading 15/700.
+   Shapes: cards 14px, controls 10px, chips and tags pills. Edges: var(--edge). */
+:root { --r-card: 14px; --r-ctl: 10px; --bar-accent: var(--accent); }
+
+/* page titles at the top of each tab and full page */
+#explore-view > h2, #mine-view > h2, #upload-view h2:first-child, .forum-head h2, .skater-head h2, #panel:not(.page) > h2 {
+  font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 12px; }
+
+/* section headings: same look everywhere, with the colored bar the home page uses */
+.row-head h2, #mine-view h3, #upload-view h3, .account h3, #panel h3,
+#panel .icelog h4, #panel .strip-head, #panel .locator h4, .lake-topics h4, .forum-topic > h4, .reply-form h4, .trips-box h3 {
+  display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--fg);
+  margin: 22px 0 10px; text-transform: none; letter-spacing: 0; }
+.row-head h2 { margin: 0 0 10px; }
+#mine-view h3::before, #upload-view h3::before, .account h3::before, #panel h3::before,
+#panel .icelog h4::before, #panel .strip-head::before, #panel .locator h4::before, .lake-topics h4::before,
+.forum-topic > h4::before, .reply-form h4::before, .trips-box h3::before {
+  content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--bar-accent); flex: none; }
+.lake-topics .row-head h4, #panel .locator .row-head h4 { margin: 0; }
+
+/* shapes */
+.card, .trip, .upload-card, .topics, .sections, .posts, .thread, .stat, .mini-map, .calib-list, .comment-box,
+#panel:not(.page), .map-sheet, .key { border-radius: var(--r-card); }
+button.act, label.act, a.act, button.save, input[type=text], input[type=search], input[type=email], input[type=password],
+textarea, select, .story-in, .grade-sel, #q, .forum-search input, .vote, .base-opt { border-radius: var(--r-ctl); }
+.fchip, .tag, .chip, .badge, .owner-btn, .kudos, .hero-cap, .dot-chip { border-radius: 999px; }
+.featured figure img, .card-photo, .trip-photo { border-radius: var(--r-ctl); }
+.card .card-photo, .card .card-art { border-radius: var(--r-card) var(--r-card) 0 0; }
+
+/* buttons and links: one primary, one secondary, one link */
+button.act, label.act, a.act { background: var(--surface2); border: 1px solid var(--edge); color: var(--fg); font-weight: 500;
+  transition: background .15s, border-color .15s; }
+button.act:hover, label.act:hover, a.act:hover { border-color: var(--accent); }
+button.act.on, .forum-new, .forum-head .act.on { background: var(--teal); border-color: #4fa9c0; color: #fff; }
+button.act.on:hover { background: #23819a; }
+.linkish, .crumbs .linkish, .locator-links .linkish { color: var(--accent); text-underline-offset: 3px; }
+a { color: var(--accent); }
+
+/* lists inside cards share one divider and padding rhythm */
+.topic, .section, .post, .reply, .comment { border-top: 1px solid var(--edge); }
+
+/* the same centered column for the reading tabs on wide screens */
+@media (min-width: 900px) {
+  #views > #mine-view { padding-left: max(var(--gutter), calc((100% - 1100px) / 2)); padding-right: max(var(--gutter), calc((100% - 1100px) / 2)); }
+  #views > #upload-view { padding-left: max(var(--gutter), calc((100% - 760px) / 2)); padding-right: max(var(--gutter), calc((100% - 760px) / 2)); }
+}
+
+/* meta text and spacing */
+.meta { color: var(--muted); }
+#views > .view { padding-top: 14px; }
