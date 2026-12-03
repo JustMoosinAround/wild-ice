@@ -69,6 +69,25 @@ def ashton_fdd(thickness_cm: float, h: float) -> float:
     return (x * x + 2 * x * _K_ICE / h) * _RHO_ICE * _LATENT / (2 * _K_ICE * _SECONDS_PER_DAY)
 
 
+def grow_cm(thickness_cm: float, fdd: float, h: float) -> float:
+    """Ice thickness (cm) after `fdd` more freezing degree-days, starting from
+    `thickness_cm`, with `h` the heat transfer from the ice surface to the air (W/m^2/K).
+    Ashton's formula started part way: (x + k/H)^2 = (x0 + k/H)^2 + 2 k FDD / (rho L)."""
+    if fdd <= 0:
+        return thickness_cm
+    a = _K_ICE / h
+    x0 = thickness_cm / 100
+    b = 2 * _K_ICE * fdd * _SECONDS_PER_DAY / (_RHO_ICE * _LATENT)
+    return (-a + sqrt((x0 + a) ** 2 + b)) * 100
+
+
+def snow_h(h: float, snow_cm: float, snow_k: float) -> float:
+    """Heat transfer through snow and then to the air: the snow adds depth / k to 1/h."""
+    if snow_k <= 0 or snow_cm <= 0:
+        return h
+    return 1 / (1 / h + (snow_cm / 100) / snow_k)
+
+
 def thaw_loss_cm(d: DayWeather, cfg: Config, depth_m: float | None = None) -> float:
     """Ice lost on a thaw day (lakeice.org "Thawed Ice", Ashton's decay method on
     Bilello's Canada/Alaska data): an average 0.69 cm per thaw degree-day C, the fastest
@@ -159,6 +178,11 @@ def run_ice_model(
             if cum > 0 and thaw_day:
                 left = ashton_thickness_cm(cum, cfg.ice.ashton_h) - thaw_loss_cm(d, cfg, depth_m)
                 cum = ashton_fdd(left, cfg.ice.ashton_h)
+            elif cum > 0 and d.t_mean < 0 and cfg.ice.snow_k > 0 and snow_cm > 0:
+                # snow on the ice slows growth; cum stays in bare-ice FDD for the thickness
+                h_eff = snow_h(cfg.ice.ashton_h, snow_cm, cfg.ice.snow_k)
+                grown = grow_cm(ashton_thickness_cm(cum, cfg.ice.ashton_h), -d.t_mean, h_eff)
+                cum = ashton_fdd(grown, cfg.ice.ashton_h)
             elif d.t_mean < 0 or cum <= 0:
                 cum = max(0.0, cum - d.t_mean)
             water = 0.0
