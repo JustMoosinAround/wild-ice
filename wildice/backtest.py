@@ -186,7 +186,7 @@ def icelog_items(reports: list[dict], lakes: dict) -> list[dict]:
 
 
 def snow_variants(cfg) -> dict:
-    """The current settings and the three snow changes the owner asked to try (Dec 2026)."""
+    """The current settings and the snow changes the owner asked to try (Dec 2026)."""
     from dataclasses import replace
     age = replace(cfg, reset=replace(cfg.reset, snow_age_days=7))
     wind = replace(cfg, reset=replace(cfg.reset, wind_clear_gust_kmh=45, wind_clear_cm=10))
@@ -195,7 +195,8 @@ def snow_variants(cfg) -> dict:
                    snow=replace(cfg.snow, needs_image=True))
     frost = replace(cfg, snow=replace(cfg.snow, white_is_frost_days=5))
     all4 = replace(allc, snow=replace(allc.snow, white_is_frost_days=5))
-    return {"current": cfg, "snow ages out (7 d)": age, "wind clears snow (45 km/h, <=10 cm)": wind,
+    growth = replace(cfg, ice=replace(cfg.ice, snow_k=0.15))
+    return {"current": cfg, "snow slows ice growth (k 0.15)": growth, "snow ages out (7 d)": age, "wind clears snow (45 km/h, <=10 cm)": wind,
             "snow needs an image": image, "white is frost (no snow 5 d before)": frost,
             "all three": allc, "all four": all4}
 

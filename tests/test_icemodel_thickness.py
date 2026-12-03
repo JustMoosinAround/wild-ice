@@ -147,3 +147,35 @@ def test_trace_has_one_row_per_day():
     assert [r[0] for r in trace] == [d.day for d in days]
     assert trace[0][1] < cfg.ice.water_start_c          # cooling from the start value
     assert trace[-1] == (days[-1].day, s.water_c, s.thickness_cm)
+
+
+def test_snow_growth_is_off_by_default():
+    assert cfg.ice.snow_k == 0
+    base = [wx(i, -5) for i in range(3)] + [wx(3, -5, snow=10)] + [wx(i, -10) for i in range(4, 10)]
+    bare = run_ice_model([wx(i, -5) for i in range(4)] + [wx(i, -10) for i in range(4, 10)], cfg)
+    assert run_ice_model(base, cfg).thickness_cm == pytest.approx(bare.thickness_cm)
+
+
+def test_snow_on_the_ice_slows_growth():
+    from dataclasses import replace
+    from wildice.icemodel import grow_cm, snow_h
+    on = replace(cfg, ice=replace(cfg.ice, snow_k=0.15))
+    # 10 cm of snow at k 0.15 adds 0.67 to 1/20: H drops from 20 to 1.43
+    assert snow_h(20, 10, 0.15) == pytest.approx(1 / (0.05 + 0.1 / 0.15))
+    # started from zero, grow_cm is Ashton's formula
+    assert grow_cm(0, 35, 20) == pytest.approx(ashton_thickness_cm(35, 20))
+    days = [wx(i, -5) for i in range(3)] + [wx(3, -5, snow=10)] + [wx(i, -10) for i in range(4, 10)]
+    bare = run_ice_model(days, cfg)
+    snowy = run_ice_model(days, on)
+    assert snowy.thickness_cm < bare.thickness_cm - 5
+    assert snowy.thickness_cm > run_ice_model(days[:4], on).thickness_cm  # still grows
+    # cum_fdd stays the bare-ice equivalent of the thickness
+    assert ashton_thickness_cm(snowy.cum_fdd, cfg.ice.ashton_h) == pytest.approx(snowy.thickness_cm)
+
+
+def test_snow_counts_only_once_the_ice_holds_it():
+    from dataclasses import replace
+    on = replace(cfg, ice=replace(cfg.ice, snow_k=0.15))
+    days = [wx(0, -1, snow=10)] + [wx(i, -5) for i in range(1, 6)]  # day 0: skim ice only
+    # snow on the first day lands in open water (nothing tracked yet), so growth is bare
+    assert run_ice_model(days, on).thickness_cm == pytest.approx(run_ice_model(days, cfg).thickness_cm)

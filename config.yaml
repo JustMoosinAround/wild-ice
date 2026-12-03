@@ -14,6 +14,9 @@ ice:
   ashton_h: 20
   skate_cm: 5    # owner: past 2" of ice, thickness doesn't matter for skating
   open_cm: 2
+  # Snow on the ice slows growth (W/m/K of the snow; ~0.15 for the fresh snow the
+  # counter holds). 0: off.
+  snow_k: 0
   # Lake water temperature on season_start. Water trails the air by a lag that grows
   # with lake size, so ice starts only once the water has cooled to 0 C. 7 C matches
   # the Wolverine Lake (Mat-Su) logger on Oct 1.

@@ -31,6 +31,10 @@ class IceCfg:
     skate_cm: float
     open_cm: float
     water_start_c: float
+    # Snow on the ice insulates it and slows growth (Ashton 1989: the snow layer adds
+    # depth / snow_k to 1/ashton_h). Thermal conductivity of that snow, W/m/K; about 0.1
+    # fresh, 0.3 wind-packed. 0: off, ice grows at the bare-ice rate under any snow.
+    snow_k: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -215,7 +219,7 @@ def load_config(path: Path) -> Config:
                          dict(min_area_acres=float, max_road_miles=float, max_trail_miles=float,
                               min_area_acres_at_road=float)),
         ice=_section(raw, "ice", IceCfg, dict(ashton_h=float, skate_cm=float, open_cm=float,
-                                                         water_start_c=float)),
+                                                         water_start_c=float), dict(snow_k=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
                                                  wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int)),
         reset=_section(raw, "reset", ResetCfg,
