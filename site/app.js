@@ -11,7 +11,7 @@ import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
-import { BASES, OVERLAYS, baseLayer, radarLayer, terrainLayer } from "./layers.js";
+import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
 import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
@@ -259,12 +259,13 @@ function drawLayerSheet() {
     el("h4", { text: "Map" }),
     el("div", { class: "base-grid" }, ...BASES.map((b) => el("button", { type: "button",
       class: "base-opt base-" + b.id + (layerState.base === b.id ? " on" : ""), "aria-pressed": String(layerState.base === b.id),
-      onclick: () => { setBase(b.id); drawLayerSheet(); } }, el("span", { class: "swatch" }), b.name))),
+      onclick: () => { setBase(b.id); drawLayerSheet(); } },
+      el("span", { class: "swatch", style: `background-image:url("${previewTile(b)}")` }), b.name))),
     el("h4", { text: "On top" }),
     el("div", { class: "overlay-list" }, ...OVERLAYS.filter((o) => o.id !== "heat" || WORKER_URL).map((o) => {
       const cb = el("input", { type: "checkbox", checked: layerState.overlays.includes(o.id) });
       cb.addEventListener("change", () => { setOverlay(o.id, cb.checked); drawLayerSheet(); });
-      return el("label", { class: "overlay-opt" }, cb, el("span", {}, el("b", { text: o.name }), o.note ? el("span", { class: "meta", text: o.note }) : null));
+      return el("label", { class: "overlay-opt" }, cb, el("span", {}, el("b", { text: o.name })));
     })),
     sunOn ? el("div", { class: "sun-time" }, el("span", { class: "meta" }, "Sun and shade at ", hourText, " today"), slider) : null,
     layerState.overlays.includes("slope") ? el("div", { class: "slope-key" }, ...[["27°", "#f2e650"], ["30°", "#f5be3c"], ["32°", "#f08728"], ["35°", "#e1321e"], ["40°", "#a01e7d"], ["46°", "#502d8c"], ["51°+", "#1e1e1e"]]
@@ -390,7 +391,7 @@ function zoomTo(id) {
 }
 
 // "Where is it": a small live map of the lake in its surroundings (zoomed out to show
-// roads and towns), with View on map and Directions.
+// roads and towns), with Directions.
 let miniMap = null;
 function locator(id, d) {
   const rec = layers.get(id);
@@ -402,8 +403,6 @@ function locator(id, d) {
   const box = el("section", { class: "locator" },
     el("div", { class: "row-head" }, el("h4", { text: "Where it is" }),
       el("span", { class: "locator-links" },
-        el("button", { type: "button", class: "linkish", text: "View on map", onclick: () => {
-          closePanel(); showTab("map"); zoomTo(id); } }),
         el("a", { class: "linkish", target: "_blank", rel: "noopener",
           href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" }))),
     mount);
@@ -1201,7 +1200,7 @@ function renderPanel(id, statusText) {
     if (props.area_acres) size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
     if (props.depth_m) size += " · " + Math.round(props.depth_m) + " m deep";
     const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
-      ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Satellite view ↗" }) : null;
+      ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Copernicus ↗" }) : null;
     panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
     const loc = locator(id, d);
     if (loc) panel.append(loc);
@@ -1222,8 +1221,9 @@ function renderPanel(id, statusText) {
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
   panel.classList.add("page");
   // Hazards as short chips; tap one for the full note.
-  if ((d.hazards || []).length) {
-    panel.append(el("div", { class: "hazards" }, ...d.hazards.map((h) =>
+  const hazards = (d.hazards || []).filter((h) => h.label !== "Big ice");
+  if (hazards.length) {
+    panel.append(el("div", { class: "hazards" }, ...hazards.map((h) =>
       el("details", { class: "hazard" }, el("summary", { text: "⚠ " + h.label }), el("p", { text: h.text })))));
   }
   // The graph tells the story: weather, water, ice, snow, and the clear images and reports.
