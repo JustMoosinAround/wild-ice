@@ -118,12 +118,12 @@ const KINDS = [["marsh", "Marsh"], ["river", "River"], ["slough", "Slough"], ["p
 // A track off the catalog lakes: name the place and say what it is; resolves to a match.
 function newSpotForm(card, file, sum, opts, resolve) {
   let kind = "marsh";
-  const name = el("input", { type: "text", maxlength: "60", placeholder: "Name, e.g. Potter Marsh", "aria-label": "Spot name" });
+  const name = el("input", { type: "text", maxlength: "60", placeholder: "Name, e.g. Potter Marsh", "aria-label": "Place name" });
   const msg = el("p", { class: "status" });
   const kinds = el("div", { class: "fchips" }, ...KINDS.map(([k, t]) => el("button", { type: "button",
     class: "fchip" + (k === kind ? " on" : ""), text: t, onclick: (e) => {
       kind = k; [...kinds.children].forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
-  const add = el("button", { type: "button", class: "act on", text: "Add this spot", onclick: async () => {
+  const add = el("button", { type: "button", class: "act on", text: "Add this place", onclick: async () => {
     if (!name.value.trim()) { msg.textContent = "Give it a name"; name.focus(); return; }
     add.disabled = true; msg.textContent = "Adding…";
     const r = await opts.addSpot({ name: name.value.trim(), kind, lat: sum.point.lat, lon: sum.point.lon, bbox: sum.bbox });
@@ -132,7 +132,7 @@ function newSpotForm(card, file, sum, opts, resolve) {
   } });
   card.replaceChildren(el("b", { text: file.name }),
     el("p", { class: "meta", text: `${shortDate(sum.day)} · ${sum.minutes} min · not on a known lake` }),
-    el("p", { text: "Add it as a new spot?" }),
+    el("p", { text: "Add it as a new place?" }),
     name, kinds, add, msg,
     el("button", { type: "button", class: "linkish", text: "Skip", onclick: () => {
       card.replaceChildren(el("b", { text: file.name }), el("p", { class: "meta", text: "Skipped." })); resolve(null); } }));
