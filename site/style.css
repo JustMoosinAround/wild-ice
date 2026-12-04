@@ -365,6 +365,14 @@ button.kudos { align-self: flex-start; min-height: 36px; padding: 0 12px; border
 button.kudos.on { background: var(--teal); border-color: var(--teal); }
 .icelog h4 { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
 .details textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.measures summary { color: var(--accent); cursor: pointer; padding: 6px 0; font-size: 14px; }
+.measures[open] { display: flex; flex-direction: column; gap: 6px; }
+.stages { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.stages .grade { font-weight: 500; font-size: 14px; }
+.measure-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
+.measure { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.measure input { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.measure input::placeholder { font-size: 12px; }
 .story-in { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
 
 /* member-added spots: a diamond pin */

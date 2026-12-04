@@ -126,8 +126,28 @@ function phoneSalt(storage) {
   return salt;
 }
 
-export function makeReport({ lakeId, rating, grade, note, story, photo, gps, day, trackMinutes, point, storage, via, track }) {
+// Freeze-up stages, in order (worker/src/reports.js STAGES).
+export const STAGES = [["open", "Open water"], ["edges", "Ice at the edges"],
+  ["partial", "Partly covered"], ["full", "Fully covered"]];
+
+// Field measurements typed in inches and degrees F, sent in cm and degrees C (one decimal).
+function addMeasures(r, m) {
+  if (!m) return;
+  const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const inch = { ice_in: "ice_cm", white_in: "white_ice_cm", snow_in: "snow_cm" };
+  for (const [from, to] of Object.entries(inch)) {
+    const v = num(m[from]);
+    if (v !== null) r[to] = r1(v * 2.54);
+  }
+  const f = num(m.water_f);
+  if (f !== null) r.water_c = r1((f - 32) * 5 / 9);
+  if (STAGES.some(([s]) => s === m.stage)) r.stage = m.stage;
+}
+
+export function makeReport({ lakeId, rating, grade, note, story, photo, gps, day, trackMinutes, point, storage, via, track, measures }) {
   const r = { lake_id: lakeId, rating };
+  addMeasures(r, measures);
   if (track && trackMinutes) r.track = track; // {pts, ice}: kept by the worker for the heatmap
   if (via) r.via = via; // "strava": its track details are never shown to others
   if (grade && (rating === "skated" || rating === "rough")) r.grade = grade;
