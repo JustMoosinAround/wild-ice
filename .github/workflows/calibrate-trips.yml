@@ -1,9 +1,11 @@
 name: calibrate-trips
 
-# Run by hand. Replays the satellite check on every lake-day members reported
+# Weekly (skips itself unless members logged new trip days) or by hand. Replays the satellite check on every lake-day members reported
 # (skated, snow, open water, rough) and scores it. The log shows totals only;
 # the per-trip results go to the worker, for the owner's Review page.
 on:
+  schedule:
+    - cron: "17 14 * * 1"
   workflow_dispatch:
     inputs:
       variants:
@@ -28,4 +30,4 @@ jobs:
           CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
           ICELOG_URL: ${{ secrets.ICELOG_URL }}
           ICELOG_TOKEN: ${{ secrets.ICELOG_TOKEN }}
-        run: python -m wildice.backtest --icelog ${{ inputs.variants && '--variants' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -m wildice.backtest --icelog ${{ inputs.variants && '--variants' || '' }} ${{ github.event_name == 'schedule' && '--if-new' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"

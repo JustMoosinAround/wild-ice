@@ -216,6 +216,21 @@ def aggregate(rows: list[Row]) -> str:
     return "\n".join(lines)
 
 
+def case_keys(rows) -> set:
+    return {(str(r["lake_id"]), str(r["day"]), str(r["observed"])) for r in rows}
+
+
+def last_cases(base: str, token: str, session) -> set:
+    """The lake-days the last run scored (empty if none or unreadable)."""
+    try:
+        resp = session.get(f"{base.rstrip('/')}/api/calibration",
+                           headers={"Authorization": f"Bearer {token}"}, timeout=60)
+        resp.raise_for_status()
+        return case_keys(resp.json().get("rows") or [])
+    except Exception:
+        return set()
+
+
 def post_results(rows: list[Row], base: str, token: str, session) -> None:
     """Per-trip results go to the worker (owner-only), never to the log."""
     body = {"run_at": date.today().isoformat(), "rows": [
@@ -243,6 +258,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         lakes = {l.id: l for l in load_catalog(Path("site/data/lakes.geojson"))}
         items = icelog_items(export.reports, lakes)
+        if "--if-new" in args and case_keys(items) <= last_cases(base, token, session):
+            print(f"no new trip days ({len(items)} known); skipped")
+            return 0
         if "--variants" in args:
             # Each change on its own and all together, on the same weather and imagery.
             res = run_backtest(Path("-"), Path.cwd(), session, client, items=items,

@@ -60,6 +60,7 @@ describe("calibration results", () => {
     expect((await call("POST", "/api/calibration", { body: { run_at: "2026-12-01", rows }, token: "test-service" })).status).toBe(200);
     expect((await call("GET", "/api/calibration", { token: fk })).status).toBe(403);
     expect((await (await call("GET", "/api/calibration", { token: ok })).json()).rows).toEqual(rows);
+    expect((await (await call("GET", "/api/calibration", { token: "test-service" })).json()).rows).toEqual(rows);
   });
 });
 
