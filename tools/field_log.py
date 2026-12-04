@@ -1,0 +1,493 @@
+"""Print a pocket field log for lake ice observations.
+
+    python tools/field_log.py [out_dir]
+
+Writes two PDFs of the same 20-page log (default out_dir: docs/field-log/):
+  field-log-half-letter.pdf  5.5 x 8.5 in pages: a print shop's booklet, or Acrobat's
+                             "Booklet" print, folds into a pocket book
+  field-log-letter-2up.pdf   two pages per letter sheet (landscape): print at home,
+                             cut along the dashed line
+
+The fields match the Ice Log's "Measurements (optional)" so a page can be typed in
+after the trip. Units are inches and degrees F, like the form. Needs ReportLab:
+pip install ".[fieldlog]".
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from reportlab.lib.colors import Color, HexColor, white
+from reportlab.lib.pagesizes import landscape, letter
+from reportlab.lib.units import inch
+from reportlab.pdfgen.canvas import Canvas
+
+W, H = 5.5 * inch, 8.5 * inch
+M = 0.38 * inch           # outer margin
+X0, X1 = M, W - M
+CW = X1 - X0              # content width
+
+INK = HexColor("#1b2328")
+ACCENT = HexColor("#0b6e7a")
+FAINT = HexColor("#9aa7ad")
+FILL = HexColor("#e6eef0")
+DOT = Color(0.55, 0.62, 0.66)
+
+VISIT_PAGES = 12
+WATCH_PAGES = 2
+
+
+# --- drawing helpers ---------------------------------------------------------
+
+def text(c, x, y, s, size=7.5, bold=False, color=INK, right=False, center=False):
+    c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+    c.setFillColor(color)
+    if right:
+        c.drawRightString(x, y, s)
+    elif center:
+        c.drawCentredString(x, y, s)
+    else:
+        c.drawString(x, y, s)
+
+
+def width(s, size=7.5, bold=False):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    return stringWidth(s, "Helvetica-Bold" if bold else "Helvetica", size)
+
+
+def hline(c, x0, x1, y, color=INK, w=0.5, dash=None):
+    c.setStrokeColor(color)
+    c.setLineWidth(w)
+    c.setDash(*(dash or ()))
+    c.line(x0, y, x1, y)
+    c.setDash()
+
+
+def field(c, x, y, w, label, size=7.5):
+    """Label then a write-on line to x + w."""
+    text(c, x, y, label, size)
+    hline(c, x + width(label, size) + 3, x + w, y - 1.5, FAINT)
+
+
+def box(c, x, y, label, size=7.5, s=7):
+    """Tick box (bottom-left at x, y - 1) with a label; returns the x after it."""
+    c.setStrokeColor(INK)
+    c.setLineWidth(0.6)
+    c.rect(x, y - 1, s, s, stroke=1, fill=0)
+    text(c, x + s + 3, y, label, size)
+    return x + s + 3 + width(label, size) + 9
+
+
+def boxes(c, x, y, labels, size=7.5):
+    for lab in labels:
+        x = box(c, x, y, lab, size)
+    return x
+
+
+def section(c, y, title, note=None):
+    """Small accent heading with a rule; returns y below it."""
+    text(c, X0, y, title.upper(), 7, bold=True, color=ACCENT)
+    if note:
+        text(c, X0 + width(title.upper(), 7, True) + 6, y, note, 6.5, color=FAINT)
+    hline(c, X0, X1, y - 3, ACCENT, 0.6)
+    return y - 14
+
+
+def table(c, x, y, cols, heads, rows, row_h=15, head_h=13, first_col=None, size=6.8):
+    """Grid with a shaded header row; returns the y of its bottom edge."""
+    total = sum(cols)
+    c.setFillColor(FILL)
+    c.rect(x, y - head_h, total, head_h, stroke=0, fill=1)
+    cx = x
+    for wcol, h in zip(cols, heads):
+        text(c, cx + wcol / 2, y - head_h + 4, h, size, bold=True, center=True)
+        cx += wcol
+    bottom = y - head_h - rows * row_h
+    c.setStrokeColor(INK)
+    c.setLineWidth(0.5)
+    c.rect(x, bottom, total, head_h + rows * row_h, stroke=1, fill=0)
+    c.setLineWidth(0.35)
+    for i in range(rows + 1):
+        yy = y - head_h - i * row_h
+        c.line(x, yy, x + total, yy)
+    cx = x
+    for wcol in cols[:-1]:
+        cx += wcol
+        c.line(cx, y, cx, bottom)
+    if first_col:
+        for i, lab in enumerate(first_col):
+            text(c, x + 4, y - head_h - (i + 1) * row_h + 4.5, lab, size)
+    return bottom
+
+
+def ruled(c, y, n, gap=14):
+    for i in range(n):
+        hline(c, X0, X1, y - i * gap, FAINT, 0.4)
+    return y - (n - 1) * gap
+
+
+def dot_grid(c, x, y, w, h, step=0.25 * inch):
+    c.setStrokeColor(INK)
+    c.setLineWidth(0.5)
+    c.rect(x, y, w, h, stroke=1, fill=0)
+    c.setFillColor(DOT)
+    gx = x + step
+    while gx < x + w - 1:
+        gy = y + step
+        while gy < y + h - 1:
+            c.circle(gx, gy, 0.45, stroke=0, fill=1)
+            gy += step
+        gx += step
+
+
+def header(c, title, right=None):
+    c.setFillColor(ACCENT)
+    c.rect(0, H - 0.5 * inch, W, 0.5 * inch, stroke=0, fill=1)
+    text(c, X0, H - 0.31 * inch, title, 11, bold=True, color=white)
+    if right:
+        text(c, X1, H - 0.31 * inch, right, 7, color=white, right=True)
+    return H - 0.5 * inch - 18
+
+
+def footer(c, page):
+    text(c, X0, 0.24 * inch, "Wild Ice field log", 6, color=FAINT)
+    text(c, X1, 0.24 * inch, f"{page}", 6.5, color=FAINT, right=True)
+
+
+# --- pages -------------------------------------------------------------------
+
+def cover(c, page):
+    c.setFillColor(ACCENT)
+    c.rect(0, H * 0.52, W, H * 0.48, stroke=0, fill=1)
+    # a lake outline with ice: a few concentric rings
+    c.setStrokeColor(white)
+    for i, r in enumerate((1.25, 0.95, 0.65)):
+        c.setLineWidth(1.4 - i * 0.35)
+        c.ellipse(W / 2 - r * inch * 1.2, H * 0.73 - r * inch * 0.62,
+                  W / 2 + r * inch * 1.2, H * 0.73 + r * inch * 0.62, stroke=1, fill=0)
+    text(c, W / 2, H * 0.585, "WILD ICE", 22, bold=True, color=white, center=True)
+    text(c, W / 2, H * 0.555, "FIELD LOG", 11, color=white, center=True)
+    y = H * 0.44
+    for label in ("Name", "Season", "Phone / email (if found)"):
+        field(c, X0, y, CW, label, 9)
+        y -= 26
+    y -= 6
+    text(c, X0, y, "Units: inches and °F, like the Ice Log form.", 7.5, color=FAINT)
+    y -= 12
+    text(c, X0, y, "After a trip, type each visit into the Ice Log under", 7.5, color=FAINT)
+    y -= 10
+    text(c, X0, y, "Measurements (optional), then tick its box.", 7.5, color=FAINT)
+    y -= 26
+    y = section(c, y, "In this book")
+    first = 4
+    rows = [("Reference: stages, ice, surface, wind", "2"),
+            ("How to measure", "3"),
+            (f"Lake visits ({VISIT_PAGES})", f"{first}–{first + VISIT_PAGES - 1}"),
+            (f"Freeze-up watch ({WATCH_PAGES})", f"{first + VISIT_PAGES}–{first + VISIT_PAGES + WATCH_PAGES - 1}"),
+            ("Paired lakes", f"{first + VISIT_PAGES + WATCH_PAGES}"),
+            ("Season index", f"{first + VISIT_PAGES + WATCH_PAGES + 1}"),
+            ("Notes", f"{first + VISIT_PAGES + WATCH_PAGES + 2}")]
+    for name, pg in rows:
+        text(c, X0, y, name, 8)
+        text(c, X1, y, pg, 8, right=True)
+        y -= 12
+
+
+def stage_icon(c, cx, cy, kind):
+    """Lake (ellipse) with the ice part shaded."""
+    rx, ry = 15, 9
+    c.setLineWidth(0.6)
+    c.setStrokeColor(INK)
+    p = c.beginPath()
+    p.ellipse(cx - rx, cy - ry, 2 * rx, 2 * ry)
+    c.setFillColor(white)
+    c.drawPath(p, stroke=0, fill=1)
+    c.saveState()
+    c.clipPath(p, stroke=0, fill=0)
+    c.setFillColor(FAINT)
+    if kind == "edges":
+        c.setLineWidth(3.5)
+        c.setStrokeColor(FAINT)
+        c.ellipse(cx - rx, cy - ry, cx + rx, cy + ry, stroke=1, fill=0)
+    elif kind == "partial":
+        c.rect(cx - rx, cy - ry, rx * 1.15, 2 * ry, stroke=0, fill=1)
+    elif kind == "full":
+        c.rect(cx - rx, cy - ry, 2 * rx, 2 * ry, stroke=0, fill=1)
+    c.restoreState()
+    c.setStrokeColor(INK)
+    c.ellipse(cx - rx, cy - ry, cx + rx, cy + ry, stroke=1, fill=0)
+
+
+def reference(c, page):
+    y = header(c, "Reference")
+    y = section(c, y, "Freeze-up stage")
+    stages = [("open", "O  Open water"), ("edges", "E  Ice at the edges"),
+              ("partial", "P  Partly covered"), ("full", "F  Fully covered")]
+    colw = CW / 4
+    for i, (kind, lab) in enumerate(stages):
+        cx = X0 + colw * i + colw / 2
+        stage_icon(c, cx, y - 6, kind)
+        text(c, cx, y - 25, lab, 6.5, center=True)
+    y -= 42
+    y = section(c, y, "Ice types")
+    for name, desc in (("Clear (black)", "grows down from the water; dark, see-through, strongest"),
+                       ("White", "snow ice or refrozen slush on top; cloudy, weaker"),
+                       ("Gray / candled", "thawing ice turning to vertical crystals; rotten")):
+        text(c, X0, y, name, 7.5, bold=True)
+        text(c, X0 + 70, y, desc, 7)
+        y -= 11
+    y -= 6
+    y = section(c, y, "Surface codes", "tick all that apply on a visit page")
+    codes = [("G", "Glassy, smooth"), ("B", "Bumpy: frozen chop / waves"), ("R", "Ridges, heaves"),
+             ("C", "Cracks (network)"), ("H", "Hoarfrost"), ("S", "Slush or water on top"),
+             ("F", "Refrozen slush, rough"), ("K", "Skate-chewed"), ("W", "Snow-covered")]
+    for i, (k, d) in enumerate(codes):
+        col, row = i % 2, i // 2
+        x = X0 + col * (CW / 2)
+        text(c, x, y - row * 11, k, 7.5, bold=True, color=ACCENT)
+        text(c, x + 12, y - row * 11, d, 7)
+    y -= 5 * 11 + 6
+    y = section(c, y, "Grade", "the Ice Log scale")
+    text(c, X0, y, "A+ A A-  B+ B B-  C+ C C-", 8, bold=True)
+    text(c, X0 + 128, y, "worth the drive", 7)
+    y -= 11
+    text(c, X0, y, "D+ D D-  F+ F F-", 8, bold=True)
+    text(c, X0 + 128, y, "skateable, but rough", 7)
+    y -= 17
+    y = section(c, y, "Wind", "at the lake, now")
+    for k, d in (("0", "Calm: smoke rises straight, water mirror-flat"),
+                 ("1", "Light: leaves rustle, small ripples (under 10 mph)"),
+                 ("2", "Breezy: small branches move, small waves (10–20 mph)"),
+                 ("3", "Strong: big branches sway, whitecaps (over 20 mph)")):
+        text(c, X0, y, k, 7.5, bold=True, color=ACCENT)
+        text(c, X0 + 12, y, d, 7)
+        y -= 11
+    y -= 6
+    y = section(c, y, "Sky")
+    text(c, X0, y, "Clear · Partly cloudy · Overcast · Fog · Snowing · Raining", 7)
+    y -= 20
+    y = section(c, y, "What each one teaches the forecast")
+    for k, d in (("Open-water and snow visits", "when the model calls ice too early, or bare too soon"),
+                 ("Freeze-up stage, water temp", "how fast each lake cools before it freezes"),
+                 ("Wind on the freeze-up night", "whether new ice will be glassy or bumpy"),
+                 ("Clear and white ice", "how fast ice grows, and how much snow ice forms"),
+                 ("Snow on ice vs. on shore", "how fast wind clears snow, when it turns to slush"),
+                 ("After a thaw", "what a thaw leaves: glass, rough refreeze or snow"),
+                 ("Air temp at the lake", "where the weather data runs warm or cold")):
+        text(c, X0, y, k, 7, bold=True)
+        text(c, X0 + 118, y, d, 6.8)
+        y -= 11
+    footer(c, page)
+
+
+def how_to(c, page):
+    y = header(c, "How to measure")
+    items = [
+        ("Ice thickness", [
+            "Use a hole, crack or the edge of open water, or drill. Hook a tape",
+            "under the ice. Write clear and white ice separately; up to 3 spots.",
+        ]),
+        ("Snow on the ice", [
+            "Push a ruler to the ice at 5 spots a few steps apart; write the",
+            "average. Note slush: water seeping up into the hole or the snow.",
+        ]),
+        ("Snow on shore", [
+            "One depth on shore, out of drifts. Compared with the ice, it shows",
+            "how much the wind has cleared.",
+        ]),
+        ("Water temperature (before freeze-up)", [
+            "Probe thermometer about 4 in down, same spot each visit, from a",
+            "dock or rock. Weekly from October is plenty.",
+        ]),
+        ("Air temperature", [
+            "A thermometer in the shade, or the car's reading at the lake.",
+            "It checks the weather model for that spot.",
+        ]),
+        ("Freeze-up night", [
+            "If you see the night it caught: calm or windy? Glassy ice means a",
+            "calm freeze; bumpy, frozen chop means it froze in wind.",
+        ]),
+        ("Photos", [
+            "One photo from the same spot on shore each visit is gold, and more",
+            "so on a clear day when the satellite passes.",
+        ]),
+    ]
+    for title, body in items:
+        text(c, X0, y, title, 8, bold=True)
+        y -= 10.5
+        for line in body:
+            text(c, X0, y, line, 7.2)
+            y -= 9.5
+        y -= 6
+    y -= 2
+    y = section(c, y, "Out on new ice")
+    for line in ("Not alone. Ice picks on, a spud bar or pole to test ahead.",
+                 "Check thickness often: it varies, most near inlets, outlets,",
+                 "springs, docks and reeds. Measurements here never mean safe."):
+        text(c, X0, y, line, 7.2)
+        y -= 9.5
+    y -= 12
+    y = section(c, y, "Into the Ice Log", "after the trip")
+    cols = [CW * 0.45, CW * 0.55]
+    pairs = [("Condition", "How's the ice?"), ("Grade", "Grade"), ("Freeze-up", "Freeze-up"),
+             ("Clear ice, average", "Clear ice (in)"), ("White ice, average", "White ice on top (in)"),
+             ("Snow on ice, average", "Snow on the ice (in)"), ("Water temp near shore", "Water temp near shore (°F)"),
+             ("Everything else", "the trip report box")]
+    bottom = table(c, X0, y + 4, cols, ["This book", "Ice Log form"], len(pairs), row_h=12.5, first_col=[p for p, _ in pairs])
+    for i, (_, f) in enumerate(pairs):
+        text(c, X0 + cols[0] + 4, y + 4 - 13 - (i + 1) * 12.5 + 4, f, 6.8)
+    footer(c, page)
+
+
+def visit(c, page):
+    y = header(c, "Lake visit", "Date ________  Time ______")
+    field(c, X0, y, CW * 0.62, "Lake")
+    field(c, X0 + CW * 0.65, y, CW * 0.35, "With")
+    y -= 15
+    field(c, X0, y, CW, "Spot / GPS")
+    y -= 18
+    y = section(c, y, "Weather")
+    field(c, X0, y, 58, "Air °F")
+    x = X0 + 66
+    text(c, x, y, "Wind", 7.5)
+    boxes(c, x + 22, y, ["0", "1", "2", "3"])
+    field(c, X0 + CW * 0.62, y, CW * 0.38, "Sky")
+    y -= 14
+    field(c, X0, y, CW, "Since last visit (thaw, rain, snow, wind)")
+    y -= 18
+    y = section(c, y, "Ice")
+    text(c, X0, y, "Condition", 7.5)
+    boxes(c, X0 + 42, y, ["Skated", "Rough", "Snow on ice", "Open water"])
+    y -= 14
+    text(c, X0, y, "Freeze-up", 7.5)
+    boxes(c, X0 + 42, y, ["Open", "Edges", "Partly", "Fully covered"])
+    y -= 14
+    field(c, X0, y, 80, "Grade")
+    text(c, X0 + 90, y, "Surface", 7.5)
+    x = X0 + 90 + 32
+    for code in "GBRCHSFKW":
+        x = box(c, x, y, code, 7, 6.5) - 4
+    y -= 10
+    cols = [CW * 0.31] + [CW * 0.1725] * 4
+    y = table(c, X0, y, cols, ["", "Spot 1", "Spot 2", "Spot 3", "Average"], 4,
+              first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush? (Y/N)"])
+    y -= 13
+    field(c, X0, y, CW * 0.47, "Water temp near shore °F")
+    field(c, X0 + CW * 0.53, y, CW * 0.47, "Snow on shore (in)")
+    y -= 14
+    field(c, X0, y, CW, "What made it rough?")
+    y -= 18
+    y = section(c, y, "Sketch", "shoreline, spots 1–3, cracks, open water, where you skated")
+    sketch_h = 2.35 * inch
+    dot_grid(c, X0, y - sketch_h + 4, CW, sketch_h)
+    y -= sketch_h + 10
+    y = section(c, y, "Notes")
+    y = ruled(c, y - 2, 4, 13)
+    y -= 15
+    box(c, X0, y, "Entered in the Ice Log")
+    field(c, X0 + CW * 0.55, y, CW * 0.45, "Photos #")
+    footer(c, page)
+
+
+def watch(c, page):
+    y = header(c, "Freeze-up watch", "one lake, all fall")
+    field(c, X0, y, CW * 0.62, "Lake")
+    field(c, X0 + CW * 0.65, y, CW * 0.35, "Spot")
+    y -= 13
+    text(c, X0, y, "Stage: O open · E edges · P partly · F fully covered    Night: C calm · W windy", 6.5, color=FAINT)
+    y -= 8
+    cols = [0.13, 0.12, 0.14, 0.11, 0.11, 0.39]
+    cols = [CW * f for f in cols]
+    rows = 22
+    row_h = (y - 0.75 * inch - 13) / rows
+    y = table(c, X0, y, cols, ["Date", "Air °F", "Water °F", "Stage", "Night", "Ice looks / notes"],
+              rows, row_h=row_h)
+    y -= 12
+    field(c, X0, y, CW * 0.62, "First ice at the edges")
+    field(c, X0 + CW * 0.65, y, CW * 0.35, "Fully covered")
+    footer(c, page)
+
+
+def paired(c, page):
+    y = header(c, "Paired lakes", "same day, two nearby lakes")
+    field(c, X0, y, CW * 0.48, "Lake A")
+    field(c, X0 + CW * 0.52, y, CW * 0.48, "Lake B")
+    y -= 13
+    text(c, X0, y, "Different size or depth, same weather: the difference is the lake.", 6.5, color=FAINT)
+    y -= 8
+    cols = [CW * f for f in (0.14, 0.13, 0.13, 0.1, 0.1, 0.4)]
+    rows = 22
+    row_h = (y - 0.55 * inch - 13) / rows
+    table(c, X0, y, cols, ["Date", "Water A", "Water B", "Stage A", "Stage B", "Notes"], rows, row_h=row_h)
+    footer(c, page)
+
+
+def index(c, page):
+    y = header(c, "Season index")
+    cols = [CW * f for f in (0.1, 0.16, 0.38, 0.24, 0.12)]
+    rows = 26
+    row_h = (y - 0.55 * inch - 13) / rows
+    table(c, X0, y, cols, ["Page", "Date", "Lake", "Condition", "Entered"], rows, row_h=row_h)
+    footer(c, page)
+
+
+def notes(c, page):
+    y = header(c, "Notes")
+    dot_grid(c, X0, 0.5 * inch, CW, y - 0.5 * inch + 6)
+    footer(c, page)
+
+
+def pages():
+    out = [cover, reference, how_to]
+    out += [visit] * VISIT_PAGES
+    out += [watch] * WATCH_PAGES
+    out += [paired, index, notes]
+    return out
+
+
+# --- output ------------------------------------------------------------------
+
+def half_letter(path: Path) -> None:
+    c = Canvas(str(path), pagesize=(W, H))
+    c.setTitle("Wild Ice field log")
+    for n, draw in enumerate(pages(), 1):
+        draw(c, n)
+        c.showPage()
+    c.save()
+
+
+def letter_2up(path: Path) -> None:
+    """Two half-letter pages side by side on landscape letter, dashed cut line between."""
+    pw, ph = landscape(letter)
+    c = Canvas(str(path), pagesize=(pw, ph))
+    c.setTitle("Wild Ice field log (2 per sheet)")
+    ps = pages()
+    for i in range(0, len(ps), 2):
+        for j, draw in enumerate(ps[i:i + 2]):
+            c.saveState()
+            c.translate(j * W, 0)
+            p = c.beginPath()
+            p.rect(0, 0, W, H)
+            c.clipPath(p, stroke=0, fill=0)
+            draw(c, i + j + 1)
+            c.restoreState()
+        c.setStrokeColor(FAINT)
+        c.setLineWidth(0.5)
+        c.setDash(4, 3)
+        c.line(W, 0, W, ph)
+        c.setDash()
+        c.showPage()
+    c.save()
+
+
+def main(argv: list[str]) -> int:
+    out = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent / "docs" / "field-log"
+    out.mkdir(parents=True, exist_ok=True)
+    half_letter(out / "field-log-half-letter.pdf")
+    letter_2up(out / "field-log-letter-2up.pdf")
+    print(f"wrote {out}/field-log-half-letter.pdf and field-log-letter-2up.pdf ({len(pages())} pages)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

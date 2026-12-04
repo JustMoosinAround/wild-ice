@@ -22,6 +22,8 @@ dependencies = [
 dev = ["pytest", "responses", "osm2geojson"]
 # reads .fit activity files for `python -m wildice.skatelog`
 skatelog = ["fitdecode"]
+# prints the pocket field log: `python tools/field_log.py`
+fieldlog = ["reportlab"]
 
 [tool.setuptools]
 packages = ["wildice"]
