@@ -266,17 +266,20 @@ def reference(c, page):
     y = section(c, y, "Sky")
     text(c, X0, y, "Clear · Partly cloudy · Overcast · Fog · Snowing · Raining", 7)
     y -= 20
-    y = section(c, y, "What each one teaches the forecast")
-    for k, d in (("Open-water and snow visits", "when the model calls ice too early, or bare too soon"),
-                 ("Freeze-up stage, water temp", "how fast each lake cools before it freezes"),
-                 ("Wind on the freeze-up night", "whether new ice will be glassy or bumpy"),
-                 ("Clear and white ice", "how fast ice grows, and how much snow ice forms"),
-                 ("Snow on ice vs. on shore", "how fast wind clears snow, when it turns to slush"),
-                 ("After a thaw", "what a thaw leaves: glass, rough refreeze or snow"),
-                 ("Air temp at the lake", "where the weather data runs warm or cold")):
-        text(c, X0, y, k, 7, bold=True)
-        text(c, X0 + 118, y, d, 6.8)
-        y -= 11
+    y = section(c, y, "Why it matters")
+    rows = [("Open-water and snow visits", "when the model calls ice too early, or bare too soon"),
+            ("Freeze-up stage, water temp", "how fast each lake cools before it freezes"),
+            ("Wind on the freeze-up night", "whether new ice will be glassy or bumpy"),
+            ("Clear and white ice", "how fast ice grows, and how much snow ice forms"),
+            ("Snow on ice vs. on shore", "how fast wind clears snow, when it turns to slush"),
+            ("After a thaw", "what a thaw leaves: glass, rough refreeze or snow"),
+            ("Air temp at the lake", "where the weather data runs warm or cold")]
+    cols = [CW * 0.38, CW * 0.62]
+    row_h = 12.5
+    table(c, X0, y + 4, cols, ["What you record", "What it teaches the forecast"], len(rows),
+          row_h=row_h, first_col=[k for k, _ in rows])
+    for i, (_, d) in enumerate(rows):
+        text(c, X0 + cols[0] + 4, y + 4 - 13 - (i + 1) * row_h + 4, d, 6.8)
     footer(c, page)
 
 
