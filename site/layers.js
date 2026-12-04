@@ -15,18 +15,21 @@ export const BASES = [
     attr: "&copy; OpenTopoMap (CC-BY-SA), OpenStreetMap contributors, SRTM" },
   { id: "usgs", name: "USGS Topo", url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", max: 16,
     attr: "USGS The National Map" },
-  { id: "today", name: "Today from space", daily: true, max: 9,
-    url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    attr: "NASA GIBS (VIIRS NOAA-20), daily" },
 ];
 
 export const OVERLAYS = [
-  { id: "slope", name: "Slope angle", note: "27° and up, in avalanche bands" },
-  { id: "sun", name: "Sun & shade", note: "Shadows for the time you pick" },
+  { id: "slope", name: "Slope angle" },
+  { id: "sun", name: "Sun & shade" },
   { id: "hillshade", name: "Hillshade" },
-  { id: "radar", name: "Weather radar", note: "Latest radar (RainViewer)" },
-  { id: "heat", name: "Where people skate" },
+  { id: "radar", name: "Weather radar" },
+  { id: "heat", name: "Heatmap" },
 ];
+
+// A real tile of each base map for its button in the Layers sheet (lakes and roads
+// near Big Lake, Alaska, at zoom 12).
+export function previewTile(base) {
+  return base.url.replace("{s}", "a").replace("{z}", "12").replace("{x}", "343").replace("{y}", "1152");
+}
 
 export const TERRAIN_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 export const TERRAIN_MAX_ZOOM = 14;
