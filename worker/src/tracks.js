@@ -3,9 +3,11 @@
 import { HttpError, json, now } from "./http.js";
 
 const MAX_PTS = 2000;
-const CELL_LAT = 1 / 2000;  // ~55 m
-const CELL_LON = 1 / 1000;  // ~54 m at 61°N
-const HEAT_KEY = "heat:v1";
+const STEP_M = 15;          // keep a point every ~15 m: smooth lines, a small payload
+const SNAP_LAT = 1 / 50000; // ~2 m: points snap to a fine grid
+const SNAP_LON = 1 / 25000; // ~2 m at 61°N
+const MAX_GAP_M = 500;      // a longer jump is a GPS gap: no line across it
+const HEAT_KEY = "heat:v2";
 
 function num(v) { return typeof v === "number" && Number.isFinite(v); }
 
@@ -37,22 +39,38 @@ export async function dropTracks(env, where, value) {
   await env.PHOTOS.delete(HEAT_KEY);
 }
 
-// The heatmap: how many track points fell in each ~55 m cell, from every member's
-// tracks (never the tracks themselves). Cached.
+// The heatmap: every member's tracks broken into ~15 m line pieces, snapped to a
+// ~2 m grid, merged where they match, each with how many times it was traveled. No times, no
+// order, no owner: shared paths add up, as on Strava's heatmap. Cached.
 export async function getHeat(env) {
   const cached = await env.PHOTOS.get(HEAT_KEY);
   if (cached) return json(JSON.parse(cached));
   const { results } = await env.DB.prepare(
     `SELECT t.pts, t.ice FROM tracks t JOIN friends f ON f.id = t.friend_id WHERE f.revoked_at IS NULL`).all();
-  const cells = new Map();
+  const segs = new Map();
+  const snap = ([lat, lon]) => [Math.round(lat / SNAP_LAT), Math.round(lon / SNAP_LON)];
   for (const row of results) {
-    for (const [lat, lon] of JSON.parse(row.pts)) {
-      const k = `${Math.round(lat / CELL_LAT)},${Math.round(lon / CELL_LON)}`;
-      cells.set(k, (cells.get(k) || 0) + 1);
+    let last = null;
+    for (const p of JSON.parse(row.pts)) {
+      if (!last) { last = p; continue; }
+      const d = gapM(last, p);
+      if (d < STEP_M) continue;
+      const prev = last; last = p;
+      if (d > MAX_GAP_M) continue;
+      let a = snap(prev), b = snap(p);
+      if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) [a, b] = [b, a]; // either direction is the same piece
+      const key = `${a},${b}`;
+      segs.set(key, (segs.get(key) || 0) + 1);
     }
   }
-  const out = { cells: [...cells].map(([k, n]) => { const [i, j] = k.split(",").map(Number);
-    return [Math.round(i * CELL_LAT * 1e5) / 1e5, Math.round(j * CELL_LON * 1e5) / 1e5, n]; }) };
+  const r5 = (v) => Math.round(v * 1e5) / 1e5;
+  const out = { segs: [...segs].map(([k, n]) => { const [i1, j1, i2, j2] = k.split(",").map(Number);
+    return [r5(i1 * SNAP_LAT), r5(j1 * SNAP_LON), r5(i2 * SNAP_LAT), r5(j2 * SNAP_LON), n]; }) };
   await env.PHOTOS.put(HEAT_KEY, JSON.stringify(out), { expirationTtl: 86400 });
   return json(out);
+}
+
+function gapM([lat1, lon1], [lat2, lon2]) {
+  const y = (lat2 - lat1) * 111320, x = (lon2 - lon1) * 111320 * Math.cos(lat1 * Math.PI / 180);
+  return Math.hypot(x, y);
 }

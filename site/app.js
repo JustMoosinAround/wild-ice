@@ -179,27 +179,85 @@ const ICON = {
   heat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5.8 1.5 1.6 2 2.5 2C11 7 11 5 12 3z"/></svg>',
 };
 
-// --- heatmap: where people skate (on-ice parts of uploaded tracks, ~55 m cells) ---
-let heatLayer = null;
-function heatColor(f) { // 0..1 → teal, yellow, orange
-  const stops = [[0, [108, 195, 218]], [0.5, [242, 214, 75]], [1, [240, 120, 40]]];
-  const i = f < 0.5 ? 0 : 1, a = stops[i], b = stops[i + 1], t = (f - a[0]) / (b[0] - a[0]);
-  const c = a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t));
-  return `rgb(${c.join(",")})`;
-}
+// --- heatmap: where people skate, drawn the way Strava's is: every track piece adds
+// light to the pixels it crosses, then brightness picks the color. One pass is a dim
+// red line; where tracks bunch it glows orange, then yellow, then near white. ---
+const HEAT_LUT = (() => { // brightness 0..255 → [r, g, b, a]
+  const stops = [[0, 90, 15, 5, 0], [5, 130, 25, 5, 110], [22, 205, 50, 0, 200], [60, 252, 82, 0, 240],
+    [120, 255, 150, 25, 252], [190, 255, 215, 110, 255], [255, 255, 252, 235, 255]];
+  const lut = new Uint8ClampedArray(256 * 4);
+  for (let v = 0; v < 256; v++) {
+    let i = 0; while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
+    const a = stops[i], b = stops[i + 1], t = Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0])));
+    for (let k = 1; k < 5; k++) lut[v * 4 + k - 1] = a[k] + (b[k] - a[k]) * t;
+  }
+  return lut;
+})();
+const HeatLines = L.Layer.extend({
+  initialize(segs) { this.segs = segs; },
+  onAdd(map) {
+    this.canvas = L.DomUtil.create("canvas", "heat-canvas");
+    this.canvas.style.pointerEvents = "none";
+    map.getPane("heat").appendChild(this.canvas);
+    map.on("moveend zoomend resize", this.draw, this);
+    map.on("zoomstart", this.hide, this);
+    this.draw();
+  },
+  onRemove(map) {
+    map.off("moveend zoomend resize", this.draw, this);
+    map.off("zoomstart", this.hide, this);
+    this.canvas.remove();
+  },
+  hide() { this.canvas.style.visibility = "hidden"; },
+  draw() {
+    const map = this._map, size = map.getSize(), dpr = window.devicePixelRatio || 1, c = this.canvas;
+    const w = Math.round(size.x * dpr), h = Math.round(size.y * dpr);
+    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+    c.width = w; c.height = h;
+    c.style.width = size.x + "px"; c.style.height = size.y + "px";
+    c.style.visibility = "";
+    // 1) pile up light on a hidden canvas, 2) blur it a hair so neighboring tracks melt
+    // into one glowing band, 3) color each pixel by how much light it got.
+    const dens = this.dens || (this.dens = document.createElement("canvas"));
+    dens.width = w; dens.height = h;
+    const dx = dens.getContext("2d");
+    dx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dx.lineCap = "butt"; // round ends would add light twice where pieces meet: beads
+    dx.globalCompositeOperation = "lighter";
+    const bounds = map.getBounds().pad(0.1), z = map.getZoom();
+    const width = Math.max(1, Math.min(3, (z - 10) * 0.5)); // a touch wider zoomed in
+    const perPass = z >= 13 ? 0.09 : 0.06; // zoomed out, more tracks share each pixel
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    dx.lineWidth = width;
+    let drawn = 0;
+    for (const s of this.segs) {
+      if (!bounds.contains([s[0], s[1]]) && !bounds.contains([s[2], s[3]])) continue;
+      const p = map.latLngToContainerPoint([s[0], s[1]]), q = map.latLngToContainerPoint([s[2], s[3]]);
+      // each piece its own stroke: one path never adds light to itself, so overlaps wouldn't count
+      dx.strokeStyle = `rgba(255,255,255,${Math.min(1, perPass * s[4])})`;
+      dx.beginPath(); dx.moveTo(p.x, p.y); dx.lineTo(q.x, q.y); dx.stroke();
+      drawn++;
+    }
+    if (!drawn) return;
+    ctx.filter = `blur(${0.7 * dpr}px)`;
+    ctx.drawImage(dens, 0, 0);
+    ctx.filter = "none";
+    const img = ctx.getImageData(0, 0, w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = d[i + 3] * 4; // the alpha channel holds how much light piled up
+      d[i] = HEAT_LUT[v]; d[i + 1] = HEAT_LUT[v + 1]; d[i + 2] = HEAT_LUT[v + 2]; d[i + 3] = HEAT_LUT[v + 3];
+    }
+    ctx.putImageData(img, 0, 0);
+  },
+});
 async function showHeat() {
   const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
   if (!r || !layerState.overlays.includes("heat")) return null;
-  const max = Math.max(1, ...r.cells.map((c) => c[2]));
   // its own pane above the lakes (their fill would hide it), below the markers
   if (!map.getPane("heat")) { map.createPane("heat"); map.getPane("heat").style.zIndex = 450; map.getPane("heat").style.pointerEvents = "none"; }
-  const renderer = L.canvas({ padding: 0.3, pane: "heat" });
-  if (!r.cells.length) showMsg("No tracks yet.");
-  return L.layerGroup(r.cells.map(([lat, lon, n]) => {
-    const f = Math.log1p(n) / Math.log1p(max);
-    return L.circle([lat, lon], { radius: 32, stroke: false, fillColor: heatColor(f), fillOpacity: 0.3 + 0.55 * f,
-      renderer, pane: "heat", interactive: false });
-  }));
+  const segs = r.segs || [];
+  if (!segs.length) showMsg("No tracks yet.");
+  return new HeatLines(segs);
 }
 
 // --- map layers: base maps and overlays (Layers button) ---
