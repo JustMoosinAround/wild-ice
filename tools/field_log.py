@@ -370,10 +370,10 @@ def how_to(c, page):
     items = [
         ("Ice thickness", [
             "Use a hole, crack or the edge of open water, or drill. Hook a tape",
-            "under the ice. Write clear and white ice separately; up to 3 spots.",
+            "under the ice. Write clear and white ice separately; up to 3 sites.",
         ]),
         ("Snow on the ice", [
-            "Push a ruler to the ice at 5 spots a few steps apart; write the",
+            "Push a ruler to the ice at 5 places a few steps apart; write the",
             "average. Note slush: water seeping up into the hole or the snow.",
         ]),
         ("Snow on shore", [
@@ -381,19 +381,19 @@ def how_to(c, page):
             "how much the wind has cleared.",
         ]),
         ("Water temperature (before freeze-up)", [
-            "Probe thermometer about 4 in down, same spot each visit, from a",
+            "Probe thermometer about 4 in down, same place each visit, from a",
             "dock or rock. Weekly from October is plenty.",
         ]),
         ("Air temperature", [
             "A thermometer in the shade, or the car's reading at the lake.",
-            "It checks the weather model for that spot.",
+            "It checks the weather model for that lake.",
         ]),
         ("Freeze-up night", [
             "If you see the night it caught: calm or windy? Glassy ice means a",
             "calm freeze; bumpy, frozen chop means it froze in wind.",
         ]),
         ("Photos", [
-            "One photo from the same spot on shore each visit is gold, and more",
+            "One photo from the same place on shore each visit is gold, and more",
             "so on a clear day when the satellite passes.",
         ]),
     ]
@@ -432,7 +432,7 @@ def visit(c, page):
     field(c, X0, y, CW * 0.62, "Lake")
     field(c, X0 + CW * 0.65, y, CW * 0.35, "With")
     y -= 15
-    field(c, X0, y, CW, "Spot / GPS")
+    field(c, X0, y, CW, "Location / GPS")
     y -= 18
     y = section(c, y, "Weather")
     field(c, X0, y, 58, "Air °F")
@@ -463,7 +463,7 @@ def visit(c, page):
         text(c, x + 25, yy, word, 7.5)
     y -= 2 * 13 + 10
     cols = [CW * 0.31] + [CW * 0.1725] * 4
-    y = table(c, X0, y, cols, ["", "Spot 1", "Spot 2", "Spot 3", "Average"], 4,
+    y = table(c, X0, y, cols, ["", "Site 1", "Site 2", "Site 3", "Average"], 4,
               first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush? (Y/N)"])
     y -= 13
     field(c, X0, y, CW * 0.47, "Water temp near shore °F")
@@ -471,7 +471,7 @@ def visit(c, page):
     y -= 14
     field(c, X0, y, CW, "What made it rough?")
     y -= 18
-    y = section(c, y, "Sketch", "shoreline, spots 1–3, cracks, open water, where you skated")
+    y = section(c, y, "Sketch", "shoreline, sites 1–3, cracks, open water, where you skated")
     sketch_h = 1.75 * inch
     dot_grid(c, X0, y - sketch_h + 4, CW, sketch_h)
     y -= sketch_h + 10
@@ -486,7 +486,7 @@ def visit(c, page):
 def watch(c, page):
     y = header(c, "Freeze-up watch", "one lake, all fall")
     field(c, X0, y, CW * 0.62, "Lake")
-    field(c, X0 + CW * 0.65, y, CW * 0.35, "Spot")
+    field(c, X0 + CW * 0.65, y, CW * 0.35, "Location")
     y -= 13
     text(c, X0, y, "Stage: O open · E edges · P partly · F fully covered    Night: C calm · W windy", 6.5, color=FAINT)
     y -= 8
