@@ -65,19 +65,22 @@ describe("calibration results", () => {
 });
 
 describe("tracks and the heatmap", () => {
-  const track = { pts: [[61.0, -150.02, 1], [61.0, -150.01, 2], [61.0, -150.0, 3], [61.0, -149.99, 4], [61.5, -149.5, 5]], ice: [[1, 3]] };
+  const track = { pts: [[61.0, -150.002, 1], [61.0, -150.001, 2], [61.0, -150.0, 3], [61.0, -149.999, 4], [61.0005, -149.998, 5], [61.5, -149.5, 6]], ice: [[1, 3]] };
   const rep = (extra = {}) => ({ idem_key: crypto.randomUUID(), lake_id: "w123", rating: "skated", track_minutes: 30,
     gps: { lat: 61, lon: -150, source: "device" }, track, ...extra });
-  it("keeps the whole track; the heatmap counts every point, approach included", async () => {
+  it("keeps the whole track; the heatmap draws every piece, approach included, but not across GPS gaps", async () => {
     const fk = await friend(await owner(), "Pat");
     const r = await (await call("POST", "/api/reports", { body: rep(), token: fk })).json();
     const stored = await env.DB.prepare("SELECT pts FROM tracks WHERE report_id = ?").bind(r.id).first("pts");
-    expect(JSON.parse(stored)).toHaveLength(5);
-    const heat = (await (await call("GET", "/api/heat")).json()).cells;
-    expect(heat.reduce((n, c) => n + c[2], 0)).toBe(5);
-    expect(heat.some(([lat]) => lat > 61.2)).toBe(true); // the walk out shows where the lake is reached
+    expect(JSON.parse(stored)).toHaveLength(6);
+    const heat = (await (await call("GET", "/api/heat")).json()).segs;
+    expect(heat).toHaveLength(4); // the 55 km jump at the end is a gap, not a line
+    expect(heat.every((s) => s.length === 5 && s[4] === 1)).toBe(true);
+    expect(heat.some(([lat1, , lat2]) => lat1 > 61 || lat2 > 61)).toBe(true); // the walk off the lake shows too
+    await call("POST", "/api/reports", { body: rep(), token: fk }); // the same path again adds up
+    expect((await (await call("GET", "/api/heat")).json()).segs.every((s) => s[4] === 2)).toBe(true);
     await call("DELETE", `/api/reports/${r.id}`, { token: fk });
-    expect((await (await call("GET", "/api/heat")).json()).cells).toEqual([]);
+    expect((await (await call("GET", "/api/heat")).json()).segs.every((s) => s[4] === 1)).toBe(true);
   });
   it("never keeps a Strava track", async () => {
     const fk = await friend(await owner(), "Pat");
