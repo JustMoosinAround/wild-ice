@@ -147,3 +147,28 @@ def test_trace_has_one_row_per_day():
     assert [r[0] for r in trace] == [d.day for d in days]
     assert trace[0][1] < cfg.ice.water_start_c          # cooling from the start value
     assert trace[-1] == (days[-1].day, s.water_c, s.thickness_cm)
+
+
+def _nights(day_offset, t_mean, t_min):
+    return DayWeather(day=date(2025, 11, 1) + timedelta(day_offset), t_min=t_min,
+                      t_max=2 * t_mean - t_min, t_mean=t_mean, snowfall_cm=0.0, rain_mm=0.0,
+                      gust_kmh=0.0)
+
+
+def test_cold_nights_finish_cooling_a_small_lake():
+    # Below 4 C a small lake's surface loses heat on cold nights faster than the daily
+    # mean suggests (Lake Lucille, Mirror and Campbell were skated in late October while
+    # the mean-only model still had them at 1-5 C).
+    mild = [_nights(i, 1, 1) for i in range(30)]
+    frosty = [_nights(i, 1, -6) for i in range(30)]
+    assert run_ice_model(mild, cfg, area_acres=50).water_c > 0
+    assert run_ice_model(frosty, cfg, area_acres=50).water_c == 0  # ready for the first freezing day
+
+
+def test_cold_nights_dont_hurry_a_big_lake():
+    # Big lakes keep mixing in the wind; their freeze-up still follows the daily mean.
+    mild = [_nights(i, 1, 1) for i in range(30)]
+    frosty = [_nights(i, 1, -6) for i in range(30)]
+    a = run_ice_model(mild, cfg, area_acres=2000)
+    b = run_ice_model(frosty, cfg, area_acres=2000)
+    assert a.water_c == b.water_c
