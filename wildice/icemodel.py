@@ -46,6 +46,17 @@ def surface_speedup(area_acres: float | None) -> float:
     f = (log10(area_acres) - log10(_SPEEDUP_FULL_ACRES)) / (log10(_SPEEDUP_NONE_ACRES) - log10(_SPEEDUP_FULL_ACRES))
     return _SURFACE_SPEEDUP - (_SURFACE_SPEEDUP - 1.0) * min(1.0, f)
 
+
+# Below 4 C a calm small lake's thin surface layer loses heat on cold clear nights much
+# faster than the daily mean suggests, so it cools toward the night's low instead. Like
+# the speedup, this fades out between 100 and 1,000 acres: big lakes keep mixing. Replaying
+# 53 skated lake days (Dec 2026): Lake Lucille (Oct 30, 2022) now has skateable ice where
+# the mean-only model had none; no freeze-up elsewhere moved more than 2 days. Cooling
+# toward the low on every lake moved Eklutna, Grant and Portage 2-3 weeks early.
+def night_weight(speedup: float) -> float:
+    """How far below 4 C the water cools toward the night's low: 1 on small lakes, 0 on big."""
+    return (speedup - 1.0) / (_SURFACE_SPEEDUP - 1.0)
+
 TraceRow = tuple[date, float, float]  # day, water C, ice cm
 
 
@@ -163,8 +174,13 @@ def run_ice_model(
                 cum = max(0.0, cum - d.t_mean)
             water = 0.0
         else:
-            step = lag if water > _MIXED_C else max(_SURFACE_LAG_MIN, lag / surface_speedup(area_acres))
-            water = max(0.0, water + (d.t_mean - water) / step)
+            if water > _MIXED_C:
+                step, target = lag, d.t_mean
+            else:
+                speedup = surface_speedup(area_acres)
+                step = max(_SURFACE_LAG_MIN, lag / speedup)
+                target = d.t_mean + night_weight(speedup) * (d.t_min - d.t_mean)
+            water = max(0.0, water + (target - water) / step)
             if water == 0.0:
                 cum = max(0.0, -d.t_mean)  # cooled to 0 C today: ice can start
         thickness = ashton_thickness_cm(cum, cfg.ice.ashton_h)
