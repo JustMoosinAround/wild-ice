@@ -406,22 +406,41 @@ def how_to(c, page):
         y -= 6
     y -= 2
     y = section(c, y, "Out on new ice")
-    for line in ("Not alone. Ice picks on, a spud bar or pole to test ahead.",
-                 "Check thickness often: it varies, most near inlets, outlets,",
-                 "springs, docks and reeds. Measurements here never mean safe."):
-        text(c, X0, y, line, 7.2)
-        y -= 9.5
+    y = bullets(c, y, [
+        "Never go alone.",
+        "Wear ice picks, and test ahead with a spud bar or pole.",
+        "Thickness changes across a lake. Expect thinner ice near inlets,",
+        "  outlets, springs, docks and reeds.",
+        "These measurements help the forecast. They don't mean the ice is safe.",
+    ])
     y -= 12
-    y = section(c, y, "Into the Ice Log", "after the trip")
-    cols = [CW * 0.45, CW * 0.55]
-    pairs = [("Condition", "How's the ice?"), ("Grade", "Grade"), ("Freeze-up", "Freeze-up"),
-             ("Clear ice, average", "Clear ice (in)"), ("White ice, average", "White ice on top (in)"),
-             ("Snow on ice, average", "Snow on the ice (in)"), ("Water temp near shore", "Water temp near shore (°F)"),
-             ("Everything else", "the trip report box")]
-    bottom = table(c, X0, y + 4, cols, ["This book", "Ice Log form"], len(pairs), row_h=12.5, first_col=[p for p, _ in pairs])
-    for i, (_, f) in enumerate(pairs):
-        text(c, X0 + cols[0] + 4, y + 4 - 13 - (i + 1) * 12.5 + 4, f, 6.8)
+    y = section(c, y, "Typing a visit into the Ice Log", "after the trip")
+    y = bullets(c, y, [
+        "Open the lake in the app. Under How's the ice, tap the condition.",
+        "Tap Add details. Pick a grade if you skated.",
+        "Open Measurements (optional). Set the freeze-up stage, then type",
+        "  the Average column: clear ice, white ice, snow on the ice.",
+        "  Add the water temperature if you took it.",
+        "Put everything else in the trip report box: surface, wind, what",
+        "  made it rough, anything unusual.",
+        "Tick Entered in the Ice Log at the bottom of the visit page.",
+    ], numbered=True)
     footer(c, page)
+
+
+def bullets(c, y, lines, numbered=False, size=7.2, gap=9.8):
+    """A list; lines starting with two spaces continue the item above."""
+    n = 0
+    for line in lines:
+        if line.startswith("  "):
+            text(c, X0 + 11, y, line.strip(), size)
+        else:
+            n += 1
+            mark = f"{n}." if numbered else "•"
+            text(c, X0, y, mark, size, bold=numbered, color=ACCENT)
+            text(c, X0 + 11, y, line, size)
+        y -= gap
+    return y
 
 
 def visit(c, page):
