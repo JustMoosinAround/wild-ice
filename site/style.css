@@ -152,6 +152,7 @@ button.act.rep { display: flex; align-items: center; justify-content: center; ga
 #tabs button { flex: 1; min-height: var(--tabs-h); border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
 #tabs button span { font-size: 20px; line-height: 1; }
+#tabs button svg { width: 20px; height: 20px; display: block; }
 #tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; }
 #panel { bottom: calc(var(--tabs-h) + var(--sab)); max-height: calc(100% - var(--tabs-h) - var(--sab) - var(--sat) - 80px); }
 body.embed #tabs { display: none; }
@@ -592,13 +593,8 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .base-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--line2); border-radius: 10px;
   background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; }
 .base-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.base-opt .swatch { width: 100%; height: 36px; border-radius: 6px; }
-.base-dark .swatch { background: linear-gradient(135deg, #0b1418, #1d3640 60%, #2b5260); }
-.base-streets .swatch { background: linear-gradient(135deg, #f2efe9, #aad3df 55%, #c8e6c0); }
-.base-satellite .swatch { background: linear-gradient(135deg, #2f3d2a, #5b6b4a 50%, #c9d3d8); }
-.base-topo .swatch { background: repeating-radial-gradient(circle at 30% 70%, #e9e3c8 0 6px, #c9b98a 6px 7px); }
-.base-usgs .swatch { background: repeating-linear-gradient(160deg, #f6f3e7 0 7px, #b58b55 7px 8px); }
-.base-today .swatch { background: linear-gradient(135deg, #f4f6f8, #8fa7b8 50%, #26445c); }
+.base-opt .swatch { width: 100%; height: 52px; border-radius: 6px; background: var(--surface2) center / cover no-repeat; }
+.base-dark .swatch { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); } /* as .tiles-dark */
 .overlay-list { display: grid; gap: 4px; }
 .overlay-opt { display: flex; gap: 10px; align-items: flex-start; padding: 6px 2px; font-size: 14px; cursor: pointer; }
 .overlay-opt input { margin-top: 3px; width: 18px; height: 18px; }
