@@ -15,7 +15,8 @@ export async function postCalibration(env, request) {
 }
 
 export async function getCalibration(env, request) {
-  await requireOwner(env, request);
+  // The owner (Review page) or the job itself (to skip a run when no trip days are new).
+  try { await requireService(env, request); } catch { await requireOwner(env, request); }
   const v = await env.PHOTOS.get(KEY);
   return json(v ? JSON.parse(v) : { run_at: null, rows: [] });
 }
