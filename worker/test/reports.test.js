@@ -60,6 +60,37 @@ describe("reports", () => {
     expect((await post({ idem_key: "" })).status).toBe(400);
   });
 
+  it("field measurements are saved and exported", async () => {
+    const fk = await friend(await owner());
+    const m = { ice_cm: 10.2, white_ice_cm: 2.5, snow_cm: 3, water_c: 1.5, stage: "full" };
+    expect((await call("POST", "/api/reports", { body: report(m), token: fk })).status).toBe(200);
+    expect((await exported())[0]).toMatchObject(m);
+  });
+
+  it("field measurements are optional, and any rating can have them", async () => {
+    const fk = await friend(await owner());
+    await call("POST", "/api/reports", { body: report(), token: fk });
+    expect((await exported())[0]).toMatchObject({ ice_cm: null, white_ice_cm: null, snow_cm: null,
+      water_c: null, stage: null });
+    const water = await call("POST", "/api/reports",
+      { body: report({ rating: "water", grade: undefined, water_c: 3.2, stage: "edges" }), token: fk });
+    expect(water.status).toBe(200);
+  });
+
+  it("field measurement rules", async () => {
+    const fk = await friend(await owner());
+    const post = (b) => call("POST", "/api/reports", { body: report(b), token: fk });
+    expect((await post({ ice_cm: -1 })).status).toBe(400);
+    expect((await post({ ice_cm: 500 })).status).toBe(400);
+    expect((await post({ ice_cm: "4" })).status).toBe(400);
+    expect((await post({ white_ice_cm: 200 })).status).toBe(400);
+    expect((await post({ snow_cm: 400 })).status).toBe(400);
+    expect((await post({ water_c: -5 })).status).toBe(400);
+    expect((await post({ water_c: 40 })).status).toBe(400);
+    expect((await post({ stage: "slushy" })).status).toBe(400);
+    expect((await post({ ice_cm: 0, snow_cm: 0, water_c: 0, stage: "open" })).status).toBe(200);
+  });
+
   it("report with gps is exported with it", async () => {
     const fk = await friend(await owner());
     await call("POST", "/api/reports", { body: report({ gps: { lat: 61.5, lon: -149.2, source: "device" } }), token: fk });

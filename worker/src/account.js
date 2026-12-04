@@ -100,7 +100,8 @@ export async function myExport(env, request) {
   const q = (sql) => env.DB.prepare(sql).bind(who.id).all().then((r) => r.results);
   return json({
     profile: { name: who.name, role: who.role },
-    reports: await q(`SELECT lake_id, day, created_at, rating, grade, note, lat, lon, track_minutes
+    reports: await q(`SELECT lake_id, day, created_at, rating, grade, note, lat, lon, track_minutes,
+                             ice_cm, white_ice_cm, snow_cm, water_c, stage
                       FROM reports WHERE friend_id = ? ORDER BY day`),
     comments: await q("SELECT lake_id, text, created_at, status FROM comments WHERE friend_id = ? ORDER BY created_at"),
     saved: (await q("SELECT lake_id FROM saved WHERE friend_id = ? ORDER BY created_at")).map((r) => r.lake_id),

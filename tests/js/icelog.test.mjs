@@ -167,6 +167,19 @@ test("makeReport keeps the day it was logged, not the day it is sent", () => {
   assert.equal(withPhoto.photo, "AA");
 });
 
+test("makeReport sends field measurements in metric, only the ones filled in", () => {
+  const r = makeReport({ lakeId: "w1", rating: "skated", day: "d",
+    measures: { ice_in: 4, white_in: 1, snow_in: 0, water_f: 34, stage: "full" } });
+  assert.equal(r.ice_cm, 10.2);
+  assert.equal(r.white_ice_cm, 2.5);
+  assert.equal(r.snow_cm, 0);          // a measured zero is data
+  assert.equal(r.water_c, 1.1);
+  assert.equal(r.stage, "full");
+  const some = makeReport({ lakeId: "w1", rating: "water", day: "d", measures: { ice_in: null, water_f: 38, stage: "" } });
+  assert.deepEqual(Object.keys(some).filter((k) => /_cm|_c$|stage/.test(k)), ["water_c"]);
+  assert.equal(some.water_c, 3.3);
+});
+
 test("server trouble gives up on one report after 6 tries (photo dropped after 3), others go through", async () => {
   const s = memStore();
   setDevice(s, { key: "dev", name: "Pat", role: "friend" });

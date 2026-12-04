@@ -44,6 +44,16 @@ class Report:
     verified: str = "ok"       # "ok" or "no_gps" (friend report without a location)
     week_count: int = 1        # reports on this lake in the last 7 days
     track_minutes: int | None = None  # from an uploaded GPX/FIT track
+    # Optional field measurements (Ice Log form, Dec 2026), metric. Not used by the
+    # model yet: collected to tune it (water lag, growth, snow and thaw rules).
+    ice_cm: float | None = None        # clear (black) ice
+    white_ice_cm: float | None = None  # snow ice / refrozen slush on top
+    snow_cm: float | None = None       # snow on the ice
+    water_c: float | None = None       # water near shore
+    stage: str | None = None           # freeze-up: open | edges | partial | full
+
+
+STAGES = ("open", "edges", "partial", "full")
 
 
 def good_grade(grade: str, minimum: str) -> bool:

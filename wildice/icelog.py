@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 import requests
@@ -20,7 +20,7 @@ from shapely.geometry import shape
 from wildice.config import Config
 from wildice.geo import _project, _TO_AK
 from wildice.models import Lake
-from wildice.reports import GRADES, RATINGS, Report
+from wildice.reports import GRADES, RATINGS, STAGES, Report
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +66,10 @@ def _distance_m(lake: Lake, lat: float, lon: float) -> float:
     return _project(shape(lake.interior)).distance(shapely.Point(x, y))
 
 
+def _num(v) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
 def reports_from_export(rows: Iterable[Mapping], lakes: Mapping[str, Lake], run_date: date,
                         season_start: date, cfg: Config) -> dict[str, Report]:
     """Newest usable report per lake, with how many usable reports it had this week."""
@@ -91,7 +95,10 @@ def reports_from_export(rows: Iterable[Mapping], lakes: Mapping[str, Lake], run_
                 continue  # wrong lake
         tm = row.get("track_minutes")
         report = Report(day, rating, str(row.get("note") or ""), grade=grade, source=source,
-                        verified=verified, track_minutes=int(tm) if isinstance(tm, int) else None)
+                        verified=verified, track_minutes=int(tm) if isinstance(tm, int) else None,
+                        ice_cm=_num(row.get("ice_cm")), white_ice_cm=_num(row.get("white_ice_cm")),
+                        snow_cm=_num(row.get("snow_cm")), water_c=_num(row.get("water_c")),
+                        stage=row.get("stage") if row.get("stage") in STAGES else None)
         kept[lake.id].append((day, str(row.get("created_at") or ""), report))
     out: dict[str, Report] = {}
     week_start = run_date - timedelta(days=6)
@@ -99,9 +106,7 @@ def reports_from_export(rows: Iterable[Mapping], lakes: Mapping[str, Lake], run_
         items.sort(key=lambda t: (t[0], t[1]))
         week = sum(1 for d, _, _ in items if d >= week_start)
         newest = items[-1][2]
-        out[lake_id] = Report(newest.day, newest.rating, newest.note, grade=newest.grade,
-                              source=newest.source, verified=newest.verified,
-                              week_count=max(1, week), track_minutes=newest.track_minutes)
+        out[lake_id] = replace(newest, week_count=max(1, week))
     return out
 
 

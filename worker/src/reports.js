@@ -8,6 +8,28 @@ export const RATINGS = ["skated", "snow", "water", "rough"];
 export const GRADES = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-",
   "D+", "D", "D-", "F+", "F", "F-"];
 const GRADED = new Set(["skated", "rough"]);
+// How far freeze-up has got: open water, ice at the edges, partly covered, fully covered.
+export const STAGES = ["open", "edges", "partial", "full"];
+// Optional field measurements, metric, with the range a real reading can fall in.
+const MEASURES = {
+  ice_cm: [0, 300, "Ice thickness"],
+  white_ice_cm: [0, 150, "White ice"],
+  snow_cm: [0, 300, "Snow depth"],
+  water_c: [-1, 30, "Water temperature"],
+};
+
+function measures(body) {
+  const out = {};
+  for (const [key, [min, max, name]] of Object.entries(MEASURES)) {
+    const v = body[key] ?? null;
+    if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max)) bad(`${name} is out of range`);
+    out[key] = v;
+  }
+  const stage = body.stage ?? null;
+  if (stage !== null && !STAGES.includes(stage)) bad("Unknown freeze-up stage");
+  out.stage = stage;
+  return out;
+}
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
 const MAX_NOTE = 300;
 const MAX_STORY = 1000;
@@ -83,7 +105,8 @@ export function validateReport(body, today = alaskaDay()) {
   if (via !== null && via !== "strava") bad("Unknown source");
   // A track is kept for the heatmap; never one from Strava (its terms), never without a track time.
   const track = via === "strava" || trackMinutes === null ? null : validateTrack(body.track);
-  return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via, track };
+  return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via, track,
+    m: measures(body) };
 }
 
 export async function postReport(env, request) {
@@ -109,10 +132,12 @@ export async function postReport(env, request) {
   try {
     await env.DB.prepare(
       `INSERT INTO reports (id, idem_key, friend_id, lake_id, day, created_at, rating, grade, note,
-                            lat, lon, gps_source, photo_id, track_minutes, story, via)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            lat, lon, gps_source, photo_id, track_minutes, story, via,
+                            ice_cm, white_ice_cm, snow_cm, water_c, stage)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, r.idem, who.id, r.lake_id, r.day, now(), r.rating, r.grade, r.note,
-      r.gps?.lat ?? null, r.gps?.lon ?? null, r.gps?.source ?? null, photoId, r.trackMinutes, r.story, r.via).run();
+      r.gps?.lat ?? null, r.gps?.lon ?? null, r.gps?.source ?? null, photoId, r.trackMinutes, r.story, r.via,
+      r.m.ice_cm, r.m.white_ice_cm, r.m.snow_cm, r.m.water_c, r.m.stage).run();
     if (r.track) await saveTrack(env, id, who.id, r.lake_id, r.day, r.track);
   } catch (err) {
     // A simultaneous resend won the UNIQUE(idem_key) race: answer with its id.
@@ -137,7 +162,7 @@ export async function getPhoto(env, request, publicId) {
 export async function exportReports(env, since) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.created_at, r.rating, r.grade, r.note, r.lat, r.lon,
-            r.gps_source, r.track_minutes, f.role
+            r.gps_source, r.track_minutes, r.ice_cm, r.white_ice_cm, r.snow_cm, r.water_c, r.stage, f.role
      FROM reports r JOIN friends f ON f.id = r.friend_id
      WHERE r.day >= ? ORDER BY r.created_at`,
   ).bind(since).all();

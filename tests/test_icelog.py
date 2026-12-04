@@ -173,3 +173,14 @@ def test_track_report_is_kept_with_its_minutes():
     assert got["w1"].track_minutes == 42 and got["w1"].verified == "ok"
     far = row(lat=62.0, lon=-149.0, gps_source="device", track_minutes=42)
     assert reports_from_export([far], LAKES, RUN, SEASON, CFG) == {}
+
+
+def test_field_measurements_come_through():
+    got = reports_from_export([row(ice_cm=10.2, white_ice_cm=2.5, snow_cm=0, water_c=1.1, stage="full")],
+                              LAKES, RUN, SEASON, CFG)["w1"]
+    assert (got.ice_cm, got.white_ice_cm, got.snow_cm, got.water_c, got.stage) == (10.2, 2.5, 0, 1.1, "full")
+
+
+def test_missing_or_bad_field_measurements_are_none():
+    got = reports_from_export([row(ice_cm="lots", stage="slushy")], LAKES, RUN, SEASON, CFG)["w1"]
+    assert got.ice_cm is None and got.stage is None and got.snow_cm is None
