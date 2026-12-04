@@ -218,6 +218,89 @@ def stage_icon(c, cx, cy, kind):
     c.ellipse(cx - rx, cy - ry, cx + rx, cy + ry, stroke=1, fill=0)
 
 
+# Surface types: (key, short word, what it means). The visit page ticks the word;
+# the icon makes each one quick to find.
+SURFACES = [
+    ("glassy", "Glassy", "smooth, dark, reflects"),
+    ("bumpy", "Bumpy", "frozen chop or waves"),
+    ("ridges", "Ridges", "pressure ridges, heaves"),
+    ("cracks", "Cracks", "a crack network"),
+    ("frost", "Hoarfrost", "frost feathers on top"),
+    ("slush", "Slush", "slush or water on top"),
+    ("refrozen", "Refrozen", "refrozen slush, rough"),
+    ("chewed", "Chewed", "skate-chewed, scratched"),
+    ("snow", "Snow", "snow-covered"),
+]
+
+
+def surface_icon(c, kind, x, y, s=10):
+    """A small line drawing in the s x s square with bottom-left (x, y)."""
+    c.saveState()
+    c.setStrokeColor(ACCENT)
+    c.setFillColor(ACCENT)
+    c.setLineWidth(0.8)
+    c.setLineCap(1)
+    c.setLineJoin(1)
+    base = y + s * 0.3
+    if kind == "glassy":          # flat ice with a glint
+        c.line(x, base, x + s, base)
+        c.line(x + s * 0.35, base + s * 0.25, x + s * 0.55, base + s * 0.65)
+        c.line(x + s * 0.55, base + s * 0.25, x + s * 0.75, base + s * 0.65)
+    elif kind == "bumpy":         # waves
+        p = c.beginPath()
+        p.moveTo(x, base + s * 0.2)
+        for i in range(2):
+            x0 = x + i * s / 2
+            p.curveTo(x0 + s * 0.12, base + s * 0.55, x0 + s * 0.25, base + s * 0.55, x0 + s * 0.25, base + s * 0.2)
+            p.curveTo(x0 + s * 0.25, base - s * 0.15, x0 + s * 0.38, base - s * 0.15, x0 + s * 0.5, base + s * 0.2)
+        c.drawPath(p, stroke=1, fill=0)
+    elif kind == "ridges":        # a heaved ridge
+        p = c.beginPath()
+        p.moveTo(x, base)
+        p.lineTo(x + s * 0.3, base)
+        p.lineTo(x + s * 0.5, base + s * 0.6)
+        p.lineTo(x + s * 0.7, base)
+        p.lineTo(x + s, base)
+        c.drawPath(p, stroke=1, fill=0)
+    elif kind == "cracks":        # branching lines
+        c.line(x + s * 0.05, y + s * 0.85, x + s * 0.45, y + s * 0.5)
+        c.line(x + s * 0.45, y + s * 0.5, x + s * 0.95, y + s * 0.6)
+        c.line(x + s * 0.45, y + s * 0.5, x + s * 0.35, y + s * 0.05)
+        c.line(x + s * 0.7, y + s * 0.55, x + s * 0.85, y + s * 0.15)
+    elif kind == "frost":         # frost feather
+        cx, cy = x + s / 2, y + s / 2
+        c.line(cx, y + s * 0.05, cx, y + s * 0.95)
+        for t in (0.3, 0.55, 0.8):
+            yy = y + s * t
+            c.line(cx, yy - s * 0.12, cx - s * 0.3, yy + s * 0.05)
+            c.line(cx, yy - s * 0.12, cx + s * 0.3, yy + s * 0.05)
+    elif kind == "slush":         # ice line with water drops on it
+        c.line(x, base, x + s, base)
+        for dx in (0.2, 0.5, 0.8):
+            c.circle(x + s * dx, base + s * 0.25, s * 0.09, stroke=0, fill=1)
+    elif kind == "refrozen":      # lumpy, uneven surface
+        p = c.beginPath()
+        p.moveTo(x, base)
+        pts = [(0.12, 0.35), (0.25, 0.1), (0.38, 0.5), (0.52, 0.15), (0.65, 0.45), (0.8, 0.05), (0.9, 0.3), (1.0, 0.0)]
+        for px, py in pts:
+            p.lineTo(x + s * px, base + s * py)
+        c.drawPath(p, stroke=1, fill=0)
+    elif kind == "chewed":        # crossing skate marks
+        c.line(x, base - s * 0.1, x + s, base)
+        p = c.beginPath()
+        p.moveTo(x + s * 0.05, base + s * 0.5)
+        p.curveTo(x + s * 0.35, base + s * 0.1, x + s * 0.65, base + s * 0.1, x + s * 0.95, base + s * 0.5)
+        c.drawPath(p, stroke=1, fill=0)
+        c.line(x + s * 0.15, base + s * 0.05, x + s * 0.55, base + s * 0.6)
+    elif kind == "snow":          # a mound of snow on the ice
+        c.line(x, base, x + s, base)
+        p = c.beginPath()
+        p.moveTo(x + s * 0.1, base)
+        p.curveTo(x + s * 0.25, base + s * 0.55, x + s * 0.75, base + s * 0.55, x + s * 0.9, base)
+        c.drawPath(p, stroke=1, fill=1)
+    c.restoreState()
+
+
 def reference(c, page):
     y = header(c, "Reference")
     y = section(c, y, "Freeze-up stage")
@@ -237,16 +320,15 @@ def reference(c, page):
         text(c, X0 + 70, y, desc, 7)
         y -= 11
     y -= 6
-    y = section(c, y, "Surface codes", "tick all that apply on a visit page")
-    codes = [("G", "Glassy, smooth"), ("B", "Bumpy: frozen chop / waves"), ("R", "Ridges, heaves"),
-             ("C", "Cracks (network)"), ("H", "Hoarfrost"), ("S", "Slush or water on top"),
-             ("F", "Refrozen slush, rough"), ("K", "Skate-chewed"), ("W", "Snow-covered")]
-    for i, (k, d) in enumerate(codes):
+    y = section(c, y, "Surface", "tick all that apply on a visit page")
+    for i, (kind, word, desc) in enumerate(SURFACES):
         col, row = i % 2, i // 2
         x = X0 + col * (CW / 2)
-        text(c, x, y - row * 11, k, 7.5, bold=True, color=ACCENT)
-        text(c, x + 12, y - row * 11, d, 7)
-    y -= 5 * 11 + 6
+        yy = y - row * 13
+        surface_icon(c, kind, x, yy - 2)
+        text(c, x + 15, yy, word, 7.5, bold=True)
+        text(c, x + 15 + width(word, 7.5, True) + 4, yy, desc, 6.8)
+    y -= 5 * 13 + 4
     y = section(c, y, "Grade", "the Ice Log scale")
     text(c, X0, y, "A+ A A-  B+ B B-  C+ C C-", 8, bold=True)
     text(c, X0 + 128, y, "worth the drive", 7)
@@ -343,7 +425,10 @@ def how_to(c, page):
 
 
 def visit(c, page):
-    y = header(c, "Lake visit", "Date ________  Time ______")
+    y = header(c, "Lake visit")
+    field(c, X0, y, CW * 0.48, "Date", 8.5)
+    field(c, X0 + CW * 0.55, y, CW * 0.45, "Time", 8.5)
+    y -= 17
     field(c, X0, y, CW * 0.62, "Lake")
     field(c, X0 + CW * 0.65, y, CW * 0.35, "With")
     y -= 15
@@ -364,13 +449,19 @@ def visit(c, page):
     y -= 14
     text(c, X0, y, "Freeze-up", 7.5)
     boxes(c, X0 + 42, y, ["Open", "Edges", "Partly", "Fully covered"])
+    field(c, X0 + CW * 0.74, y, CW * 0.26, "Grade")
     y -= 14
-    field(c, X0, y, 80, "Grade")
-    text(c, X0 + 90, y, "Surface", 7.5)
-    x = X0 + 90 + 32
-    for code in "GBRCHSFKW":
-        x = box(c, x, y, code, 7, 6.5) - 4
-    y -= 10
+    text(c, X0, y, "Surface", 7.5)
+    colw = (CW - 42) / 3
+    for i, (kind, word, _) in enumerate(SURFACES):
+        x = X0 + 42 + (i % 3) * colw
+        yy = y - (i // 3) * 13
+        c.setStrokeColor(INK)
+        c.setLineWidth(0.6)
+        c.rect(x, yy - 1, 7, 7, stroke=1, fill=0)
+        surface_icon(c, kind, x + 11, yy - 2)
+        text(c, x + 25, yy, word, 7.5)
+    y -= 2 * 13 + 10
     cols = [CW * 0.31] + [CW * 0.1725] * 4
     y = table(c, X0, y, cols, ["", "Spot 1", "Spot 2", "Spot 3", "Average"], 4,
               first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush? (Y/N)"])
@@ -381,7 +472,7 @@ def visit(c, page):
     field(c, X0, y, CW, "What made it rough?")
     y -= 18
     y = section(c, y, "Sketch", "shoreline, spots 1–3, cracks, open water, where you skated")
-    sketch_h = 2.35 * inch
+    sketch_h = 1.75 * inch
     dot_grid(c, X0, y - sketch_h + 4, CW, sketch_h)
     y -= sketch_h + 10
     y = section(c, y, "Notes")
