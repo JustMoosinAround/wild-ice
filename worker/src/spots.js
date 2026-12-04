@@ -32,7 +32,7 @@ export async function postSpot(env, request) {
   const since = new Date(Date.now() - 86400e3).toISOString();
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM spots WHERE friend_id = ? AND created_at > ?")
     .bind(who.id, since).first("n");
-  if (count >= PER_DAY) throw new HttpError(429, "That's a lot of new spots today, try again tomorrow");
+  if (count >= PER_DAY) throw new HttpError(429, "That's a lot of new places today, try again tomorrow");
   const id = "s" + [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare(
     `INSERT INTO spots (id, name, kind, lat, lon, min_lon, min_lat, max_lon, max_lat, friend_id, created_at)
@@ -62,6 +62,6 @@ export async function getSpots(env) {
 export async function hideSpot(env, request, id) {
   await requireOwner(env, request);
   const r = await env.DB.prepare("UPDATE spots SET hidden = 1 WHERE id = ?").bind(id).run();
-  if (r.meta.changes !== 1) throw new HttpError(404, "No such spot");
+  if (r.meta.changes !== 1) throw new HttpError(404, "No such place");
   return json({ ok: true });
 }

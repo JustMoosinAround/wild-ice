@@ -6,7 +6,7 @@ export const CATS = [
   ["conditions", "Conditions & Safety", "What the ice is doing, close calls, rescue and safety talk."],
   ["gear", "Gear Discussion", "Skates, poles, picks, throw ropes, packs: what works on wild ice."],
   ["trips", "Trip Planning & Partners", "Plans, shuttles, and finding people to skate with."],
-  ["spots", "Spots & Destinations", "Lakes, rivers and marshes: access, parking, where it's good."],
+  ["spots", "Places & Destinations", "Lakes, rivers and marshes: access, parking, where it's good."],
   ["forsale", "For Sale / Free / Want to Buy", "Gear swaps. Say where you are and a price."],
   ["general", "General", "Everything else about skating wild ice."],
   ["help", "Wild Ice News & Help", "Questions and ideas about the app."],

@@ -260,7 +260,7 @@ export async function loadSpots({ fetch, base }) {
 export async function addSpot(spot, { fetch, storage, base }) {
   try {
     const res = await call(base, "/api/spots", { fetch, method: "POST", body: spot, token: getDevice(storage)?.key });
-    return res.status === 200 ? { ok: true, ...res.data } : { ok: false, error: res.data.error || "Couldn't add the spot, try again" };
+    return res.status === 200 ? { ok: true, ...res.data } : { ok: false, error: res.data.error || "Couldn't add the place, try again" };
   } catch {
     return { ok: false, error: "No connection, try again" };
   }

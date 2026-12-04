@@ -88,7 +88,7 @@ function el(tag, props = {}, ...kids) {
 function info(id) { return status.lakes[id]; }
 
 // --- member-added spots: marshes, rivers, sloughs, ponds (reports only, no satellite) ---
-const SPOT_KIND = { marsh: "Marsh", river: "River", slough: "Slough", pond: "Pond", other: "Spot" };
+const SPOT_KIND = { marsh: "Marsh", river: "River", slough: "Slough", pond: "Pond", other: "Place" };
 const SPOT_LABEL = { skated: "likely_black_ice", rough: "rough_ice", snow: "snow_covered", water: "open_water" };
 let spotFeatures = []; // spot boxes as polygons, for matching uploaded tracks
 
@@ -648,7 +648,7 @@ function detailsForm(id, p) {
 const MEASURE_INPUTS = [
   ["ice_in", "Clear ice", "in", "Black ice under any white layer"],
   ["white_in", "White ice on top", "in", "Snow ice or refrozen slush"],
-  ["snow_in", "Snow on the ice", "in", "Average of a few spots"],
+  ["snow_in", "Snow on the ice", "in", "Average of a few places"],
   ["water_f", "Water temp near shore", "°F", "About 4 in down"],
 ];
 
@@ -825,11 +825,11 @@ function renderSpot(id, d) {
   const last = d.last_report ? `${REPORT[d.last_report.rating]?.text || d.last_report.rating}${d.last_report.grade ? " " + d.last_report.grade : ""} ${shortDay(d.last_report.day)}.` : "No recent reports.";
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
-    heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Spot"], saved: savedIds.has(id),
+    heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Place"], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
     el("p", { class: "meta" }, `${last} Added by `, skaterName(d.added_by, d.added_by_id, (w) => { location.hash = "#skater=" + w; }), "."));
   panel.classList.add("page");
-  if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete spot", onclick: async () => {
+  if (isOwner()) panel.append(el("div", { class: "row owner-tools" }, el("button", { class: "act", text: "Delete place", onclick: async () => {
     if (await ownerDelete(`/api/spots/${id}/hide`, "spot", null)) { location.hash = ""; location.reload(); }
   } })));
   const loc = locator(id, d);
@@ -1040,17 +1040,17 @@ async function ownerDelete(path, what, node) {
 
 // Long-press (or right-click) the map: add a spot there.
 function ownerAddSpot(latlng) {
-  const name = el("input", { type: "text", maxlength: "60", placeholder: "Name", "aria-label": "Spot name" });
+  const name = el("input", { type: "text", maxlength: "60", placeholder: "Name", "aria-label": "Place name" });
   const kind = el("select", { "aria-label": "Kind" },
     ...Object.entries(SPOT_KIND).map(([v, t]) => el("option", { value: v, text: t })));
-  const save = el("button", { class: "act", text: "Add spot", onclick: async () => {
+  const save = el("button", { class: "act", text: "Add place", onclick: async () => {
     const r = await ownerCall("/api/owner/spots", { ...ICELOG, method: "POST",
       body: { name: name.value, kind: kind.value, lat: +latlng.lat.toFixed(5), lon: +latlng.lng.toFixed(5) } }).catch(() => null);
     if (!r || r.status !== 200) { showMsg(r?.data?.error || "Couldn't add, try again"); return; }
     location.hash = "#lake=" + r.data.id;
     location.reload();
   } });
-  openPage("Add a spot", el("p", { class: "meta", text: `${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}` }),
+  openPage("Add a place", el("p", { class: "meta", text: `${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}` }),
     el("div", { class: "owner-form" }, name, kind, save));
   name.focus();
 }
@@ -1078,7 +1078,7 @@ async function showSkater(who) {
   const p = await loadSkater(ICELOG, who).catch(() => null);
   if (!p) { body.replaceChildren(el("p", { class: "meta", text: "Couldn't find that skater." })); return; }
   const facts = [`${p.reports_count} trip${p.reports_count === 1 ? "" : "s"}`, `${p.places} place${p.places === 1 ? "" : "s"}`,
-    p.spots_added ? `${p.spots_added} spot${p.spots_added === 1 ? "" : "s"} added` : "",
+    p.spots_added ? `${p.spots_added} place${p.spots_added === 1 ? "" : "s"} added` : "",
     "since " + new Date(p.joined + "-01T12:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" })].filter(Boolean);
   const opts = { ...tripOpts(true), openSkater: null, hideWho: true };
   body.replaceChildren(
@@ -1882,10 +1882,10 @@ async function showReview() {
   }
   const spots = Object.entries(status.lakes).filter(([, d]) => d.spot);
   if (spots.length) {
-    body.append(el("h3", { text: `Spots (${spots.length})` }));
+    body.append(el("h3", { text: `Places (${spots.length})` }));
     for (const [sid, d] of spots) {
       const row = el("div", { class: "review-row" });
-      row.append(el("p", {}, el("b", { text: d.name }), el("span", { class: "meta", text: ` · ${SPOT_KIND[d.kind] || "Spot"} · added by ${d.added_by || "?"}` })),
+      row.append(el("p", {}, el("b", { text: d.name }), el("span", { class: "meta", text: ` · ${SPOT_KIND[d.kind] || "Place"} · added by ${d.added_by || "?"}` })),
         el("div", { class: "row" },
           el("button", { class: "act", text: "Open", onclick: () => openLake(sid, true) }),
           el("button", { class: "act", text: "Hide (spam or duplicate)", onclick: decide(`/api/spots/${sid}/hide`, "hide", row) })));
