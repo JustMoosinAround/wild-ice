@@ -590,7 +590,7 @@ function reportSection(id) {
     }, sw, c.text));
   }
   box.append(grid,
-        el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("upload"); } }));
+        el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
 }
 
@@ -853,7 +853,7 @@ function stravaAuthorize() {
 async function stravaReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") || !q.has("scope") || !STRAVA_CLIENT_ID) return false;
-  history.replaceState(null, "", location.pathname + "#tab=upload");
+  history.replaceState(null, "", location.pathname + "#tab=report");
   let want = null;
   try { want = sessionStorage.getItem("wildice.stravaState"); } catch { /* fine */ }
   if (want && q.get("state") !== want) { showMsg("Strava sign-in didn't match, try Connect again."); return true; }
@@ -1476,7 +1476,7 @@ function propsById() {
   return out;
 }
 
-const TABS = ["explore", "map", "forum", "mine", "upload"];
+const TABS = ["explore", "map", "report", "forum", "mine"];
 let tab = "explore";
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
@@ -1647,8 +1647,10 @@ function renderTab() {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null });
-  } else if (tab === "upload") {
-    renderUpload($("upload-view"), { joined: canLog(), features: [...features, ...spotFeatures], storage: store,
+  } else if (tab === "report") {
+    renderUpload($("upload-view"), { joined: canLog(),
+      lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed)),
+      openLake: (id) => openLake(id, true), features: [...features, ...spotFeatures], storage: store,
       sharedLink: takeShared(),
       page: WORKER_URL ? {
         lakes: () => {
@@ -1683,11 +1685,12 @@ function renderTab() {
 }
 
 function showTab(name) {
+  if (name === "upload") name = "report"; // old links and bookmarks
   tab = TABS.includes(name) ? name : "explore";
-  if (tab !== "upload") sharedLink = null;
+  if (tab !== "report") sharedLink = null;
   $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
-  $("upload-view").hidden = tab !== "upload";
+  $("upload-view").hidden = tab !== "report";
   $("forum-view").hidden = tab !== "forum";
   $("map").classList.toggle("off", tab !== "map");
   document.body.dataset.tab = tab;
@@ -2002,9 +2005,9 @@ async function main() {
       history.replaceState(null, "", "#tab=" + b.dataset.tab);
       showTab(b.dataset.tab);
     });
-    if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=upload");
+    if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=report");
     const fromStrava = await stravaReturn();
-    showTab(sharedLink || fromStrava ? "upload" : location.hash.startsWith("#lake=") ? "map" : "explore");
+    showTab(sharedLink || fromStrava ? "report" : location.hash.startsWith("#lake=") ? "map" : "explore");
     loadMine();
     if (WORKER_URL) {
       const me = el("a", { id: "me-btn", href: "#account", class: "me-btn" });
