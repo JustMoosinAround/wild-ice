@@ -1,4 +1,4 @@
-# Wild Ice "Ice Log" worker. Free plan only: Workers, D1, Workers KV, cron triggers.
+# Wild Ice "Ice Log" worker. Free plan only: Workers, D1, Workers KV, Workers AI, cron triggers.
 # Secrets are set with `wrangler secret put`, never here:
 #   BOOTSTRAP_TOKEN, SERVICE_TOKEN, TURNSTILE_SECRET, NTFY_TOPIC
 name = "wild-ice"
@@ -19,6 +19,9 @@ migrations_dir = "migrations"
 [[kv_namespaces]]
 binding = "PHOTOS"
 id = "c44584ed55634563aa80cdf1bf7a9fa2"
+
+[ai]
+binding = "AI"  # reads field log page photos (free daily allowance)
 
 [triggers]
 crons = ["17 18 * * *"]  # daily 09:17 Alaska (AKST): photo cleanup + weekly reminder check

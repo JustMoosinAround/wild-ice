@@ -35,7 +35,7 @@ const MAX_NOTE = 300;
 const MAX_STORY = 1000;
 const LINK = /https?:\/\/|www\.|\.[a-z]{2,}\//i;
 const MAX_AGE_DAYS = 14;
-const MAX_TRACK_AGE_DAYS = 3653; // ~10 years of history from a Strava export
+const MAX_HISTORY_DAYS = 3653; // ~10 years: a Strava export or an old field log page
 
 export function alaskaDay(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -89,9 +89,10 @@ export function validateReport(body, today = alaskaDay()) {
   }
   const age = daysBetween(day, today);
   if (age < 0) bad("That day hasn't happened yet");
-  // An uploaded track proves the day, so old trips (history) are allowed.
-  if (age > MAX_AGE_DAYS && trackMinutes === null) bad(`Reports must be from the last ${MAX_AGE_DAYS} days`);
-  if (age > MAX_TRACK_AGE_DAYS) bad("Tracks must be from the last 10 years");
+  const paper = body.via === "paper";
+  // An uploaded track proves the day, and a field log page records it, so old trips (history) are allowed.
+  if (age > MAX_AGE_DAYS && trackMinutes === null && !paper) bad(`Reports must be from the last ${MAX_AGE_DAYS} days`);
+  if (age > MAX_HISTORY_DAYS) bad("Reports must be from the last 10 years");
   let gps = null;
   if (body.gps != null) {
     const { lat, lon, source } = body.gps;
@@ -102,7 +103,7 @@ export function validateReport(body, today = alaskaDay()) {
   }
   const photo = body.photo == null ? null : decodePhoto(body.photo);
   const via = body.via == null ? null : body.via;
-  if (via !== null && via !== "strava") bad("Unknown source");
+  if (via !== null && via !== "strava" && via !== "paper") bad("Unknown source");
   // A track is kept for the heatmap; never one from Strava (its terms), never without a track time.
   const track = via === "strava" || trackMinutes === null ? null : validateTrack(body.track);
   return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via, track,
@@ -162,7 +163,7 @@ export async function getPhoto(env, request, publicId) {
 export async function exportReports(env, since) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.created_at, r.rating, r.grade, r.note, r.lat, r.lon,
-            r.gps_source, r.track_minutes, r.ice_cm, r.white_ice_cm, r.snow_cm, r.water_c, r.stage, f.role
+            r.gps_source, r.track_minutes, r.ice_cm, r.white_ice_cm, r.snow_cm, r.water_c, r.stage, r.via, f.role
      FROM reports r JOIN friends f ON f.id = r.friend_id
      WHERE r.day >= ? ORDER BY r.created_at`,
   ).bind(since).all();

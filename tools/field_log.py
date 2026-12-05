@@ -35,6 +35,7 @@ DOT = Color(0.55, 0.62, 0.66)
 
 VISIT_PAGES = 12
 WATCH_PAGES = 2
+SKETCH_H = 1.45 * inch   # visit-page sketch box (stay >= 1.3 in)
 
 
 # --- drawing helpers ---------------------------------------------------------
@@ -82,6 +83,32 @@ def boxes(c, x, y, labels, size=7.5):
     for lab in labels:
         x = box(c, x, y, lab, size)
     return x
+
+
+def digits(c, x, y, n, decimal_at=None, size=11):
+    """n write-in boxes, one digit each (bottom at y - 3); a printed dot before
+    box decimal_at. Returns the x after the last box."""
+    c.setStrokeColor(INK)
+    c.setLineWidth(0.6)
+    for i in range(n):
+        if i == decimal_at:
+            c.setFillColor(INK)
+            c.circle(x + 2, y - 2, 0.9, stroke=0, fill=1)
+            x += 4
+        c.rect(x, y - 3, size, size, stroke=1, fill=0)
+        x += size + 1
+    return x - 1
+
+
+def corner_marks(c, arm=0.15 * inch, inset=0.1 * inch, top=H - 0.5 * inch - 4):
+    """Filled L-shapes at the four corners, so a photo's edges are easy to find.
+    The top pair sits just under the header band."""
+    c.setFillColor(INK)
+    t = 2.2
+    for x, sx in ((inset, 1), (W - inset, -1)):
+        for y, sy in ((inset, 1), (top, -1)):
+            c.rect(min(x, x + sx * arm), min(y, y + sy * t), arm, t, stroke=0, fill=1)
+            c.rect(min(x, x + sx * t), min(y, y + sy * arm), t, arm, stroke=0, fill=1)
 
 
 def section(c, y, title, note=None):
@@ -335,7 +362,9 @@ def reference(c, page):
     y -= 11
     text(c, X0, y, "D+ D D-  F+ F F-", 8, bold=True)
     text(c, X0 + 128, y, "skateable, but rough", 7)
-    y -= 17
+    y -= 11
+    text(c, X0, y, "On a visit page, tick a letter, then +, none or −.", 6.8, color=FAINT)
+    y -= 13
     y = section(c, y, "Wind", "at the lake, now")
     for k, d in (("0", "Calm: smoke rises straight, water mirror-flat"),
                  ("1", "Light: leaves rustle, small ripples (under 10 mph)"),
@@ -371,6 +400,7 @@ def how_to(c, page):
         ("Ice thickness", [
             "Use a hole, crack or the edge of open water, or drill. Hook a tape",
             "under the ice. Write clear and white ice separately; up to 3 sites.",
+            "Write one digit per box; tenths after the dot.",
         ]),
         ("Snow on the ice", [
             "Push a ruler to the ice at 5 places a few steps apart; write the",
@@ -425,6 +455,9 @@ def how_to(c, page):
         "  made it rough, anything unusual.",
         "Tick Entered in the Ice Log at the bottom of the visit page.",
     ], numbered=True)
+    y -= 4
+    text(c, X0, y, "Or skip the typing: on the Upload tab, photograph the page and", 7.2)
+    text(c, X0, y - 9.8, "check what it read before you post.", 7.2)
     footer(c, page)
 
 
@@ -444,22 +477,34 @@ def bullets(c, y, lines, numbered=False, size=7.2, gap=9.8):
 
 
 def visit(c, page):
-    y = header(c, "Lake visit")
-    field(c, X0, y, CW * 0.48, "Date", 8.5)
-    field(c, X0 + CW * 0.55, y, CW * 0.45, "Time", 8.5)
-    y -= 17
-    field(c, X0, y, CW * 0.62, "Lake")
-    field(c, X0 + CW * 0.65, y, CW * 0.35, "With")
-    y -= 15
-    field(c, X0, y, CW, "Location / GPS")
+    y = header(c, "Lake visit", "LAKE VISIT · v2")
+    corner_marks(c)
+    text(c, X0, y, "Date", 8.5)
+    x = X0 + 24
+    for i in range(3):
+        x = digits(c, x, y, 2)
+        if i < 2:
+            text(c, x + 2.5, y, "/", 9)
+            x += 9
+    text(c, X0 + 24, y - 11, "month   day    year", 5.5, color=FAINT)
+    tx = X0 + CW * 0.55
+    text(c, tx, y, "Time", 8.5)
+    x = digits(c, tx + 24, y, 2)
+    text(c, x + 2.5, y, ":", 9)
+    digits(c, x + 9, y, 2)
+    y -= 24
+    field(c, X0, y, CW, "Lake (print clearly)", 8.5)
+    y -= 16
+    field(c, X0, y, CW * 0.36, "With")
+    field(c, X0 + CW * 0.40, y, CW * 0.60, "Location / GPS")
     y -= 18
     y = section(c, y, "Weather")
-    field(c, X0, y, 58, "Air °F")
-    x = X0 + 66
-    text(c, x, y, "Wind", 7.5)
-    boxes(c, x + 22, y, ["0", "1", "2", "3"])
-    field(c, X0 + CW * 0.62, y, CW * 0.38, "Sky")
-    y -= 14
+    text(c, X0, y, "Air °F", 7.5)
+    x = digits(c, X0 + 26, y, 3)
+    text(c, x + 10, y, "Wind", 7.5)
+    boxes(c, x + 32, y, ["0", "1", "2", "3"])
+    field(c, X0 + CW * 0.66, y, CW * 0.34, "Sky")
+    y -= 16
     field(c, X0, y, CW, "Since last visit (thaw, rain, snow, wind)")
     y -= 18
     y = section(c, y, "Ice")
@@ -468,7 +513,11 @@ def visit(c, page):
     y -= 14
     text(c, X0, y, "Freeze-up", 7.5)
     boxes(c, X0 + 42, y, ["Open", "Edges", "Partly", "Fully covered"])
-    field(c, X0 + CW * 0.74, y, CW * 0.26, "Grade")
+    y -= 14
+    text(c, X0, y, "Grade", 7.5)
+    x = boxes(c, X0 + 42, y, ["A", "B", "C", "D", "F"])
+    text(c, x + 2, y, "then", 6.5, color=FAINT)
+    boxes(c, x + 22, y, ["+", "none", "−"])
     y -= 14
     text(c, X0, y, "Surface", 7.5)
     colw = (CW - 42) / 3
@@ -482,16 +531,33 @@ def visit(c, page):
         text(c, x + 25, yy, word, 7.5)
     y -= 2 * 13 + 10
     cols = [CW * 0.31] + [CW * 0.1725] * 4
+    row_h, head_h = 16, 13
+    top = y
     y = table(c, X0, y, cols, ["", "Site 1", "Site 2", "Site 3", "Average"], 4,
-              first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush? (Y/N)"])
-    y -= 13
-    field(c, X0, y, CW * 0.47, "Water temp near shore °F")
-    field(c, X0 + CW * 0.53, y, CW * 0.47, "Snow on shore (in)")
-    y -= 14
+              row_h=row_h, head_h=head_h,
+              first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush"])
+    cell_w = 3 * 10 + 2 + 4
+    for r in range(3):
+        base = top - head_h - (r + 1) * row_h + 5.5
+        for k in range(4):
+            cx = X0 + cols[0] + k * cols[1] + (cols[1] - cell_w) / 2
+            digits(c, cx, base, 3, decimal_at=2, size=10)
+    base = top - head_h - 4 * row_h + 5
+    for k in range(3):
+        boxes(c, X0 + cols[0] + k * cols[1] + 5, base, ["Yes", "No"], 6.5)
+    c.setFillColor(FILL)
+    c.rect(X0 + cols[0] + 3 * cols[1] + 0.5, y + 0.5, cols[1] - 1, row_h - 1, stroke=0, fill=1)
+    y -= 16
+    text(c, X0, y, "Water temp near shore °F", 7.5)
+    digits(c, X0 + 96, y, 3, decimal_at=2, size=10)
+    sx = X0 + CW * 0.55
+    text(c, sx, y, "Snow on shore (in)", 7.5)
+    digits(c, sx + 70, y, 3, decimal_at=2, size=10)
+    y -= 17
     field(c, X0, y, CW, "What made it rough?")
     y -= 18
     y = section(c, y, "Sketch", "shoreline, sites 1–3, cracks, open water, where you skated")
-    sketch_h = 1.75 * inch
+    sketch_h = SKETCH_H
     dot_grid(c, X0, y - sketch_h + 4, CW, sketch_h)
     y -= sketch_h + 10
     y = section(c, y, "Notes")
