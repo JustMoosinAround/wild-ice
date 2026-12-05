@@ -1,7 +1,11 @@
 // Upload tab: GPX / FIT (.gz) tracks become trip reports. Each file is read on the
 // phone, matched to catalog lakes, and sent as lake + day + minutes + one point.
+// Below them, a photo of a printed field log page becomes a trip report to check.
 import { shortDate } from "../explore.js";
 import { GRADES, makeReport } from "../icelog.js";
+import { readToForm } from "../paperpage.js";
+import { searchLakes } from "../search.js";
+import { measuresBox } from "./measures.js";
 import { TrackError, matchLakes, packTrack, readTrackFile, trackSummary } from "../track.js";
 import { browserHref, parseActivityLink } from "../activitylink.js";
 
@@ -90,11 +94,21 @@ function stravaBox(opts, list) {
 }
 
 // opts: {joined: bool, features, queue(report) -> void, onJoin(), resolveLink(url), sharedLink?,
-//        strava?: {status(), activities(), points(id), disconnect(), authorize()}}
+//        strava?: {status(), activities(), points(id), disconnect(), authorize()},
+//        page?: {lakes() -> {id: {name, area_acres}}, prepPhoto(file), readPage(photo), today() -> "YYYY-MM-DD"}}
+// Report from a lake's page: type a name, pick the lake, and its report form is there.
+function lakePicker(opts) {
+  const hits = el("ul", { class: "pick-lakes" });
+  const input = el("input", { type: "search", autocomplete: "off", placeholder: "Which lake?", "aria-label": "Lake you skated" });
+  input.addEventListener("input", () => hits.replaceChildren(...searchLakes(opts.lakes || {}, input.value, 8).map((h) =>
+    el("li", {}, el("button", { type: "button", class: "act", text: h.name, onclick: () => opts.openLake(h.id) })))));
+  return el("div", { class: "lake-picker" }, input, hits);
+}
+
 export function renderUpload(mount, opts) {
   if (!opts.joined) {
-    mount.replaceChildren(el("h2", { text: "Upload a track" }),
-      el("p", { class: "meta", text: "Join to post your tracks." }),
+    mount.replaceChildren(el("h2", { text: "Report a trip" }),
+      el("p", { class: "meta", text: "Join to post trip reports, photos and tracks." }),
       el("button", { type: "button", class: "act", text: "Join Wild Ice", onclick: opts.onJoin }));
     return;
   }
@@ -105,12 +119,132 @@ export function renderUpload(mount, opts) {
     input.value = "";
     for (const f of files) list.prepend(fileCard(f, opts));
   });
-  mount.replaceChildren(...[el("h2", { text: "Upload a track" }),
+  mount.replaceChildren(...[el("h2", { text: "Report a trip" }),
+    el("p", { class: "meta", text: "Pick the lake you skated to give a quick report or add photos, or upload a GPS track below." }),
+    opts.openLake ? lakePicker(opts) : null,
+    el("h3", { text: "Upload a track" }),
     linkBox(opts),
     opts.strava ? stravaBox(opts, list) : null,
     el("h3", { text: "Or pick a file" }),
     el("p", { class: "meta", text: "GPX or FIT. Your track stays on your phone." }),
-    el("label", { class: "act file-label", for: "track-file", text: "Choose track files" }), input, list].filter(Boolean));
+    el("label", { class: "act file-label", for: "track-file", text: "Choose track files" }), input, list,
+    opts.page ? pageCard(opts) : null].filter(Boolean));
+}
+
+// --- a photo of a field log page ---------------------------------------------
+
+const CONDITIONS = [["skated", "Skateable"], ["rough", "Rough ice"], ["snow", "Snow on ice"], ["water", "Open water"]];
+const HISTORY_DAYS = 3653; // paper reports may be up to 10 years old (worker/src/reports.js)
+
+function pageCard(opts) {
+  const card = el("section", { class: "upload-card page-card" });
+  const input = el("input", { type: "file", accept: "image/*", capture: "environment", class: "file-in", id: "page-photo" });
+  const start = (...above) => card.replaceChildren(el("b", { text: "Photo of a field log page" }), ...above,
+    el("p", { class: "meta", text: "Snap a filled-in lake-visit page; check it, then post." }),
+    el("label", { class: "act file-label", for: "page-photo", text: "Take or choose a photo" }), input);
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    card.replaceChildren(el("b", { text: "Photo of a field log page" }), el("p", { class: "meta", text: "Reading the page…" }));
+    let photo = null, res;
+    try {
+      photo = await opts.page.prepPhoto(file);
+      res = await opts.page.readPage(photo);
+    } catch {
+      res = { ok: false, error: "Couldn't open that photo" };
+    }
+    const lakes = opts.page.lakes();
+    const today = opts.page.today();
+    const form = readToForm(res.ok ? res.read : null, lakes, today);
+    const why = !res.ok ? `${res.error}. Fill it in below.`
+      : form.notPage ? "That doesn't look like a lake-visit page. Fill it in below." : null;
+    pageForm(card, { form: form.notPage ? readToForm(null, lakes, today) : form, why, lakes, today,
+      src: photo ? `data:image/jpeg;base64,${photo.jpegBase64}` : null, opts,
+      done: (msg) => start(el("p", { class: "meta", text: msg })) });
+  });
+  start();
+  return card;
+}
+
+function daysBefore(day, n) {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - n * 86400e3).toISOString().slice(0, 10);
+}
+
+function pageForm(card, { form, why, lakes, today, src, opts, done }) {
+  const st = { lakeId: form.lakeChoices[0]?.id || null, choices: form.lakeChoices, rating: form.rating,
+    grade: form.grade, day: form.day, story: form.story, measures: { ...form.measures }, measOpen: true };
+  const flag = (key) => (form.unsure.has(key) ? " unsure" : "");
+  const img = src ? el("img", { src, alt: "The page photo", class: "page-img", onclick: () => img.classList.toggle("wide") }) : null;
+  const search = el("input", { type: "text", autocomplete: "off", placeholder: "Search for the lake", "aria-label": "Lake" });
+  search.value = form.lakeQuery;
+  search.addEventListener("input", () => {
+    st.choices = searchLakes(lakes, search.value, 4).map(({ id, name }) => ({ id, name }));
+    if (!st.choices.some((c) => c.id === st.lakeId)) st.lakeId = st.choices[0]?.id || null;
+    draw();
+  });
+  const day = el("input", { type: "date", max: today, min: daysBefore(today, HISTORY_DAYS), "aria-label": "Day" });
+  day.value = st.day;
+  day.addEventListener("change", () => { st.day = day.value || today; });
+  const story = el("textarea", { maxlength: "1000", rows: "5", class: "story-in", "aria-label": "Trip report",
+    placeholder: "Trip report (public)" });
+  story.value = st.story;
+  story.addEventListener("input", () => { st.story = story.value; });
+  const lakeRow = el("div", { class: "row lake-chips" });
+  const condRow = el("div", { class: "row" + flag("condition") });
+  const gradeBox = el("div");
+  const measures = el("div");
+  const send = el("button", { type: "button", class: "act on", text: "Post trip report", onclick: () => {
+    if (!st.lakeId || !st.rating) return;
+    opts.queue(makeReport({ lakeId: st.lakeId, rating: st.rating, grade: st.grade, story: st.story, day: st.day,
+      measures: st.measures, via: "paper", storage: opts.storage }));
+    const name = st.choices.find((c) => c.id === st.lakeId)?.name || st.lakeId;
+    done(`Posted: ${name}, ${shortDate(st.day)}. Photo another page?`);
+  } });
+  function draw() {
+    // Same-name lakes are told apart by size.
+    const acres = (id) => (lakes[id]?.area_acres ? ` · ${Math.round(lakes[id].area_acres)} ac` : "");
+    lakeRow.replaceChildren(...st.choices.map((c) => el("button", { type: "button",
+      class: "act" + (c.id === st.lakeId ? " sel" : ""), text: c.name + acres(c.id),
+      onclick: () => { st.lakeId = c.id; draw(); } })));
+    if (!st.choices.length) {
+      lakeRow.append(el("p", { class: "meta", text: search.value.trim() ? "No lake by that name: search below." : "Search for the lake below." }));
+    }
+    condRow.replaceChildren(...CONDITIONS.map(([r, t]) => el("button", { type: "button",
+      class: "act" + (r === st.rating ? " sel" : ""), text: t,
+      onclick: () => { st.rating = r; if (r !== "skated" && r !== "rough") st.grade = null; draw(); } })));
+    gradeBox.replaceChildren();
+    if (st.rating === "skated" || st.rating === "rough") {
+      const chips = el("div", { class: "grades" + flag("grade"), role: "radiogroup", "aria-label": "Ice quality grade" });
+      for (const g of GRADES) {
+        chips.append(el("button", { type: "button", class: "grade" + (st.grade === g ? " sel" : ""), role: "radio",
+          "aria-checked": String(st.grade === g), text: g, onclick: () => { st.grade = st.grade === g ? null : g; draw(); } }));
+      }
+      gradeBox.append(el("p", { class: "meta", text: "Grade (optional)" }), chips);
+    }
+    measures.replaceChildren(measuresBox(st, draw, measureFlags(form.unsure)));
+    send.disabled = !st.lakeId || !st.rating;
+  }
+  draw();
+  card.replaceChildren(...[el("b", { text: "Photo of a field log page" }),
+    why ? el("p", { class: "warn", text: why }) : null, img,
+    el("p", { class: "meta", text: "Lake" }), el("div", { class: flag("lake").trim() }, lakeRow, search),
+    el("p", { class: "meta", text: "Day" }), el("div", { class: flag("date").trim() }, day),
+    el("p", { class: "meta", text: "How was the ice?" }), condRow, gradeBox, measures,
+    el("p", { class: "meta", text: "Trip report (public; edit as you like)" }), story, send,
+    el("button", { type: "button", class: "linkish", text: "Cancel", onclick: () => done("") })].filter(Boolean));
+}
+
+// The read's unsure keys, as the measurements box names them: a doubtful site or
+// average depth flags that depth; stage and water_f keep their names.
+function measureFlags(unsure) {
+  const to = { clear_in: "ice_in", white_in: "white_in", snow_in: "snow_in" };
+  const out = new Set();
+  for (const k of unsure) {
+    const m = /^(?:average|sites\.\d)\.(clear_in|white_in|snow_in)$/.exec(k);
+    out.add(m ? to[m[1]] : k);
+  }
+  return out;
 }
 
 const KINDS = [["marsh", "Marsh"], ["river", "River"], ["slough", "Slough"], ["pond", "Pond"], ["other", "Other"]];

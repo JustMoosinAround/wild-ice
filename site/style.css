@@ -777,3 +777,13 @@ a { color: var(--accent); }
 .forecast > .linkish { align-self: flex-start; width: auto; text-align: left; font-size: 14px; }
 .feed-more { width: 100%; }
 .feed-more[hidden] { display: none; }
+/* Report: the raised center tab */
+#tabs .tab-report { color: var(--fg); }
+#tabs .tab-report svg { width: 40px; height: 40px; margin-top: -14px; }
+#tabs .tab-report circle { fill: var(--teal); stroke: var(--ice); stroke-width: 1.5; }
+#tabs .tab-report path { stroke: #fff; stroke-width: 2.5; stroke-linecap: round; }
+#tabs .tab-report[aria-current="page"] circle { stroke: var(--accent); }
+.lake-picker { margin: 10px 0 18px; }
+.lake-picker input { width: 100%; min-height: 44px; font-size: 16px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--fg); }
+.pick-lakes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.pick-lakes .act { width: 100%; text-align: left; padding: 0 12px; }
