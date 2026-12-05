@@ -2,6 +2,7 @@
 import { bootstrap, invite, join, me, redeem, revoke } from "./auth.js";
 import { HttpError, json, preflight, withCors } from "./http.js";
 import { getExport, getPhoto, postReport } from "./reports.js";
+import { readPage } from "./readpage.js";
 import { postComment } from "./comments.js";
 import { getLake } from "./lakes.js";
 import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewReport } from "./review.js";
@@ -69,6 +70,7 @@ const ROUTES = [
   ["POST", /^\/api\/invites$/, invite],
   ["POST", /^\/api\/friends\/([\w-]+)\/revoke$/, revoke],
   ["POST", /^\/api\/reports$/, postReport],
+  ["POST", /^\/api\/read-page$/, readPage],
   ["GET", /^\/api\/photos\/([\w-]+)$/, getPhoto],
   ["GET", /^\/api\/export$/, getExport],
   ["POST", /^\/api\/comments$/, postComment],
