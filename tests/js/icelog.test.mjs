@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   GRADES, isGoodGrade, getDevice, setDevice, clearDevice, queueReport, queuedReports,
   flushReports, loadLake, postComment, redeemInvite, inviteCodeFromHash, inviteCodeFromText,
-  makeReport, checkDevice, clearLegacy, inviteDecision, getSaved, setSaved, getSkated, account,
+  makeReport, checkDevice, clearLegacy, inviteDecision, getSaved, setSaved, getSkated, account, readPage,
 } from "../../site/icelog.js";
 
 function memStore() {
@@ -337,4 +337,26 @@ test("account calls send this phone's key; deleting the account or signing this 
   assert.equal((await account.remove(opts)).ok, true);
   assert.equal(f.calls.at(-1).url, `${BASE}/api/me/delete`);
   assert.equal(getDevice(s), null);
+});
+
+test("readPage sends the photo with the device key and returns the read", async () => {
+  const storage = memStore();
+  setDevice(storage, { key: "k1" });
+  const f = fakeFetch(async () => [200, { read: { page: "lake_visit_v2", lake: "Mirror Lake" } }]);
+  const r = await readPage({ jpegBase64: "abc" }, { fetch: f, storage, base: "https://w" });
+  assert.deepEqual(r, { ok: true, read: { page: "lake_visit_v2", lake: "Mirror Lake" } });
+  assert.equal(f.calls[0].url, "https://w/api/read-page");
+  assert.equal(f.calls[0].init.headers.Authorization, "Bearer k1");
+  assert.deepEqual(f.calls[0].body, { photo: "abc" });
+});
+
+test("readPage gives the worker's message, or no connection", async () => {
+  const storage = memStore();
+  setDevice(storage, { key: "k1" });
+  const busy = fakeFetch(async () => [503, { error: "The page reader is busy, try again later" }]);
+  assert.deepEqual(await readPage({ jpegBase64: "abc" }, { fetch: busy, storage, base: "" }),
+    { ok: false, error: "The page reader is busy, try again later" });
+  const down = async () => { throw new TypeError("offline"); };
+  assert.deepEqual(await readPage({ jpegBase64: "abc" }, { fetch: down, storage, base: "" }),
+    { ok: false, error: "No connection, try again" });
 });

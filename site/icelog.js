@@ -266,6 +266,18 @@ export async function addSpot(spot, { fetch, storage, base }) {
   }
 }
 
+// Read a photo of a field log page (worker: POST /api/read-page). Nothing is posted or kept.
+// Returns {ok, read} or {ok:false, error}.
+export async function readPage(photo, { fetch, storage, base }) {
+  try {
+    const res = await call(base, "/api/read-page", { fetch, method: "POST", body: { photo: photo.jpegBase64 },
+      token: getDevice(storage)?.key });
+    return res.status === 200 ? { ok: true, read: res.data.read } : { ok: false, error: res.data.error || "Couldn't read the page" };
+  } catch {
+    return { ok: false, error: "No connection, try again" };
+  }
+}
+
 // Signed-in calls for Connect Strava. Each returns {status, data}.
 export const strava = {
   status: (o) => call(o.base, "/api/strava", { fetch: o.fetch, token: getDevice(o.storage)?.key }),
