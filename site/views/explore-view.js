@@ -1,6 +1,6 @@
-// Explore (home): rows of lakes and photos worth a look, AllTrails-style.
-import { badges, bigIce, comingIn, evidenceLine, inLakes, outlinePath, sortLakes } from "../explore.js";
-import { POPULAR } from "../popular.js";
+// Explore (home): today's ice on top (lakes in, lakes coming in, a nudge to report),
+// then one Latest feed of trip reports, photos and forecast posts.
+import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, sortLakes, todayCounts } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -77,62 +77,60 @@ export function lakeCard(d, opts, sub) {
   const chip = el("span", { class: "dot-chip" }, el("i", { style: `background:${st.fill};border-color:${st.line}` }), st.text);
   return el("li", {}, el("button", { type: "button", class: "card", onclick: () => opts.openLake(d.id) },
     art, el("span", { class: "card-body" }, el("b", { class: "card-name", text: d.name }), chip,
-      sub ? el("span", { class: "card-sub", text: sub }) : null)));
+      sub == null ? null : typeof sub === "string" ? el("span", { class: "card-sub", text: sub }) : sub)));
 }
 
-function row(title, items, opts, subOf, more) {
-  if (!items.length) return null;
-  return el("section", { class: "home-row row-" + title.toLowerCase().replace(/[^a-z]+/g, "-") },
-    el("div", { class: "row-head" }, el("h2", { text: title }), more || null),
-    el("ol", { class: "rail" }, ...items.map((d) => lakeCard(d, opts, subOf(d)))));
+function section(title, cls, more, ...kids) {
+  return el("section", { class: "home-sec " + cls },
+    el("div", { class: "row-head" }, el("h2", { text: title }), more || null), ...kids);
+}
+
+function dot(st) {
+  return el("i", { class: "dot", style: `background:${st.fill};border-color:${st.line}` });
 }
 
 // opts: {status, props, ctx: {runDate, skated}, openLake(id), photoUrl(d), styleOf(label),
-//        geometry(id), here(), locate(done), saved: string[], renderTrips(mount, limit), openTrips(),
-//        onSeason(label), onMap()}
+//        geometry(id), bestAvailable(d), onMap(), onReport()}
 export function renderExplore(mount, opts) {
   const { status, props, ctx } = opts;
   const lakes = status.lakes;
   const acres = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
-  // What we last saw and when (satellite or a skater), then the size.
-  const ac = (d) => [evidenceLine(d, ctx.runDate).text, acres(d)].filter(Boolean).join(" · ");
+  const counts = todayCounts(lakes);
   const kids = [];
 
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Anchorage" });
+  kids.push(el("section", { class: "today" },
+    el("h1", { text: today }),
+    el("p", { class: "today-what", text: "Where the ice looks skateable in Southcentral Alaska, forecast from satellite and weather and checked by skaters." }),
+    el("div", { class: "today-pills" },
+      el("span", { class: "pill" }, dot(opts.styleOf("likely_black_ice")), `${counts.in} ${counts.in === 1 ? "lake" : "lakes"} in`),
+      counts.coming ? el("span", { class: "pill" }, dot(opts.styleOf("freezing")), `${counts.coming} coming in`) : null,
+      status.run_date ? el("span", { class: "pill quiet", text: `Forecast ${shortDate(status.run_date)}` }) : null)));
+
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
-  // Wide screens: the two short rows side by side, so the space gets used.
-  const pair = el("div", { class: "home-pair" },
-    row("In now", inList, opts, (d) => [badges(d, props, ctx)[0], evidenceLine(d, ctx.runDate).text].filter(Boolean).join(" · "),
-      el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap })),
-    row("Coming in", comingIn(lakes), opts, (d) => [evidenceLine(d, ctx.runDate).text, d.thickness_cm ? `~${Math.round(d.thickness_cm)} cm` : ""].filter(Boolean).join(" · ")));
-  kids.push(pair);
-  kids.push(row("Popular places", POPULAR.filter((id) => id && lakes[id] && !lakes[id].hidden).map((id) => ({ id, ...lakes[id] })), opts, ac));
+  const sub = (d) => el("span", { class: "card-sub" },
+    isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
+    acres(d) ? el("br") : null, acres(d));
+  const inNow = section("In now", "sec-in", el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
+    inList.length ? el("ol", { class: "in-grid" }, ...inList.map((d) => lakeCard(d, opts, sub(d))))
+      : el("p", { class: "meta", text: "Nothing looks in today." }));
 
-  const trips = el("div", { class: "trips-box" });
-  kids.push(el("section", { class: "home-row" }, el("div", { class: "row-head" }, el("h2", { text: "Trip reports" }),
-    el("button", { type: "button", class: "linkish", text: "See all", onclick: opts.openTrips })), trips));
-  opts.renderTrips(trips, 3);
+  const soon = comingIn(lakes, 5);
+  const coming = soon.length ? section("Coming in", "sec-coming", null,
+    el("ol", { class: "coming-list" }, ...soon.map((d) => el("li", {}, el("button", { type: "button", onclick: () => opts.openLake(d.id) },
+      outlineArt(opts.geometry(d.id), opts.styleOf(d.label)),
+      el("span", { class: "coming-name" }, el("b", { text: d.name }), el("span", { class: "card-sub", text: evidenceLine(d, ctx.runDate).text })),
+      d.thickness_cm ? el("span", { class: "cm", text: `~${Math.round(d.thickness_cm)} cm` }) : null))))) : null;
 
-  // Latest skater photos across lakes: filled in when they load.
-  const pics = el("ol", { class: "rail photo-rail" });
-  const picRow = el("section", { class: "home-row", hidden: true }, el("div", { class: "row-head" }, el("h2", { text: "Latest photos" })), pics);
-  kids.push(picRow);
-  opts.loadPhotos().then((list) => {
-    const per = {};
-    const known = (list || []).filter((p) => lakes[p.lake_id] && (per[p.lake_id] = (per[p.lake_id] || 0) + 1) <= 2); // mix lakes
-    if (!known.length) return;
-    for (const p of known) {
-      const img = el("img", { class: "card-photo", src: opts.photoSrc(p.public_id), alt: "", loading: "lazy" });
-      pics.append(el("li", {}, el("button", { type: "button", class: "card", onclick: () => opts.openLake(p.lake_id) }, img,
-        el("span", { class: "card-body" }, el("b", { class: "card-name", text: lakes[p.lake_id].name }),
-          el("span", { class: "card-sub", text: `${p.credit || "A skater"} · ${opts.photoDay(p.created_at)}` })))));
-    }
-    picRow.hidden = false;
-  }).catch(() => {});
+  // Nothing in: what's coming in is the news, so it goes first.
+  kids.push(...(inList.length ? [inNow, coming] : [coming, inNow]));
 
-  const saved = (opts.saved || []).filter((id) => lakes[id]).map((id) => ({ id, ...lakes[id] }));
-  kids.push(row("Your lakes", saved, opts, ac));
-  kids.push(row("Big ice to watch", bigIce(lakes, props), opts, ac));
-  // Every other section on a lighter band, so sections read as separate blocks.
-  kids.filter(Boolean).forEach((k, i) => k.classList.toggle("band", i % 2 === 1));
+  kids.push(el("div", { class: "report-prompt" },
+    el("p", {}, el("b", { text: "Been out on the ice?" }),
+      "A quick report, photo or GPS track tells everyone what it's really like and makes the forecast better."),
+    el("button", { type: "button", class: "act on", text: "Report a trip", onclick: opts.onReport })));
+
+  const feed = el("div", { class: "feed" });
+  kids.push(section("Latest", "sec-latest", null, feed));
   mount.replaceChildren(...kids.filter(Boolean));
 }

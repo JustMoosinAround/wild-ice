@@ -139,6 +139,11 @@ export function comingIn(lakes, n = 10) {
     .map(([id, d]) => ({ id, ...d })).sort((a, b) => (b.thickness_cm || 0) - (a.thickness_cm || 0)).slice(0, n);
 }
 
+// The two numbers at the top of the home page: lakes in, and lakes coming in.
+export function todayCounts(lakes) {
+  return { in: inLakes(lakes).length, coming: comingIn(lakes, 5).length };
+}
+
 function km(a, b) {
   const r = Math.PI / 180;
   const h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
@@ -149,12 +154,6 @@ function km(a, b) {
 export function nearest(lakes, props, here, n = 10) {
   return Object.entries(lakes).filter(([id, d]) => !d.hidden && d.label !== "open_water" && props[id]?.lat != null)
     .map(([id, d]) => ({ id, ...d, mi: km(here, props[id]) * 0.621371 })).sort((a, b) => a.mi - b.mi).slice(0, n);
-}
-
-// The biggest lakes that aren't open water.
-export function bigIce(lakes, props, n = 10) {
-  return Object.entries(lakes).filter(([id, d]) => !d.hidden && d.label !== "open_water" && props[id]?.area_acres)
-    .map(([id, d]) => ({ id, ...d })).sort((a, b) => props[b.id].area_acres - props[a.id].area_acres).slice(0, n);
 }
 
 // An SVG path of a lake outline (GeoJSON Polygon/MultiPolygon) fitted to a w x h box.
