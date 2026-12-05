@@ -757,3 +757,16 @@ a { color: var(--accent); }
 .report-prompt p { flex: 1 1 260px; margin: 0; font-size: 14px; color: #cfe6ec; }
 .report-prompt p b { display: block; font-size: 16px; color: var(--fg); margin-bottom: 2px; }
 .report-prompt .act { padding: 0 18px; font-weight: 600; }
+.feed-list { margin-bottom: 12px; }
+.post-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.post-photos button { padding: 0; border: 0; background: none; cursor: pointer; }
+.post-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.forecast { background: linear-gradient(0deg, var(--surface), #0d1f26); }
+.forecast-mark { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface2); border: 1px solid var(--line2); color: var(--accent); }
+.forecast-mark svg { width: 18px; height: 18px; }
+.forecast-box { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--muted); }
+.forecast-box .card-art { width: 84px; height: 48px; aspect-ratio: auto; flex: none; background: none; }
+.forecast > .linkish { align-self: flex-start; width: auto; text-align: left; font-size: 14px; }
+.feed-more { width: 100%; }
+.feed-more[hidden] { display: none; }
