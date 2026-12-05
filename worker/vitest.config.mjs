@@ -6,6 +6,8 @@ export default defineConfig(async () => {
   return {
     plugins: [cloudflareTest({
       wrangler: { configPath: "./wrangler.toml" },
+      // Tests never reach Cloudflare: the AI binding (page reader) is faked in its tests.
+      remoteBindings: false,
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: migrations,
