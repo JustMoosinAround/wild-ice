@@ -33,3 +33,4 @@ wildice = ["evalscripts/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so plain `pytest` (as in CI) can import tests.* and tools.*
