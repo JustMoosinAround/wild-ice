@@ -110,6 +110,21 @@ describe("read-page", () => {
     expect((await r.json()).error).toBe("The page reader is busy, try again later");
   });
 
+  it("accepts a model's one-time license, then reads", async () => {
+    const fk = await friend(await owner());
+    const calls = [];
+    let agreed = false;
+    const ai = { async run(model, input) {
+      calls.push(input.prompt === "agree" ? "agree" : "read");
+      if (input.prompt === "agree") { agreed = true; return { response: "Thank you for agreeing" }; }
+      if (!agreed) throw new Error("5016: Prior to using this model, you must submit the prompt 'agree'");
+      return { response: JSON.stringify(GOOD) };
+    } };
+    const r = await read(fk, ai);
+    expect(r.status).toBe(200);
+    expect(calls).toEqual(["read", "agree", "read"]);
+  });
+
   it("bad photo is a 400", async () => {
     const fk = await friend(await owner());
     const ai = fakeAI(JSON.stringify(GOOD));
