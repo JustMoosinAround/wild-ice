@@ -373,6 +373,13 @@ button.kudos.on { background: var(--teal); border-color: var(--teal); }
 .measure { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
 .measure input { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .measure input::placeholder { font-size: 12px; }
+/* Paper page: fields the reader wasn't sure of, to check before posting. */
+.unsure { border-left: 3px solid var(--warn-fg); padding-left: 8px; }
+.page-card .page-img { max-height: 40vh; max-width: 100%; align-self: flex-start; border-radius: 8px; border: 1px solid var(--line2); cursor: zoom-in; }
+.page-card .page-img.wide { max-height: none; width: 100%; cursor: zoom-out; }
+.page-card input[type=date] { min-height: 44px; font-size: 16px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.page-card .lake-chips { flex-wrap: wrap; }
+.page-card button.act:disabled { opacity: .45; }
 .story-in { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
 
 /* member-added spots: a diamond pin */

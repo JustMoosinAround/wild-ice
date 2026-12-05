@@ -455,6 +455,9 @@ def how_to(c, page):
         "  made it rough, anything unusual.",
         "Tick Entered in the Ice Log at the bottom of the visit page.",
     ], numbered=True)
+    y -= 4
+    text(c, X0, y, "Or skip the typing: on the Upload tab, photograph the page and", 7.2)
+    text(c, X0, y - 9.8, "check what it read before you post.", 7.2)
     footer(c, page)
 
 

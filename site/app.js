@@ -6,6 +6,7 @@ import { GLOSSARY } from "./glossary.js";
 import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
 import { renderUpload } from "./views/upload-view.js";
+import { measuresBox } from "./views/measures.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
@@ -16,7 +17,7 @@ import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, 
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
-  GRADES, STAGES, flushReports, getDevice, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
+  GRADES, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
@@ -625,7 +626,7 @@ function detailsForm(id, p) {
       photoMsg.textContent = "Couldn't read that photo";
     }
   });
-  form.append(note, measuresBox(id, p),
+  form.append(note, measuresBox(p, () => renderPanel(id)),
     el("label", { class: "act file-label", for: "rep-photo", text: p.photo ? "📷 Change photo" : "📷 Add photo" }), photo, photoMsg);
   if (!(p.photo && p.photo.gps)) {
     const where = el("button", { type: "button", class: "act", text: p.gps ? "Location added ✓" : "Use my location" });
@@ -642,41 +643,6 @@ function detailsForm(id, p) {
   form.append(el("button", { class: "act", type: "submit", text: "Post trip report" }));
   form.addEventListener("submit", (e) => { e.preventDefault(); p.story = note.value.trim(); commitReport(); });
   return form;
-}
-
-// Optional measurements for the ice model, folded away unless opened. Inches and °F.
-const MEASURE_INPUTS = [
-  ["ice_in", "Clear ice", "in", "Black ice under any white layer"],
-  ["white_in", "White ice on top", "in", "Snow ice or refrozen slush"],
-  ["snow_in", "Snow on the ice", "in", "Average of a few places"],
-  ["water_f", "Water temp near shore", "°F", "About 4 in down"],
-];
-
-function measuresBox(id, p) {
-  const m = p.measures || (p.measures = {});
-  const box = el("details", { class: "measures" });
-  if (p.measOpen || Object.values(m).some((v) => v !== "" && v != null)) box.open = true;
-  box.addEventListener("toggle", () => { p.measOpen = box.open; });
-  box.append(el("summary", { text: "Measurements (optional)" }));
-  const chips = el("div", { class: "stages", role: "radiogroup", "aria-label": "Freeze-up stage" });
-  for (const [s, label] of STAGES) {
-    chips.append(el("button", {
-      type: "button", class: "grade" + (m.stage === s ? " sel" : ""), role: "radio",
-      "aria-checked": String(m.stage === s), text: label,
-      onclick: () => { m.stage = m.stage === s ? null : s; p.measOpen = true; renderPanel(id); },
-    }));
-  }
-  box.append(el("p", { class: "meta", text: "Freeze-up" }), chips);
-  const grid = el("div", { class: "measure-grid" });
-  for (const [key, label, unit, hint] of MEASURE_INPUTS) {
-    const input = el("input", { type: "number", inputmode: "decimal", step: "any", min: key === "water_f" ? "30" : "0",
-      "aria-label": `${label} (${unit})`, placeholder: hint });
-    input.value = m[key] ?? "";
-    input.addEventListener("input", () => { m[key] = input.value; });
-    grid.append(el("label", { class: "measure" }, el("span", { text: `${label} (${unit})` }), input));
-  }
-  box.append(grid);
-  return box;
 }
 
 const scripts = new Map();
@@ -1691,6 +1657,16 @@ function renderTab() {
   } else if (tab === "upload") {
     renderUpload($("upload-view"), { joined: canLog(), features: [...features, ...spotFeatures], storage: store,
       sharedLink: takeShared(),
+      page: WORKER_URL ? {
+        lakes: () => {
+          const sizes = {};
+          for (const f of features) sizes[f.properties.id] = f.properties.area_acres;
+          const pool = {};
+          for (const [id, d] of Object.entries(status.lakes)) pool[id] = { name: d.name, area_acres: sizes[id] };
+          return pool;
+        },
+        prepPhoto, readPage: (photo) => readPage(photo, ICELOG), today: todayLocal,
+      } : null,
       strava: STRAVA_CLIENT_ID ? {
         status: () => strava.status(ICELOG), activities: () => strava.activities(ICELOG),
         points: (id) => strava.points(id, ICELOG), disconnect: () => strava.disconnect(ICELOG),
