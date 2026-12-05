@@ -8,7 +8,7 @@ import { composeForm, renderForum, renderLakeTopics, renderThread } from "./view
 import { renderUpload } from "./views/upload-view.js";
 import { measuresBox } from "./views/measures.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
-import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
+import { skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
@@ -590,7 +590,7 @@ function reportSection(id) {
     }, sw, c.text));
   }
   box.append(grid,
-        el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("upload"); } }));
+        el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
 }
 
@@ -853,7 +853,7 @@ function stravaAuthorize() {
 async function stravaReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") || !q.has("scope") || !STRAVA_CLIENT_ID) return false;
-  history.replaceState(null, "", location.pathname + "#tab=upload");
+  history.replaceState(null, "", location.pathname + "#tab=report");
   let want = null;
   try { want = sessionStorage.getItem("wildice.stravaState"); } catch { /* fine */ }
   if (want && q.get("state") !== want) { showMsg("Strava sign-in didn't match, try Connect again."); return true; }
@@ -1476,7 +1476,7 @@ function propsById() {
   return out;
 }
 
-const TABS = ["explore", "map", "forum", "mine", "upload"];
+const TABS = ["explore", "map", "report", "forum", "mine"];
 let tab = "explore";
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
@@ -1488,7 +1488,30 @@ async function loadMine() {
   markSaved();
   skatedRows = sk;
   skated = sk ? new Set(sk.map((r) => r.lake_id)) : null;
-  renderTab();
+  // Only My lakes shows these lists. Redrawing other tabs would reset the feed, or wipe
+  // a report someone is in the middle of on the Report tab.
+  if (tab === "mine") renderTab();
+}
+
+// The Latest feed, kept a few minutes so coming back to Explore doesn't reload it.
+const FEED_TTL_MS = 5 * 60 * 1000;
+const FEED_TIMEOUT_MS = 10000;
+let feedCache = null; // {at, promise}
+
+function timeout(p, ms) {
+  return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+}
+
+function exploreFeed() {
+  if (feedCache && Date.now() - feedCache.at < FEED_TTL_MS) return feedCache.promise;
+  const promise = (WORKER_URL ? Promise.all([
+    timeout(loadFeed(ICELOG), FEED_TIMEOUT_MS).catch(() => null),
+    timeout(fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()), FEED_TIMEOUT_MS).then((d) => d.photos || []).catch(() => []),
+  ]) : Promise.resolve([null, []])).then(([reports, photos]) => ({ reports, photos }));
+  feedCache = { at: Date.now(), promise };
+  // A failed load isn't kept: try again next time.
+  promise.then(({ reports }) => { if (reports === null && feedCache?.promise === promise) feedCache = null; });
+  return promise;
 }
 
 // Flip just the Save button: re-rendering the page would reload Field Notes and lose
@@ -1627,26 +1650,16 @@ function showCompose(cat, lakeId) {
 
 function renderTab() {
   if (tab === "explore") {
-    const tripLoad = { ...tripOpts(true), load: () => loadFeed(ICELOG) };
     renderExplore($("explore-view"), {
       status, props: propsById(), ctx: { runDate: status.run_date, skated },
       onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); showTab("map"); },
-      onSeason: (label) => { setFilter({ ...defaults(), labels: [label] }); showTab("map"); },
+      onReport: () => showTab("report"),
+      trip: tripOpts(true),
+      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+      loadFeed: exploreFeed,
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
-      saved: [...savedIds],
-      here: () => here,
-      locate: () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((pos) => { here = { lat: pos.coords.latitude, lon: pos.coords.longitude }; renderTab(); },
-          () => showMsg("Location is off."), { maximumAge: 600000, timeout: 15000 });
-      },
-      renderTrips: (mount, limit) => renderTrips(mount, tripLoad, limit),
-      loadPhotos: () => fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos),
-      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
-      photoDay,
-      openTrips: () => { const box = el("div", { class: "trips-box" }); openPage("Trip reports", box); renderTrips(box, tripLoad); },
     });
   } else if (tab === "forum") {
     if (WORKER_URL) renderForum($("forum-view"), forumOpts());
@@ -1654,8 +1667,10 @@ function renderTab() {
     renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null });
-  } else if (tab === "upload") {
-    renderUpload($("upload-view"), { joined: canLog(), features: [...features, ...spotFeatures], storage: store,
+  } else if (tab === "report") {
+    renderUpload($("upload-view"), { joined: canLog(),
+      lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed)),
+      openLake: (id) => openLake(id, true), features: [...features, ...spotFeatures], storage: store,
       sharedLink: takeShared(),
       page: WORKER_URL ? {
         lakes: () => {
@@ -1684,17 +1699,18 @@ function renderTab() {
         }
         return r;
       },
-      queue: (r) => { queueReport(store, r); sendQueue(); setTimeout(loadMine, 4000); },
+      queue: (r) => { queueReport(store, r); sendQueue(); feedCache = null; setTimeout(loadMine, 4000); },
       onJoin: () => { location.hash = "#join"; } });
   }
 }
 
 function showTab(name) {
+  if (name === "upload") name = "report"; // old links and bookmarks
   tab = TABS.includes(name) ? name : "explore";
-  if (tab !== "upload") sharedLink = null;
+  if (tab !== "report") sharedLink = null;
   $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
-  $("upload-view").hidden = tab !== "upload";
+  $("upload-view").hidden = tab !== "report";
   $("forum-view").hidden = tab !== "forum";
   $("map").classList.toggle("off", tab !== "map");
   document.body.dataset.tab = tab;
@@ -2009,9 +2025,9 @@ async function main() {
       history.replaceState(null, "", "#tab=" + b.dataset.tab);
       showTab(b.dataset.tab);
     });
-    if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=upload");
+    if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=report");
     const fromStrava = await stravaReturn();
-    showTab(sharedLink || fromStrava ? "upload" : location.hash.startsWith("#lake=") ? "map" : "explore");
+    showTab(sharedLink || fromStrava ? "report" : location.hash.startsWith("#lake=") ? "map" : "explore");
     loadMine();
     if (WORKER_URL) {
       const me = el("a", { id: "me-btn", href: "#account", class: "me-btn" });
