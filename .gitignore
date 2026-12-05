@@ -9,3 +9,6 @@ backtest.local.yaml
 worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
+
+# Field log page photos for tools/try_read_page.py (personal skating data)
+page-photos/
