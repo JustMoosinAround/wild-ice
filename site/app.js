@@ -7,7 +7,7 @@ import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
 import { renderUpload } from "./views/upload-view.js";
 import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
-import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
+import { skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
@@ -1522,7 +1522,30 @@ async function loadMine() {
   markSaved();
   skatedRows = sk;
   skated = sk ? new Set(sk.map((r) => r.lake_id)) : null;
-  renderTab();
+  // Only My lakes shows these lists. Redrawing other tabs would reset the feed, or wipe
+  // a report someone is in the middle of on the Report tab.
+  if (tab === "mine") renderTab();
+}
+
+// The Latest feed, kept a few minutes so coming back to Explore doesn't reload it.
+const FEED_TTL_MS = 5 * 60 * 1000;
+const FEED_TIMEOUT_MS = 10000;
+let feedCache = null; // {at, promise}
+
+function timeout(p, ms) {
+  return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+}
+
+function exploreFeed() {
+  if (feedCache && Date.now() - feedCache.at < FEED_TTL_MS) return feedCache.promise;
+  const promise = (WORKER_URL ? Promise.all([
+    timeout(loadFeed(ICELOG), FEED_TIMEOUT_MS).catch(() => null),
+    timeout(fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()), FEED_TIMEOUT_MS).then((d) => d.photos || []).catch(() => []),
+  ]) : Promise.resolve([null, []])).then(([reports, photos]) => ({ reports, photos }));
+  feedCache = { at: Date.now(), promise };
+  // A failed load isn't kept: try again next time.
+  promise.then(({ reports }) => { if (reports === null && feedCache?.promise === promise) feedCache = null; });
+  return promise;
 }
 
 // Flip just the Save button: re-rendering the page would reload Field Notes and lose
@@ -1667,10 +1690,7 @@ function renderTab() {
       onReport: () => showTab("report"),
       trip: tripOpts(true),
       photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
-      loadFeed: () => (WORKER_URL ? Promise.all([
-        loadFeed(ICELOG).catch(() => null),
-        fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
-      ]) : Promise.resolve([null, []])).then(([reports, photos]) => ({ reports, photos })),
+      loadFeed: exploreFeed,
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
@@ -1703,7 +1723,7 @@ function renderTab() {
         }
         return r;
       },
-      queue: (r) => { queueReport(store, r); sendQueue(); setTimeout(loadMine, 4000); },
+      queue: (r) => { queueReport(store, r); sendQueue(); feedCache = null; setTimeout(loadMine, 4000); },
       onJoin: () => { location.hash = "#join"; } });
   }
 }

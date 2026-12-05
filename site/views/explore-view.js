@@ -112,7 +112,7 @@ export function renderExplore(mount, opts) {
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
   const sub = (d) => el("span", { class: "card-sub" },
-    isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
+    isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · not reported yet" }) : evidenceLine(d, ctx.runDate).text,
     acres(d) ? el("br") : null, acres(d));
   const inNow = section("In now", "sec-in", el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
     inList.length ? el("ol", { class: "in-grid" }, ...inList.map((d) => lakeCard(d, opts, sub(d))))
@@ -170,7 +170,7 @@ function forecastPost(it, opts) {
   path.setAttribute("d", PULSE); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2");
   svg.append(path);
   const words = [it.thickness_cm != null ? `Est. ${Math.round(it.thickness_cm)} cm thick.` : "",
-    it.unreported ? "No one has reported since, so this is the forecast's best guess." : ""].filter(Boolean).join(" ");
+    it.unreported ? "No skater has confirmed it yet, so this is the forecast's best guess." : ""].filter(Boolean).join(" ");
   return el("li", { class: "trip post forecast" },
     el("div", { class: "trip-head" }, el("span", { class: "forecast-mark" }, svg),
       el("span", { class: "trip-who" },

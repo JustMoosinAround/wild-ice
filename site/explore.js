@@ -141,7 +141,7 @@ export function comingIn(lakes, n = 10) {
 
 // The two numbers at the top of the home page: lakes in, and lakes coming in.
 export function todayCounts(lakes) {
-  return { in: inLakes(lakes).length, coming: comingIn(lakes, 5).length };
+  return { in: inLakes(lakes).length, coming: comingIn(lakes, Infinity).length };
 }
 
 function km(a, b) {
