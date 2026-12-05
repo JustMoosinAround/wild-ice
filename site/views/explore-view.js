@@ -1,5 +1,7 @@
 // Explore (home): today's ice on top (lakes in, lakes coming in, a nudge to report),
 // then one Latest feed of trip reports, photos and forecast posts.
+import { FEED_PAGE, buildFeed } from "../feed.js";
+import { tripCard } from "./trips-view.js";
 import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, sortLakes, todayCounts } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -90,7 +92,8 @@ function dot(st) {
 }
 
 // opts: {status, props, ctx: {runDate, skated}, openLake(id), photoUrl(d), styleOf(label),
-//        geometry(id), bestAvailable(d), onMap(), onReport()}
+//        geometry(id), bestAvailable(d), onMap(), onReport(),
+//        loadFeed(), trip: tripCard opts, photoSrc(id)}
 export function renderExplore(mount, opts) {
   const { status, props, ctx } = opts;
   const lakes = status.lakes;
@@ -133,4 +136,76 @@ export function renderExplore(mount, opts) {
   const feed = el("div", { class: "feed" });
   kids.push(section("Latest", "sec-latest", null, feed));
   mount.replaceChildren(...kids.filter(Boolean));
+  if (opts.loadFeed) renderFeed(feed, opts);
+}
+
+const PULSE = "M3 12h4l3-8 4 16 3-8h4";
+
+function lakeLink(id, opts) {
+  return el("button", { type: "button", class: "linkish", text: opts.status.lakes[id]?.name || "A lake", onclick: () => opts.openLake(id) });
+}
+
+// Featured photos one person added at a lake on one day.
+function photosPost(it, opts) {
+  const n = it.ids.length;
+  const grid = el("div", { class: "post-photos" }, ...it.ids.map((id) => {
+    const img = el("img", { src: opts.photoSrc(id), alt: "", loading: "lazy" });
+    img.addEventListener("error", () => img.remove(), { once: true });
+    return el("button", { type: "button", "aria-label": "Open the lake", onclick: () => opts.openLake(it.lake_id) }, img);
+  }));
+  return el("li", { class: "trip post" },
+    el("div", { class: "trip-head" }, opts.trip.avatar({ name: it.credit, avatar: it.avatar }),
+      el("span", { class: "trip-who" },
+        el("span", {}, el("b", { text: it.credit || "A skater" }), ` added ${n} ${n === 1 ? "photo" : "photos"} at `, lakeLink(it.lake_id, opts)),
+        el("span", { class: "meta", text: shortDate(it.day) }))),
+    grid);
+}
+
+// The forecast says a lake came in. Until someone reports, say it's only the forecast.
+function forecastPost(it, opts) {
+  const d = opts.status.lakes[it.lake_id];
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", PULSE); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2");
+  svg.append(path);
+  const words = [it.thickness_cm != null ? `Est. ${Math.round(it.thickness_cm)} cm thick.` : "",
+    it.unreported ? "No one has reported since, so this is the forecast's best guess." : ""].filter(Boolean).join(" ");
+  return el("li", { class: "trip post forecast" },
+    el("div", { class: "trip-head" }, el("span", { class: "forecast-mark" }, svg),
+      el("span", { class: "trip-who" },
+        el("span", {}, lakeLink(it.lake_id, opts), " looks skateable"),
+        el("span", { class: "meta", text: `Forecast · ${shortDate(it.day)}` }))),
+    words ? el("div", { class: "forecast-box" }, outlineArt(opts.geometry(it.lake_id), opts.styleOf(d.label)), el("span", { text: words })) : null,
+    it.unreported ? el("button", { type: "button", class: "linkish", text: "Skated it? Be the first to report", onclick: () => opts.openLake(it.lake_id) }) : null);
+}
+
+function post(it, opts) {
+  if (it.kind === "trip") return tripCard(it.report, opts.trip);
+  if (it.kind === "photos") return photosPost(it, opts);
+  return forecastPost(it, opts);
+}
+
+// opts.loadFeed() -> Promise<{reports: [] | null (failed), photos: []}>
+export async function renderFeed(mount, opts) {
+  mount.replaceChildren(el("p", { class: "meta", text: "Loading…" }));
+  const { reports, photos } = await opts.loadFeed().catch(() => ({ reports: null, photos: [] }));
+  const items = buildFeed({ reports, photos, lakes: opts.status.lakes, runDate: opts.status.run_date });
+  if (!items.length) {
+    mount.replaceChildren(el("p", { class: "meta", text: reports === null ? "Couldn't load. Try again later." : "No trip reports yet." }));
+    return;
+  }
+  const list = el("ol", { class: "trips feed-list" });
+  let shown = 0;
+  const more = el("button", { type: "button", class: "act small feed-more", text: "See more" });
+  const page = () => {
+    list.append(...items.slice(shown, shown + FEED_PAGE).map((it) => post(it, opts)));
+    shown += FEED_PAGE;
+    more.hidden = shown >= items.length;
+  };
+  more.addEventListener("click", page);
+  page();
+  const kids = [list, more];
+  if (reports === null) kids.push(el("p", { class: "meta", text: "Couldn't load trip reports. Try again later." }));
+  mount.replaceChildren(...kids);
 }
