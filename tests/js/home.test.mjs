@@ -20,6 +20,12 @@ test("today counts", () => {
   assert.deepEqual(todayCounts({}), { in: 0, coming: 0 });
 });
 
+test("coming-in count is every freezing lake, not the 5 the list shows", () => {
+  const many = Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`f${i}`, { name: `F${i}`, label: "freezing" }]));
+  many.h = { name: "H", label: "freezing", hidden: true };
+  assert.equal(todayCounts(many).coming, 18);
+});
+
 test("lake outline fits its box", () => {
   const sq = { type: "Polygon", coordinates: [[[-150, 61], [-149.99, 61], [-149.99, 61.01], [-150, 61.01], [-150, 61]]] };
   const d = outlinePath(sq, 160, 90, 8);
