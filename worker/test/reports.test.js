@@ -60,6 +60,17 @@ describe("reports", () => {
     expect((await post({ idem_key: "" })).status).toBe(400);
   });
 
+  it("paper reports may be up to 10 years old", async () => {
+    const fk = await friend(await owner());
+    const post = (b) => call("POST", "/api/reports", { body: report(b), token: fk });
+    const daysAgo = (n) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10);
+    expect((await post({ via: "paper", day: daysAgo(400) })).status).toBe(200);
+    expect((await post({ day: daysAgo(400) })).status).toBe(400); // still 14 days without paper
+    expect((await post({ via: "paper", day: daysAgo(3700) })).status).toBe(400);
+    expect((await post({ via: "fax" })).status).toBe(400);
+    expect((await exported()).map((r) => r.via)).toContain("paper");
+  });
+
   it("field measurements are saved and exported", async () => {
     const fk = await friend(await owner());
     const m = { ice_cm: 10.2, white_ice_cm: 2.5, snow_cm: 3, water_c: 1.5, stage: "full" };
