@@ -133,6 +133,18 @@ function firstObject(answer) {
   return null;
 }
 
+// Some models (Llama 3.2 Vision) answer every call with "submit the prompt 'agree'" until
+// their license has been accepted once for the account; accept it and ask again.
+async function runModel(env, model, input) {
+  try {
+    return await env.AI.run(model, input);
+  } catch (e) {
+    if (!/'agree'/i.test(String(e && e.message))) throw e;
+    await env.AI.run(model, { prompt: "agree" });
+    return env.AI.run(model, input);
+  }
+}
+
 export async function readPage(env, request) {
   const f = await requireDevice(env, request);
   const body = await readJson(request);
@@ -145,7 +157,7 @@ export async function readPage(env, request) {
   await env.DB.prepare("INSERT INTO page_reads (friend_id, created_at) VALUES (?, ?)").bind(f.id, now()).run();
   let answer;
   try {
-    answer = (await env.AI.run(model, INPUTS[model](body.photo, bytes)))?.response;
+    answer = (await runModel(env, model, INPUTS[model](body.photo, bytes)))?.response;
   } catch {
     throw new HttpError(503, "The page reader is busy, try again later");
   }
