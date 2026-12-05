@@ -1661,26 +1661,13 @@ function showCompose(cat, lakeId) {
 
 function renderTab() {
   if (tab === "explore") {
-    const tripLoad = { ...tripOpts(true), load: () => loadFeed(ICELOG) };
     renderExplore($("explore-view"), {
       status, props: propsById(), ctx: { runDate: status.run_date, skated },
       onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); showTab("map"); },
-      onSeason: (label) => { setFilter({ ...defaults(), labels: [label] }); showTab("map"); },
+      onReport: () => showTab("report"),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
-      saved: [...savedIds],
-      here: () => here,
-      locate: () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((pos) => { here = { lat: pos.coords.latitude, lon: pos.coords.longitude }; renderTab(); },
-          () => showMsg("Location is off."), { maximumAge: 600000, timeout: 15000 });
-      },
-      renderTrips: (mount, limit) => renderTrips(mount, tripLoad, limit),
-      loadPhotos: () => fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos),
-      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
-      photoDay,
-      openTrips: () => { const box = el("div", { class: "trips-box" }); openPage("Trip reports", box); renderTrips(box, tripLoad); },
     });
   } else if (tab === "forum") {
     if (WORKER_URL) renderForum($("forum-view"), forumOpts());
