@@ -33,7 +33,9 @@ export function buildFeed({ reports, photos, lakes, runDate }) {
   }
   for (const d of inLakes(lakes)) {
     if (!d.came_in || (runDate && d.came_in > runDate)) continue;
-    items.push({ kind: "forecast", day: d.came_in, lake_id: d.id, thickness_cm: d.thickness_cm ?? null, unreported: !reportedSince(d, d.came_in) });
+    // Marshes and rivers carry 0: no estimate, not 0 cm.
+    const cm = d.thickness_cm > 0 ? d.thickness_cm : null;
+    items.push({ kind: "forecast", day: d.came_in, lake_id: d.id, thickness_cm: cm, unreported: !reportedSince(d, d.came_in) });
   }
   return items.sort((a, b) => b.day.localeCompare(a.day) || ORDER[a.kind] - ORDER[b.kind]);
 }

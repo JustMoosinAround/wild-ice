@@ -41,3 +41,8 @@ test("empty inputs give an empty feed", () => {
   assert.deepEqual(buildFeed({ reports: [], photos: [], lakes: {}, runDate: "2026-12-04" }), []);
   assert.deepEqual(buildFeed({ reports: null, photos: null, lakes, runDate: "2026-12-04" }).map((i) => i.kind), ["forecast", "forecast"]);
 });
+
+test("no thickness estimate is null, not 0 cm", () => {
+  const f = buildFeed({ reports: [], photos: [], lakes: { m: { name: "Marsh", label: "likely_black_ice", came_in: "2026-11-29", thickness_cm: 0 } }, runDate: "2026-12-04" });
+  assert.equal(f[0].thickness_cm, null);
+});

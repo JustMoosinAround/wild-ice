@@ -1631,6 +1631,12 @@ function renderTab() {
       status, props: propsById(), ctx: { runDate: status.run_date, skated },
       onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); showTab("map"); },
       onReport: () => showTab("report"),
+      trip: tripOpts(true),
+      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+      loadFeed: () => (WORKER_URL ? Promise.all([
+        loadFeed(ICELOG).catch(() => null),
+        fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
+      ]) : Promise.resolve([null, []])).then(([reports, photos]) => ({ reports, photos })),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
