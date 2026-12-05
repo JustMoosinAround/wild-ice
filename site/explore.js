@@ -37,10 +37,15 @@ function skatedReport(d) {
   return d.last_report && SKATED.has(d.last_report.rating) ? d.last_report : null;
 }
 
+// Someone skated it (or found it rough) on or after `day`.
+export function reportedSince(d, day) {
+  const r = skatedReport(d);
+  return !!(r && day && r.day >= day);
+}
+
 export function isJustIn(d, runDate) {
   if (!d.came_in || days(d.came_in, runDate) >= JUST_IN_DAYS) return false;
-  const r = skatedReport(d);
-  return !(r && r.day >= d.came_in);
+  return !reportedSince(d, d.came_in);
 }
 
 export function isHikeIn(p) {
