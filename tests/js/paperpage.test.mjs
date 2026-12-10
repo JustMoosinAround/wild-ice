@@ -91,3 +91,11 @@ test("buildStory skips blanks", () => {
 test("buildStory is cut to 1000 characters", () => {
   assert.equal(buildStory({ ...GOOD, notes: "x".repeat(2000) }).length, 1000);
 });
+
+test("a lake line naming two lakes offers both", () => {
+  const lakes = { ...LAKES, w4: { name: "Little Campbell Lake", area_acres: 30 }, w5: { name: "Bergan Lake", area_acres: 12 } };
+  const ids = (lake) => readToForm({ ...GOOD, lake }, lakes, TODAY).lakeChoices.map((c) => c.id);
+  assert.deepEqual(ids("Bergan / Little Campbell"), ["w5", "w4"]);
+  assert.deepEqual(ids("Bergan, Eagle Lake"), ["w5", "w3"]);
+  assert.deepEqual(ids("Zzz / Eagle"), ["w3"]);
+});

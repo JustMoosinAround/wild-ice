@@ -125,6 +125,46 @@ describe("read-page", () => {
     expect(calls).toEqual(["read", "agree", "read"]);
   });
 
+  it("falls back to the other model when the first one fails", async () => {
+    const fk = await friend(await owner());
+    const seen = [];
+    const ai = { async run(model) {
+      seen.push(model);
+      if (model === MODELS[0]) throw new Error("3040: Capacity temporarily exceeded");
+      return { response: JSON.stringify(GOOD) };
+    } };
+    const r = await read(fk, ai);
+    expect(r.status).toBe(200);
+    expect((await r.json()).read.lake).toBe("Mirror Lake");
+    expect(seen).toEqual([MODELS[0], MODELS[1]]);
+  });
+
+  it("falls back when the first model's answer isn't JSON", async () => {
+    const fk = await friend(await owner());
+    const ai = { async run(model) {
+      return { response: model === MODELS[0] ? "I can't read handwriting" : JSON.stringify(GOOD) };
+    } };
+    expect((await read(fk, ai)).status).toBe(200);
+  });
+
+  it("tells the owner why both models failed, and no one else", async () => {
+    const ok = await owner();
+    const fk = await friend(ok);
+    const failing = fakeAI(() => { throw new Error("3040: Capacity temporarily exceeded"); });
+    const mine = await (await read(ok, failing)).json();
+    expect(mine.detail).toContain("Capacity temporarily exceeded");
+    const theirs = await (await read(fk, failing)).json();
+    expect(theirs.error).toBe("The page reader is busy, try again later");
+    expect(theirs.detail).toBeUndefined();
+  });
+
+  it("says so plainly when the free daily allowance is used up", async () => {
+    const fk = await friend(await owner());
+    const r = await read(fk, fakeAI(() => { throw new Error("4006: you have used up your daily free allocation of 10,000 neurons"); }));
+    expect(r.status).toBe(503);
+    expect((await r.json()).error).toBe("The page reader is out of free reads for today; fill it in by hand");
+  });
+
   it("bad photo is a 400", async () => {
     const fk = await friend(await owner());
     const ai = fakeAI(JSON.stringify(GOOD));
@@ -159,6 +199,13 @@ describe("read-page", () => {
     await read(ok, ai, { photo: JPEG, model: MODELS[1] });
     await read(ok, ai, { photo: JPEG, model: "@cf/someone/else" });
     expect(ai.calls.map((c) => c.model)).toEqual([MODELS[0], MODELS[1], MODELS[0]]);
+  });
+
+  it("an owner's chosen model is tried alone, with no fallback", async () => {
+    const ok = await owner();
+    const ai = fakeAI(() => { throw new Error("down"); });
+    expect((await read(ok, ai, { photo: JPEG, model: MODELS[1] })).status).toBe(503);
+    expect(ai.calls.map((c) => c.model)).toEqual([MODELS[1]]);
   });
 
   it("stores nothing but the count", async () => {

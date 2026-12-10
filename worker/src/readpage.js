@@ -5,7 +5,8 @@ import { requireDevice } from "./auth.js";
 import { HttpError, json, now, readJson } from "./http.js";
 import { decodePhoto, GRADES } from "./reports.js";
 
-export const MODELS = ["@cf/meta/llama-3.2-11b-vision-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
+// Tried in order: if one fails or answers with no JSON, the next gets the photo.
+export const MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/meta/llama-3.2-11b-vision-instruct"];
 const DAILY_READS = 20;
 
 const SURFACES = ["glassy", "bumpy", "ridges", "cracks", "frost", "slush", "refrozen", "chewed", "snow"];
@@ -32,6 +33,14 @@ The page, top to bottom:
 - Water temp near shore °F and Snow on shore (in): digits with one decimal after a printed dot.
 - What made it rough?: a handwritten line. Notes: handwritten lines. Ignore the sketch.
 
+People write in the field with cold hands, so:
+- A number may be written beside its boxes, across them, or in the row's label column instead of in the boxes.
+  Read it wherever it is on that row.
+- A temperature may be in Celsius, with a C after it (e.g. "-2C" or "-2 C"), sometimes beside the box or in the
+  Weather heading. Convert it to °F (F = C x 9/5 + 32) and round to a whole number.
+- The lake line may name two lakes, e.g. "Bergan / Little Campbell". Copy it as written.
+- Copy handwritten notes as written; don't correct them.
+
 Answer with one JSON object only, no other text, exactly these keys:
 {"page": "lake_visit_v2" or "unknown" if this is not such a page,
  "date": "YYYY-MM-DD", "time": "HH:MM", "lake": string,
@@ -49,8 +58,10 @@ Use null for anything blank or unreadable and list such fields in unsure.`;
 
 // How each model wants the photo.
 const INPUTS = {
-  [MODELS[0]]: (b64, bytes) => ({ messages: [{ role: "user", content: PROMPT }], image: [...bytes], max_tokens: 900 }),
-  [MODELS[1]]: (b64) => ({
+  "@cf/meta/llama-3.2-11b-vision-instruct": (b64, bytes) => ({
+    messages: [{ role: "user", content: PROMPT }], image: [...bytes], max_tokens: 900,
+  }),
+  "@cf/meta/llama-4-scout-17b-16e-instruct": (b64) => ({
     messages: [{ role: "user", content: [
       { type: "text", text: PROMPT },
       { type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}` } },
@@ -153,15 +164,29 @@ export async function readPage(env, request) {
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM page_reads WHERE friend_id = ? AND created_at > ?")
     .bind(f.id, since).first();
   if (n >= DAILY_READS) throw new HttpError(429, `That's ${DAILY_READS} pages today, try again tomorrow`);
-  const model = f.role === "owner" && MODELS.includes(body.model) ? body.model : MODELS[0];
+  // The owner may try one model alone (tools/try_read_page.py); everyone else gets the fallback chain.
+  const order = f.role === "owner" && MODELS.includes(body.model) ? [body.model] : MODELS;
   await env.DB.prepare("INSERT INTO page_reads (friend_id, created_at) VALUES (?, ?)").bind(f.id, now()).run();
-  let answer;
-  try {
-    answer = (await runModel(env, model, INPUTS[model](body.photo, bytes)))?.response;
-  } catch {
-    throw new HttpError(503, "The page reader is busy, try again later");
+  const failures = [];
+  for (const model of order) {
+    let answer;
+    try {
+      answer = (await runModel(env, model, INPUTS[model](body.photo, bytes)))?.response;
+    } catch (e) {
+      failures.push({ model, why: String(e && e.message || e).slice(0, 300), threw: true });
+      continue;
+    }
+    const raw = firstObject(answer);
+    if (raw) return json({ read: cleanRead(raw) });
+    failures.push({ model, why: `no JSON in the answer: ${String(answer).slice(0, 200)}`, threw: false });
   }
-  const raw = firstObject(answer);
-  if (!raw) throw new HttpError(502, "Couldn't read the page");
-  return json({ read: cleanRead(raw) });
+  // Every model failed. Logged for the dashboard (Workers Logs); the owner also sees why.
+  console.error("read-page failed", JSON.stringify(failures));
+  const allowance = failures.some((x) => /allocation|neurons|quota/i.test(x.why));
+  const error = allowance ? "The page reader is out of free reads for today; fill it in by hand"
+    : failures.every((x) => !x.threw) ? "Couldn't read the page" : "The page reader is busy, try again later";
+  const status = !allowance && failures.every((x) => !x.threw) ? 502 : 503;
+  const out = { error };
+  if (f.role === "owner") out.detail = failures.map((x) => `${x.model.split("/").pop()}: ${x.why}`).join(" | ");
+  return json(out, status);
 }
