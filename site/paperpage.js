@@ -21,15 +21,28 @@ function pageDay(date, today) {
   return age >= 0 && age <= PAPER_MAX_DAYS ? date : null;
 }
 
-function lakeChoices(lakes, name) {
-  const q = (name || "").trim();
-  if (!q) return [];
+function lakeHits(lakes, q) {
   let hits = searchLakes(lakes, q, 4);
   if (!hits.length) {
     const bare = q.replace(/\s+(lake|pond)$/i, "");
     if (bare !== q) hits = searchLakes(lakes, bare, 4);
   }
-  return hits.map(({ id, name: n }) => ({ id, name: n }));
+  return hits;
+}
+
+// Up to 4 lakes for the name on the page. "Bergan / Little Campbell" (or a comma, "&", "and")
+// names two lakes: each one's best match comes first, in the order written.
+function lakeChoices(lakes, name) {
+  const parts = (name || "").split(/\s*(?:\/|,|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+  const lists = parts.map((q) => lakeHits(lakes, q));
+  const out = [];
+  for (let i = 0; out.length < 4 && lists.some((l) => l[i]); i++) {
+    for (const l of lists) {
+      const h = l[i];
+      if (h && out.length < 4 && !out.some((o) => o.id === h.id)) out.push({ id: h.id, name: h.name });
+    }
+  }
+  return out;
 }
 
 // The trip report text: everything on the page that has no form field of its own.

@@ -360,3 +360,11 @@ test("readPage gives the worker's message, or no connection", async () => {
   assert.deepEqual(await readPage({ jpegBase64: "abc" }, { fetch: down, storage, base: "" }),
     { ok: false, error: "No connection, try again" });
 });
+
+test("readPage shows the owner why a read failed", async () => {
+  const storage = memStore();
+  setDevice(storage, { key: "k1" });
+  const f = fakeFetch(async () => [503, { error: "The page reader is busy, try again later", detail: "scout: 3040: Capacity" }]);
+  assert.deepEqual(await readPage({ jpegBase64: "abc" }, { fetch: f, storage, base: "" }),
+    { ok: false, error: "The page reader is busy, try again later (scout: 3040: Capacity)" });
+});
