@@ -12,24 +12,26 @@ const SURFACES = ["glassy", "bumpy", "ridges", "cracks", "frost", "slush", "refr
 const CONDITIONS = ["skated", "rough", "snow", "water"];
 const STAGES = ["open", "edges", "partial", "full"];
 // Inches and °F, inclusive.
-const RANGES = { clear_in: [0, 60], white_in: [0, 60], snow_in: [0, 120], shore_snow_in: [0, 120],
+const RANGES = { total_in: [0, 60], clear_in: [0, 60], white_in: [0, 60], snow_in: [0, 120], shore_snow_in: [0, 120],
   air_f: [-60, 70], water_f: [30, 86] };
 
 const PROMPT = `This is a photo of a filled-in paper form, a "Lake visit" page from an ice skating field log.
 Its header says "LAKE VISIT · v2". Read the handwriting and the ticked boxes.
 
 The page, top to bottom:
-- Date: digit boxes MM / DD / YY. Time: digit boxes HH : MM (24-hour or as written).
-- Lake (print clearly): a lake name. With, Location / GPS: ignore.
-- Weather: Air °F in three digit boxes (the first may be a minus sign). Wind: one ticked box, 0 1 2 3. Sky: ignore.
+- Date: written on a line as month/day/year. Time: as written (12- or 24-hour, maybe am/pm).
+- Lake (print clearly): a lake name. With, Location / GPS / elevation: ignore.
+- Weather: Air °F/°C, a number written on a line (may be negative). If it is marked C, convert to °F. Wind: one ticked box, 0 1 2 3. Wx: ignore.
 - Since last visit: a short handwritten line.
 - Condition: one ticked box: Skated, Rough, Snow on ice, Open water.
 - Freeze-up: one ticked box: Open, Edges, Partly, Fully covered.
 - Grade: one ticked letter A B C D F, then one ticked box +, none or −.
 - Surface: any ticked boxes: Glassy, Bumpy, Ridges, Cracks, Hoarfrost, Slush, Refrozen, Chewed, Snow.
-- A table with columns Site 1, Site 2, Site 3, Average and rows Clear ice (in), White ice (in),
-  Snow on ice (in), each written as digits with one decimal after a printed dot; and Slush, Yes or No ticked per site.
-- Water temp near shore °F and Snow on shore (in): digits with one decimal after a printed dot.
+- A table headed Depth (in), with columns Site 1, Site 2, Site 3, Estimate and rows Total ice,
+  Clear ice, White ice, Snow on ice, each a handwritten number of inches, maybe with a decimal;
+  and Slush, Yes or No ticked per site. Estimate is the skater's guess, not a measurement.
+  A number written beside a row label, outside the site columns, is that row's value for Site 1.
+- Water near shore °F/°C (if marked C, convert to °F) and Snow on shore (in): handwritten numbers.
 - What made it rough?: a handwritten line. Notes: handwritten lines. Ignore the sketch.
 
 Answer with one JSON object only, no other text, exactly these keys:
@@ -40,8 +42,8 @@ Answer with one JSON object only, no other text, exactly these keys:
  "stage": "open" | "edges" | "partial" | "full",
  "wind": 0 | 1 | 2 | 3, "air_f": number,
  "surface": list of "glassy" "bumpy" "ridges" "cracks" "frost" "slush" "refrozen" "chewed" "snow",
- "sites": [{"clear_in": number, "white_in": number, "snow_in": number, "slush": true | false}, one per site written],
- "average": {"clear_in": number, "white_in": number, "snow_in": number},
+ "sites": [{"total_in": number, "clear_in": number, "white_in": number, "snow_in": number, "slush": true | false}, one per site written],
+ "estimate": {"total_in": number, "clear_in": number, "white_in": number, "snow_in": number},
  "water_f": number, "shore_snow_in": number,
  "rough_cause": string, "since_last": string, "notes": string,
  "unsure": list of the keys you could not read confidently, e.g. "grade" or "sites.1.clear_in"}
@@ -79,6 +81,7 @@ export function cleanRead(raw) {
   };
   const oneOf = (list) => (v) => list.includes(v);
   const depths = (prefix, s) => ({
+    total_in: num(`${prefix}.total_in`, s.total_in),
     clear_in: num(`${prefix}.clear_in`, s.clear_in),
     white_in: num(`${prefix}.white_in`, s.white_in),
     snow_in: num(`${prefix}.snow_in`, s.snow_in),
@@ -87,7 +90,7 @@ export function cleanRead(raw) {
     const site = s && typeof s === "object" ? s : {};
     return { ...depths(`sites.${i}`, site), slush: pick(`sites.${i}.slush`, (v) => typeof v === "boolean", site.slush) };
   });
-  const avg = r.average && typeof r.average === "object" ? r.average : {};
+  const est = r.estimate && typeof r.estimate === "object" ? r.estimate : {};
   const read = {
     page: r.page === "lake_visit_v2" ? "lake_visit_v2" : "unknown",
     date: pick("date", (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)),
@@ -101,7 +104,7 @@ export function cleanRead(raw) {
     surface: (Array.isArray(r.surface) ? r.surface : []).filter((s) => SURFACES.includes(s))
       .filter((s, i, a) => a.indexOf(s) === i),
     sites,
-    average: depths("average", avg),
+    estimate: depths("estimate", est),
     water_f: num("water_f", r.water_f),
     shore_snow_in: num("shore_snow_in", r.shore_snow_in),
     rough_cause: text(r.rough_cause, 200),
