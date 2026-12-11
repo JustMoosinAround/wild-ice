@@ -21,15 +21,28 @@ function pageDay(date, today) {
   return age >= 0 && age <= PAPER_MAX_DAYS ? date : null;
 }
 
-function lakeChoices(lakes, name) {
-  const q = (name || "").trim();
-  if (!q) return [];
+function lakeHits(lakes, q) {
   let hits = searchLakes(lakes, q, 4);
   if (!hits.length) {
     const bare = q.replace(/\s+(lake|pond)$/i, "");
     if (bare !== q) hits = searchLakes(lakes, bare, 4);
   }
-  return hits.map(({ id, name: n }) => ({ id, name: n }));
+  return hits;
+}
+
+// Up to 4 lakes for the name on the page. "Bergan / Little Campbell" (or a comma, "&", "and")
+// names two lakes: each one's best match comes first, in the order written.
+function lakeChoices(lakes, name) {
+  const parts = (name || "").split(/\s*(?:\/|,|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+  const lists = parts.map((q) => lakeHits(lakes, q));
+  const out = [];
+  for (let i = 0; out.length < 4 && lists.some((l) => l[i]); i++) {
+    for (const l of lists) {
+      const h = l[i];
+      if (h && out.length < 4 && !out.some((o) => o.id === h.id)) out.push({ id: h.id, name: h.name });
+    }
+  }
+  return out;
 }
 
 // The trip report text: everything on the page that has no form field of its own.
@@ -40,6 +53,12 @@ export function buildStory(read) {
   const wind = read.wind != null ? `Wind ${read.wind}` : "";
   const air = read.air_f != null ? `${wind ? "air" : "Air"} ${read.air_f}°F` : "";
   if (wind || air) parts.push(`${[wind, air].filter(Boolean).join(", ")}.`);
+  const total = averageSites(read.sites, "total_in");
+  if (total != null) parts.push(`Total ice ${total} in.`);
+  const est = read.estimate || {};
+  const guesses = [["total", est.total_in], ["clear", est.clear_in], ["white", est.white_in], ["snow", est.snow_in]]
+    .filter(([, v]) => v != null).map(([k, v]) => `${k} ${v} in`);
+  if (guesses.length) parts.push(`Estimated: ${guesses.join(", ")}.`);
   if (read.shore_snow_in != null) parts.push(`Snow on shore ${read.shore_snow_in} in.`);
   const sentence = (label, t) => {
     const s = (t || "").trim();
@@ -63,7 +82,7 @@ export function readToForm(read, lakes, today) {
   const rating = r.condition || null;
   const measures = { stage: r.stage || null };
   for (const [to, from] of Object.entries(DEPTHS)) {
-    measures[to] = r.average?.[from] ?? averageSites(r.sites, from);
+    measures[to] = averageSites(r.sites, from);
   }
   measures.water_f = r.water_f ?? null;
   return {
