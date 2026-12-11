@@ -126,6 +126,9 @@ weather:
   batch_pause_s: 10  # pause between Open-Meteo requests
 site:
   base_url: "https://justmoosinaround.github.io/wild-ice"
+  # Lake pages' "next satellite passes" with the cloud forecast: false shows it to the
+  # owner only; true shows it to everyone.
+  pass_forecast_public: false
 season_start: "10-01"
 # Lakes skated before (from Strava tracks): always checked first and listed first.
 # Pins are retired: the 14 pinned lakes became the owner's saved lakes (My lakes, Nov 2026),

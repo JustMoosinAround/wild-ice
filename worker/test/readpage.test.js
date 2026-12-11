@@ -7,8 +7,8 @@ const JPEG = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, ...new Array(200).
 
 const GOOD = { page: "lake_visit_v2", date: "2026-12-01", time: "14:30", lake: "Mirror Lake",
   condition: "skated", grade: "B+", stage: "full", wind: 1, air_f: 18, surface: ["glassy", "bogus"],
-  sites: [{ clear_in: 4.5, white_in: 1, snow_in: 0.5, slush: false }],
-  average: { clear_in: 4.5, white_in: 1, snow_in: 0.5 },
+  sites: [{ total_in: 5.5, clear_in: 4.5, white_in: 1, snow_in: 0.5, slush: false }],
+  estimate: { total_in: 6, clear_in: null, white_in: null, snow_in: null },
   water_f: null, shore_snow_in: 2, rough_cause: "", since_last: "", notes: "Glassy by the island", unsure: [] };
 
 // A stand-in for the Workers AI binding: answers with `answer` (a string, or a function that throws).
@@ -58,6 +58,8 @@ describe("cleanRead", () => {
       condition: "skated", grade: "B+", stage: "full", wind: 1, air_f: 18, shore_snow_in: 2, water_f: null,
       notes: "Glassy by the island" });
     expect(r.unsure).toEqual(["lake"]);
+    expect(r.sites[0].total_in).toBe(5.5);
+    expect(r.estimate.total_in).toBe(6);
   });
 
   it("caps the sites at three and cuts long text", () => {
@@ -75,7 +77,7 @@ describe("cleanRead", () => {
     expect(r.time).toBeNull();
     expect(r.wind).toBeNull();
     expect(r.sites).toEqual([]);
-    expect(r.average).toEqual({ clear_in: null, white_in: null, snow_in: null });
+    expect(r.estimate).toEqual({ total_in: null, clear_in: null, white_in: null, snow_in: null });
   });
 });
 
@@ -125,6 +127,46 @@ describe("read-page", () => {
     expect(calls).toEqual(["read", "agree", "read"]);
   });
 
+  it("falls back to the other model when the first one fails", async () => {
+    const fk = await friend(await owner());
+    const seen = [];
+    const ai = { async run(model) {
+      seen.push(model);
+      if (model === MODELS[0]) throw new Error("3040: Capacity temporarily exceeded");
+      return { response: JSON.stringify(GOOD) };
+    } };
+    const r = await read(fk, ai);
+    expect(r.status).toBe(200);
+    expect((await r.json()).read.lake).toBe("Mirror Lake");
+    expect(seen).toEqual([MODELS[0], MODELS[1]]);
+  });
+
+  it("falls back when the first model's answer isn't JSON", async () => {
+    const fk = await friend(await owner());
+    const ai = { async run(model) {
+      return { response: model === MODELS[0] ? "I can't read handwriting" : JSON.stringify(GOOD) };
+    } };
+    expect((await read(fk, ai)).status).toBe(200);
+  });
+
+  it("tells the owner why both models failed, and no one else", async () => {
+    const ok = await owner();
+    const fk = await friend(ok);
+    const failing = fakeAI(() => { throw new Error("3040: Capacity temporarily exceeded"); });
+    const mine = await (await read(ok, failing)).json();
+    expect(mine.detail).toContain("Capacity temporarily exceeded");
+    const theirs = await (await read(fk, failing)).json();
+    expect(theirs.error).toBe("The page reader is busy, try again later");
+    expect(theirs.detail).toBeUndefined();
+  });
+
+  it("says so plainly when the free daily allowance is used up", async () => {
+    const fk = await friend(await owner());
+    const r = await read(fk, fakeAI(() => { throw new Error("4006: you have used up your daily free allocation of 10,000 neurons"); }));
+    expect(r.status).toBe(503);
+    expect((await r.json()).error).toBe("The page reader is out of free reads for today; fill it in by hand");
+  });
+
   it("bad photo is a 400", async () => {
     const fk = await friend(await owner());
     const ai = fakeAI(JSON.stringify(GOOD));
@@ -159,6 +201,13 @@ describe("read-page", () => {
     await read(ok, ai, { photo: JPEG, model: MODELS[1] });
     await read(ok, ai, { photo: JPEG, model: "@cf/someone/else" });
     expect(ai.calls.map((c) => c.model)).toEqual([MODELS[0], MODELS[1], MODELS[0]]);
+  });
+
+  it("an owner's chosen model is tried alone, with no fallback", async () => {
+    const ok = await owner();
+    const ai = fakeAI(() => { throw new Error("down"); });
+    expect((await read(ok, ai, { photo: JPEG, model: MODELS[1] })).status).toBe(503);
+    expect(ai.calls.map((c) => c.model)).toEqual([MODELS[1]]);
   });
 
   it("stores nothing but the count", async () => {

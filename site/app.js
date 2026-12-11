@@ -13,7 +13,8 @@ import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
 import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
-import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
+import { ACCESS, LABELS, SIZES, SKATE, TRIPS, activeCount, clean, defaults, passes } from "./mapfilter.js";
+import { driveMinutes } from "./drive.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
@@ -21,6 +22,7 @@ import {
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
+import { passLines } from "./passes.js";
 
 const STYLE = {
   open_water: { fill: "#3b82f6", line: "#1d4ed8", text: "Open water" },
@@ -119,7 +121,7 @@ function visible(id) {
   const d = info(id);
   if (VIEW_ONLY && d && d.hidden) return false;
   const p = layers.get(id)?.feature.properties;
-  return passes(mapFilter, p, d, { runDate: status.run_date, here });
+  return passes(mapFilter, p, d, { runDate: status.run_date, drive });
 }
 
 function build() {
@@ -152,24 +154,37 @@ function build() {
 // --- map tools: search (embedded map) and filter buttons under the zoom ---
 const FILTER_KEY = "wildice.mapFilter";
 let mapFilter = (() => { try { return clean(JSON.parse(localStorage.getItem(FILTER_KEY))); } catch { return defaults(); } })();
-let here = null; // {lat, lon} once the viewer shares their location for "distance from me"
+let here = null; // {lat, lon} once the viewer shares their location for trip time
+let drive = null; // {lakeId: drive minutes} from there, once the router answers
 let hereNote = "";
 
 function setFilter(f) {
   mapFilter = clean(f);
   try { localStorage.setItem(FILTER_KEY, JSON.stringify(mapFilter)); } catch { /* storage blocked */ }
-  if (mapFilter.maxMiles && !here) locate();
+  if (mapFilter.maxMinutes && !drive) locate();
   applyFilter();
   paintFilterButton();
   if (!$("filter-sheet").hidden) drawFilterSheet();
 }
 
 function locate() {
-  if (!navigator.geolocation) { hereNote = "This browser can't share a location, so distance isn't applied."; return; }
+  if (!navigator.geolocation) { hereNote = "This browser can't share a location, so trip time isn't applied."; return; }
+  if (here) return; // already found you; drive times are on their way
   hereNote = "Finding you…";
+  const redraw = () => { if (!$("filter-sheet").hidden) drawFilterSheet(); };
   navigator.geolocation.getCurrentPosition(
-    (pos) => { here = { lat: pos.coords.latitude, lon: pos.coords.longitude }; hereNote = ""; setFilter(mapFilter); },
-    () => { hereNote = "Location is off, so distance isn't applied."; if (!$("filter-sheet").hidden) drawFilterSheet(); },
+    async (pos) => {
+      here = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      hereNote = "Working out drive times…"; redraw();
+      try {
+        drive = await driveMinutes(here, features.map((f) => f.properties));
+        hereNote = "";
+      } catch {
+        here = null; hereNote = "Drive times aren't available right now, so trip time isn't applied.";
+      }
+      setFilter(mapFilter);
+    },
+    () => { hereNote = "Location is off, so trip time isn't applied."; redraw(); },
     { maximumAge: 600000, timeout: 15000 });
 }
 
@@ -375,12 +390,13 @@ function drawFilterSheet() {
       el("button", { type: "button", class: "fclose", "aria-label": "Close", text: "✕", onclick: closeTool })),
     el("h4", { text: "Conditions" }),
     el("div", { class: "fquick" },
-      el("button", { type: "button", class: "linkish", text: "Skateable or freezing", onclick: () => setFilter({ ...f, labels: [...SKATE] }) }),
-      el("button", { type: "button", class: "linkish", text: "All", onclick: () => setFilter({ ...f, labels: [...LABELS] }) })),
+      el("button", { type: "button", class: "linkish", text: "All", onclick: () => setFilter({ ...f, labels: [...LABELS] }) }),
+      el("button", { type: "button", class: "linkish", text: "None", onclick: () => setFilter({ ...f, labels: [] }) })),
     conds,
     el("h4", { text: "Lake size" }), choice("Lake size", SIZES, f.minAcres, (v) => ({ ...f, minAcres: v })),
     el("h4", { text: "Access" }), choice("Access", ACCESS, f.access, (v) => ({ ...f, access: v })),
-    el("h4", { text: "Distance" }), choice("Distance from me", DISTANCES, f.maxMiles, (v) => ({ ...f, maxMiles: v })),
+    el("h4", { text: "Trip time" }), choice("Trip time from me", TRIPS, f.maxMinutes, (v) => ({ ...f, maxMinutes: v })),
+    el("p", { class: "meta", text: "Drive time to the nearest road, plus the walk in from there (about 30 min a mile)." }),
     hereNote ? el("p", { class: "meta", text: hereNote }) : null,
     el("label", { class: "fcheck" }, justIn, " Just in (came in the last 3 days)"),
     activeCount(f) ? el("button", { type: "button", class: "act small", text: "Clear filters", onclick: () => setFilter(defaults()) }) : null,
@@ -426,7 +442,7 @@ function addMapTools() {
   map.on("click", (e) => { if (e.originalEvent?.target?.isConnected !== false) closeTool(); });
   map.on("contextmenu", (e) => { if (isOwner()) ownerAddSpot(e.latlng); });
   paintFilterButton();
-  if (mapFilter.maxMiles) locate();
+  if (mapFilter.maxMinutes) locate();
 }
 
 function applyFilter() {
@@ -1268,6 +1284,8 @@ function renderPanel(id, statusText) {
   panel.append(photoStrip);
   const satStrip = satelliteStrip(id, d);
   if (satStrip) panel.append(satStrip);
+  const passMount = el("p", { class: "meta next-pass", hidden: true }); // filled from the series file
+  panel.append(passMount);
   const chip = el("span", { class: "chip", text: s.text });
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
@@ -1290,7 +1308,7 @@ function renderPanel(id, statusText) {
   if (!(d.kind === "marsh" || d.kind === "river")) {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);
-    loadChart(id, chart);
+    loadChart(id, chart, passMount);
   }
   if (d.warning) panel.append(el("p", { class: "warn", text: d.warning }));
   if (canLog()) panel.append(reportSection(id));
@@ -1314,13 +1332,19 @@ function renderPanel(id, statusText) {
 
 // Weather chart data is one small file per lake, fetched when its panel opens.
 const seriesCache = new Map();
-function loadChart(id, mount) {
+function loadChart(id, mount, passMount) {
   if (!seriesCache.has(id)) {
     seriesCache.set(id, fetch("data/series/" + encodeURIComponent(id) + ".json")
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   seriesCache.get(id).then((s) => {
     if (s && s.day && mount.isConnected) renderWeatherChart(s, mount, chartMarkers(info(id)?.timeline));
+    // The pass forecast is the owner's until config.yaml's site.pass_forecast_public is on.
+    const lines = s && (isOwner() || status.pass_forecast_public) ? passLines(s.passes) : [];
+    if (passMount && lines.length) {
+      passMount.replaceChildren(...lines.flatMap((t, i) => (i ? [el("br"), t] : [t])));
+      passMount.hidden = false;
+    }
   });
 }
 

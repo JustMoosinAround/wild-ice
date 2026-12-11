@@ -1,0 +1,43 @@
+# Skating days from Luc Mehl's trip reports (thingstolucat.com), lakes in our catalog.
+# WALLED OFF: nothing in the daily run, alerts or labels reads this file. It is only
+# for `python -m reference.reddit.compare reference/thingstolucat/observations.yaml`
+# and `python -m wildice.backtest reference/thingstolucat/observations.yaml`.
+# Delete reference/thingstolucat/ to roll it back. Notes: FINDINGS.md.
+#
+# day_stated: true  = the post gives the skating date
+#             false = inferred (photo dates, weekdays); see the comment on each entry
+# Not in the catalog, so left out: Lake Clark (first skate most likely 2023-03-16,
+# "5+ inches"), Katmai lakes (late Jan 2019, no day), Selawik/Kobuk (Nov-Dec 2019),
+# Jim Creek (2020, no day).
+title: Luc Mehl trip reports
+observations:
+  # "March 9. My skate day." / "At least five inches" (large-grained ice)
+  - lake_id: r1555347          # Tustumena Lake
+    day: 2023-03-09
+    observed: skated
+    day_stated: true
+    thickness_cm: 13
+    quote: "March 9. My skate day."
+    url: https://thingstolucat.com/2023/03/20/tustumena/
+  # Post says "returned Monday and Tuesday"; photos are dated 2023-01-28 to 01-31,
+  # so the last two skating days were most likely Mon Jan 30 and Tue Jan 31.
+  - lake_id: r1555333          # Skilak Lake
+    day: 2023-01-30
+    observed: skated
+    day_stated: false
+    quote: "returned Monday and Tuesday (photos dated Jan 28-31)"
+    url: https://thingstolucat.com/2023/02/05/pressure-ridges-skilak/
+  - lake_id: r1555333
+    day: 2023-01-31
+    observed: skated
+    day_stated: false
+    quote: "returned Monday and Tuesday (photos dated Jan 28-31)"
+    url: https://thingstolucat.com/2023/02/05/pressure-ridges-skilak/
+  # Satellite dates stated in the same post: snow covered Jan 21, snow-free 5 days later
+  # (after ~3 days of highs near 39 F and ~31 mph gusts).
+  - lake_id: r1555333
+    day: 2023-01-21
+    observed: snow
+    day_stated: true
+    quote: "snow-covered on January 21st (satellite)"
+    url: https://thingstolucat.com/2023/02/05/pressure-ridges-skilak/

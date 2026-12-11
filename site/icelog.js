@@ -272,7 +272,10 @@ export async function readPage(photo, { fetch, storage, base }) {
   try {
     const res = await call(base, "/api/read-page", { fetch, method: "POST", body: { photo: photo.jpegBase64 },
       token: getDevice(storage)?.key });
-    return res.status === 200 ? { ok: true, read: res.data.read } : { ok: false, error: res.data.error || "Couldn't read the page" };
+    if (res.status === 200) return { ok: true, read: res.data.read };
+    // detail: why the models failed; the worker sends it to the owner only.
+    const why = res.data.detail ? ` (${res.data.detail})` : "";
+    return { ok: false, error: (res.data.error || "Couldn't read the page") + why };
   } catch {
     return { ok: false, error: "No connection, try again" };
   }

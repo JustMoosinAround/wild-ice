@@ -21,6 +21,11 @@ from reportlab.lib.colors import Color, HexColor, white
 from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.units import inch
 from reportlab.pdfgen.canvas import Canvas
+from reportlab.graphics import renderPDF
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
+
+UPLOAD_URL = "https://justmoosinaround.github.io/wild-ice/#tab=report"
 
 W, H = 5.5 * inch, 8.5 * inch
 M = 0.38 * inch           # outer margin
@@ -33,9 +38,8 @@ FAINT = HexColor("#9aa7ad")
 FILL = HexColor("#e6eef0")
 DOT = Color(0.55, 0.62, 0.66)
 
-VISIT_PAGES = 12
+VISIT_PAGES = 8      # each visit is a form page with its sketch on the back
 WATCH_PAGES = 2
-SKETCH_H = 1.45 * inch   # visit-page sketch box (stay >= 1.3 in)
 
 
 # --- drawing helpers ---------------------------------------------------------
@@ -98,6 +102,15 @@ def digits(c, x, y, n, decimal_at=None, size=11):
         c.rect(x, y - 3, size, size, stroke=1, fill=0)
         x += size + 1
     return x - 1
+
+
+def qr(c, data, x, y, size):
+    """A QR code with its bottom-left at x, y."""
+    w = QrCodeWidget(data, barBorder=0)
+    x0, y0, x1, y1 = w.getBounds()
+    d = Drawing(size, size, transform=[size / (x1 - x0), 0, 0, size / (y1 - y0), 0, 0])
+    d.add(w)
+    renderPDF.draw(d, c, x, y)
 
 
 def corner_marks(c, arm=0.15 * inch, inset=0.1 * inch, top=H - 0.5 * inch - 4):
@@ -195,25 +208,19 @@ def cover(c, page):
     text(c, W / 2, H * 0.585, "WILD ICE", 22, bold=True, color=white, center=True)
     text(c, W / 2, H * 0.555, "FIELD LOG", 11, color=white, center=True)
     y = H * 0.44
-    for label in ("Name", "Season", "Phone / email (if found)"):
+    for label in ("Name", "Season", "Phone (if found)", "Email (if found)"):
         field(c, X0, y, CW, label, 9)
         y -= 26
-    y -= 6
-    text(c, X0, y, "Units: inches and °F, like the Ice Log form.", 7.5, color=FAINT)
-    y -= 12
-    text(c, X0, y, "After a trip, type each visit into the Ice Log under", 7.5, color=FAINT)
-    y -= 10
-    text(c, X0, y, "Measurements (optional), then tick its box.", 7.5, color=FAINT)
-    y -= 26
+    y -= 22
     y = section(c, y, "In this book")
-    first = 4
+    after = 5 + 2 * VISIT_PAGES
     rows = [("Reference: stages, ice, surface, wind", "2"),
             ("How to measure", "3"),
-            (f"Lake visits ({VISIT_PAGES})", f"{first}–{first + VISIT_PAGES - 1}"),
-            (f"Freeze-up watch ({WATCH_PAGES})", f"{first + VISIT_PAGES}–{first + VISIT_PAGES + WATCH_PAGES - 1}"),
-            ("Paired lakes", f"{first + VISIT_PAGES + WATCH_PAGES}"),
-            ("Season index", f"{first + VISIT_PAGES + WATCH_PAGES + 1}"),
-            ("Notes", f"{first + VISIT_PAGES + WATCH_PAGES + 2}")]
+            ("Paired lakes", "4"),
+            (f"Lake visits ({VISIT_PAGES}), sketch on the back", f"5–{after - 1}"),
+            (f"Freeze-up watch ({WATCH_PAGES})", f"{after}–{after + WATCH_PAGES - 1}"),
+            ("Season index", f"{after + WATCH_PAGES}"),
+            ("Notes", f"{after + WATCH_PAGES + 1}")]
     for name, pg in rows:
         text(c, X0, y, name, 8)
         text(c, X1, y, pg, 8, right=True)
@@ -356,16 +363,19 @@ def reference(c, page):
         text(c, x + 15, yy, word, 7.5, bold=True)
         text(c, x + 15 + width(word, 7.5, True) + 4, yy, desc, 6.8)
     y -= 5 * 13 + 4
-    y = section(c, y, "Grade", "the Ice Log scale")
-    text(c, X0, y, "A+ A A-  B+ B B-  C+ C C-", 8, bold=True)
-    text(c, X0 + 128, y, "worth the drive", 7)
-    y -= 11
-    text(c, X0, y, "D+ D D-  F+ F F-", 8, bold=True)
-    text(c, X0 + 128, y, "skateable, but rough", 7)
-    y -= 11
-    text(c, X0, y, "On a visit page, tick a letter, then +, none or −.", 6.8, color=FAINT)
+    y = section(c, y, "Grade", "the Ice Log scale; A to C is worth the drive")
+    for g, d in (("A+ A A-", "clear, deep, smooth"),
+                 ("B+ B B-", "some texture, minor cracks"),
+                 ("C+ C C-", "texture, cracks, variable"),
+                 ("D+ D D-", "difficult, even with poles"),
+                 ("F", "unskateable")):
+        text(c, X0, y, g, 8, bold=True)
+        text(c, X0 + 44, y, d, 7)
+        y -= 10.5
+    y -= 0.5
+    text(c, X0, y, "On a visit page, tick a letter, then +, none or − (F is just F).", 6.8, color=FAINT)
     y -= 13
-    y = section(c, y, "Wind", "at the lake, now")
+    y = section(c, y, "Wind class", "at the lake, now")
     for k, d in (("0", "Calm: smoke rises straight, water mirror-flat"),
                  ("1", "Light: leaves rustle, small ripples (under 10 mph)"),
                  ("2", "Breezy: small branches move, small waves (10–20 mph)"),
@@ -374,7 +384,7 @@ def reference(c, page):
         text(c, X0 + 12, y, d, 7)
         y -= 11
     y -= 6
-    y = section(c, y, "Sky")
+    y = section(c, y, "Weather conditions")
     text(c, X0, y, "Clear · Partly cloudy · Overcast · Fog · Snowing · Raining", 7)
     y -= 20
     y = section(c, y, "Why it matters")
@@ -399,28 +409,30 @@ def how_to(c, page):
     items = [
         ("Ice thickness", [
             "Use a hole, crack or the edge of open water, or drill. Hook a tape",
-            "under the ice. Write clear and white ice separately; up to 3 sites.",
-            "Write one digit per box; tenths after the dot.",
+            "under the ice. Write total ice first, then clear and white if you",
+            "can tell them apart; up to 3 sites. Estimate is your own guess.",
+            "Write inches to a tenth, e.g. 4.5.",
         ]),
         ("Snow on the ice", [
             "Push a ruler to the ice at 5 places a few steps apart; write the",
             "average. Note slush: water seeping up into the hole or the snow.",
         ]),
         ("Snow on shore", [
-            "One depth on shore, out of drifts. Compared with the ice, it shows",
-            "how much the wind has cleared.",
+            "One depth on shore, out of drifts. Compared with the ice, it may show",
+            "how much the wind has cleared (a hunch we're testing).",
         ]),
-        ("Water temperature (before freeze-up)", [
+        ("Water temperature", [
             "Probe thermometer about 4 in down, same place each visit, from a",
-            "dock or rock. Weekly from October is plenty.",
+            "dock or rock.",
         ]),
         ("Air temperature", [
             "A thermometer in the shade, or the car's reading at the lake.",
-            "It checks the weather model for that lake.",
+            "We compare it with the weather data for that lake and hour, to",
+            "see if the data runs warm or cold there.",
         ]),
         ("Freeze-up night", [
-            "If you see the night it caught: calm or windy? Glassy ice means a",
-            "calm freeze; bumpy, frozen chop means it froze in wind.",
+            "If you see the night it caught: calm or windy? Our hunch: glassy",
+            "ice means a calm freeze, bumpy frozen chop a windy one.",
         ]),
         ("Photos", [
             "One photo from the same place on shore each visit is gold, and more",
@@ -447,17 +459,18 @@ def how_to(c, page):
     y = section(c, y, "Typing a visit into the Ice Log", "after the trip")
     y = bullets(c, y, [
         "Open the lake in the app. Under How's the ice, tap the condition.",
-        "Tap Add details. Pick a grade if you skated.",
+        "Tap Add details. Pick a grade.",
         "Open Measurements (optional). Set the freeze-up stage, then type",
-        "  the Average column: clear ice, white ice, snow on the ice.",
+        "  the average of your sites: clear ice, white ice, snow on the ice.",
         "  Add the water temperature if you took it.",
-        "Put everything else in the trip report box: surface, wind, what",
-        "  made it rough, anything unusual.",
+        "Put everything else in the trip report box: total ice, your estimate,",
+        "  surface, wind, what made it rough, anything unusual.",
         "Tick Entered in the Ice Log at the bottom of the visit page.",
     ], numbered=True)
     y -= 4
-    text(c, X0, y, "Or skip the typing: on the Upload tab, photograph the page and", 7.2)
-    text(c, X0, y - 9.8, "check what it read before you post.", 7.2)
+    text(c, X0, y, "Or skip the typing: on the Report tab, photograph the page and", 7.2)
+    text(c, X0, y - 9.8, "check what it read before you post. Scan to open it:", 7.2)
+    qr(c, UPLOAD_URL, X0, y - 9.8 - 8 - 0.85 * inch, 0.85 * inch)
     footer(c, page)
 
 
@@ -479,33 +492,23 @@ def bullets(c, y, lines, numbered=False, size=7.2, gap=9.8):
 def visit(c, page):
     y = header(c, "Lake visit", "LAKE VISIT · v2")
     corner_marks(c)
-    text(c, X0, y, "Date", 8.5)
-    x = X0 + 24
-    for i in range(3):
-        x = digits(c, x, y, 2)
-        if i < 2:
-            text(c, x + 2.5, y, "/", 9)
-            x += 9
-    text(c, X0 + 24, y - 11, "month   day    year", 5.5, color=FAINT)
-    tx = X0 + CW * 0.55
-    text(c, tx, y, "Time", 8.5)
-    x = digits(c, tx + 24, y, 2)
-    text(c, x + 2.5, y, ":", 9)
-    digits(c, x + 9, y, 2)
-    y -= 24
+    field(c, X0, y, CW * 0.5, "Date (m/d/y)", 8.5)
+    field(c, X0 + CW * 0.55, y, CW * 0.45, "Time", 8.5)
+    y -= 20
     field(c, X0, y, CW, "Lake (print clearly)", 8.5)
     y -= 16
-    field(c, X0, y, CW * 0.36, "With")
-    field(c, X0 + CW * 0.40, y, CW * 0.60, "Location / GPS")
+    field(c, X0, y, CW, "With")
+    y -= 16
+    field(c, X0, y, CW, "Location / GPS / elevation")
     y -= 18
     y = section(c, y, "Weather")
-    text(c, X0, y, "Air °F", 7.5)
-    x = digits(c, X0 + 26, y, 3)
-    text(c, x + 10, y, "Wind", 7.5)
-    boxes(c, x + 32, y, ["0", "1", "2", "3"])
-    field(c, X0 + CW * 0.66, y, CW * 0.34, "Sky")
+    field(c, X0, y, CW * 0.22, "Air °F/°C")
+    x = X0 + CW * 0.26
+    text(c, x, y, "Wind", 7.5)
+    boxes(c, x + 22, y, ["0", "1", "2", "3"])
+    field(c, X0 + CW * 0.66, y, CW * 0.34, "Wx")
     y -= 16
-    field(c, X0, y, CW, "Since last visit (thaw, rain, snow, wind)")
+    field(c, X0, y, CW, "Since last visit, visually apparent (thaw, rain, snow, wind)")
     y -= 18
     y = section(c, y, "Ice")
     text(c, X0, y, "Condition", 7.5)
@@ -533,38 +536,35 @@ def visit(c, page):
     cols = [CW * 0.31] + [CW * 0.1725] * 4
     row_h, head_h = 16, 13
     top = y
-    y = table(c, X0, y, cols, ["", "Site 1", "Site 2", "Site 3", "Average"], 4,
+    y = table(c, X0, y, cols, ["Depth (in)", "Site 1", "Site 2", "Site 3", "Estimate"], 5,
               row_h=row_h, head_h=head_h,
-              first_col=["Clear ice (in)", "White ice (in)", "Snow on ice (in)", "Slush"])
-    cell_w = 3 * 10 + 2 + 4
-    for r in range(3):
-        base = top - head_h - (r + 1) * row_h + 5.5
-        for k in range(4):
-            cx = X0 + cols[0] + k * cols[1] + (cols[1] - cell_w) / 2
-            digits(c, cx, base, 3, decimal_at=2, size=10)
-    base = top - head_h - 4 * row_h + 5
+              first_col=["Total ice", "Clear ice", "White ice", "Snow on ice", "Slush"])
+    base = top - head_h - 5 * row_h + 5
     for k in range(3):
         boxes(c, X0 + cols[0] + k * cols[1] + 5, base, ["Yes", "No"], 6.5)
     c.setFillColor(FILL)
     c.rect(X0 + cols[0] + 3 * cols[1] + 0.5, y + 0.5, cols[1] - 1, row_h - 1, stroke=0, fill=1)
     y -= 16
-    text(c, X0, y, "Water temp near shore °F", 7.5)
-    digits(c, X0 + 96, y, 3, decimal_at=2, size=10)
-    sx = X0 + CW * 0.55
-    text(c, sx, y, "Snow on shore (in)", 7.5)
-    digits(c, sx + 70, y, 3, decimal_at=2, size=10)
+    field(c, X0, y, CW * 0.45, "Water near shore °F/°C")
+    field(c, X0 + CW * 0.55, y, CW * 0.45, "Snow on shore (in)")
     y -= 17
     field(c, X0, y, CW, "What made it rough?")
     y -= 18
-    y = section(c, y, "Sketch", "shoreline, sites 1–3, cracks, open water, where you skated")
-    sketch_h = SKETCH_H
-    dot_grid(c, X0, y - sketch_h + 4, CW, sketch_h)
-    y -= sketch_h + 10
-    y = section(c, y, "Notes")
-    y = ruled(c, y - 2, 4, 13)
-    y -= 15
+    y = section(c, y, "Notes", "sketch on the back")
+    bottom = 0.62 * inch
+    n = int((y - 2 - bottom) // 14) + 1
+    y = ruled(c, y - 2, n, 14)
+    y -= 16
     box(c, X0, y, "Entered in the Ice Log")
     field(c, X0 + CW * 0.55, y, CW * 0.45, "Photos #")
+    footer(c, page)
+
+
+def sketch(c, page):
+    y = header(c, "Sketch", f"back of page {page - 1}")
+    text(c, X0, y, "Shoreline, sites 1–3, cracks, open water, where you skated. Mark north.",
+         6.8, color=FAINT)
+    dot_grid(c, X0, 0.5 * inch, CW, y - 0.5 * inch - 8)
     footer(c, page)
 
 
@@ -617,10 +617,11 @@ def notes(c, page):
 
 
 def pages():
-    out = [cover, reference, how_to]
-    out += [visit] * VISIT_PAGES
+    # A visit form sits on a right-hand (odd) page so its sketch is on the back.
+    out = [cover, reference, how_to, paired]
+    out += [visit, sketch] * VISIT_PAGES
     out += [watch] * WATCH_PAGES
-    out += [paired, index, notes]
+    out += [index, notes]
     return out
 
 
