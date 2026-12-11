@@ -244,11 +244,26 @@ def wet_snow(days: Sequence[DayWeather], max_c: float, cm_per_mm: float) -> list
 CLOUD_DAYS_BACK = 3  # new scenes are this recent (older ones were already seen)
 
 
+CLOUD_DAYS_AHEAD = 10  # cloud forecast for predicted passes (it gets vague past a week)
+
+
 def fetch_pass_clouds(cells: Sequence[Cell], points: Mapping[Cell, Point], session: requests.Session,
                       sleep: Sleep | None = None) -> dict[Cell, dict[str, float]]:
     """Hourly total cloud cover (%) per cell for the last few days, keyed by UTC hour
     ("2026-11-25T21"), from the weather model. Free: tells which new satellite passes
     were likely clear before a Copernicus request is spent on them."""
+    return _hourly_clouds(cells, points, session, CLOUD_DAYS_BACK, 1, sleep)
+
+
+def fetch_cloud_forecast(cells: Sequence[Cell], points: Mapping[Cell, Point], session: requests.Session,
+                         sleep: Sleep | None = None) -> dict[Cell, dict[str, float]]:
+    """Forecast hourly cloud cover (%) per cell for the coming days, keyed like
+    fetch_pass_clouds. Free: says which predicted satellite passes may be clear."""
+    return _hourly_clouds(cells, points, session, 0, CLOUD_DAYS_AHEAD, sleep)
+
+
+def _hourly_clouds(cells, points, session, past_days: int, forecast_days: int,
+                   sleep: Sleep | None) -> dict[Cell, dict[str, float]]:
     sleep = sleep or time.sleep
     cells = list(cells)
     out: dict[Cell, dict[str, float]] = {}
@@ -256,7 +271,8 @@ def fetch_pass_clouds(cells: Sequence[Cell], points: Mapping[Cell, Point], sessi
         batch = cells[i:i + BATCH]
         pts = [points.get(c, c) for c in batch]
         params = {"latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
-                  "hourly": "cloud_cover", "timezone": "GMT", "past_days": CLOUD_DAYS_BACK, "forecast_days": 1}
+                  "hourly": "cloud_cover", "timezone": "GMT", "past_days": past_days,
+                  "forecast_days": forecast_days}
         locations = _get(session, FORECAST_URL, params, sleep)
         if len(locations) != len(batch):
             raise SourceUnavailable(SOURCE, f"expected {len(batch)} locations, got {len(locations)}")

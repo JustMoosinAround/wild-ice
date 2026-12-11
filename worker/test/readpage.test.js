@@ -7,8 +7,8 @@ const JPEG = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, ...new Array(200).
 
 const GOOD = { page: "lake_visit_v2", date: "2026-12-01", time: "14:30", lake: "Mirror Lake",
   condition: "skated", grade: "B+", stage: "full", wind: 1, air_f: 18, surface: ["glassy", "bogus"],
-  sites: [{ clear_in: 4.5, white_in: 1, snow_in: 0.5, slush: false }],
-  average: { clear_in: 4.5, white_in: 1, snow_in: 0.5 },
+  sites: [{ total_in: 5.5, clear_in: 4.5, white_in: 1, snow_in: 0.5, slush: false }],
+  estimate: { total_in: 6, clear_in: null, white_in: null, snow_in: null },
   water_f: null, shore_snow_in: 2, rough_cause: "", since_last: "", notes: "Glassy by the island", unsure: [] };
 
 // A stand-in for the Workers AI binding: answers with `answer` (a string, or a function that throws).
@@ -58,6 +58,8 @@ describe("cleanRead", () => {
       condition: "skated", grade: "B+", stage: "full", wind: 1, air_f: 18, shore_snow_in: 2, water_f: null,
       notes: "Glassy by the island" });
     expect(r.unsure).toEqual(["lake"]);
+    expect(r.sites[0].total_in).toBe(5.5);
+    expect(r.estimate.total_in).toBe(6);
   });
 
   it("caps the sites at three and cuts long text", () => {
@@ -75,7 +77,7 @@ describe("cleanRead", () => {
     expect(r.time).toBeNull();
     expect(r.wind).toBeNull();
     expect(r.sites).toEqual([]);
-    expect(r.average).toEqual({ clear_in: null, white_in: null, snow_in: null });
+    expect(r.estimate).toEqual({ total_in: null, clear_in: null, white_in: null, snow_in: null });
   });
 });
 

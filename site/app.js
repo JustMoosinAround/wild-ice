@@ -21,6 +21,7 @@ import {
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
+import { passLine } from "./passes.js";
 
 const STYLE = {
   open_water: { fill: "#3b82f6", line: "#1d4ed8", text: "Open water" },
@@ -375,8 +376,8 @@ function drawFilterSheet() {
       el("button", { type: "button", class: "fclose", "aria-label": "Close", text: "✕", onclick: closeTool })),
     el("h4", { text: "Conditions" }),
     el("div", { class: "fquick" },
-      el("button", { type: "button", class: "linkish", text: "Skateable or freezing", onclick: () => setFilter({ ...f, labels: [...SKATE] }) }),
-      el("button", { type: "button", class: "linkish", text: "All", onclick: () => setFilter({ ...f, labels: [...LABELS] }) })),
+      el("button", { type: "button", class: "linkish", text: "All", onclick: () => setFilter({ ...f, labels: [...LABELS] }) }),
+      el("button", { type: "button", class: "linkish", text: "None", onclick: () => setFilter({ ...f, labels: [] }) })),
     conds,
     el("h4", { text: "Lake size" }), choice("Lake size", SIZES, f.minAcres, (v) => ({ ...f, minAcres: v })),
     el("h4", { text: "Access" }), choice("Access", ACCESS, f.access, (v) => ({ ...f, access: v })),
@@ -1268,6 +1269,8 @@ function renderPanel(id, statusText) {
   panel.append(photoStrip);
   const satStrip = satelliteStrip(id, d);
   if (satStrip) panel.append(satStrip);
+  const passMount = el("p", { class: "meta next-pass", hidden: true }); // filled from the series file
+  panel.append(passMount);
   const chip = el("span", { class: "chip", text: s.text });
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
@@ -1290,7 +1293,7 @@ function renderPanel(id, statusText) {
   if (!(d.kind === "marsh" || d.kind === "river")) {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);
-    loadChart(id, chart);
+    loadChart(id, chart, passMount);
   }
   if (d.warning) panel.append(el("p", { class: "warn", text: d.warning }));
   if (canLog()) panel.append(reportSection(id));
@@ -1314,13 +1317,15 @@ function renderPanel(id, statusText) {
 
 // Weather chart data is one small file per lake, fetched when its panel opens.
 const seriesCache = new Map();
-function loadChart(id, mount) {
+function loadChart(id, mount, passMount) {
   if (!seriesCache.has(id)) {
     seriesCache.set(id, fetch("data/series/" + encodeURIComponent(id) + ".json")
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   seriesCache.get(id).then((s) => {
     if (s && s.day && mount.isConnected) renderWeatherChart(s, mount, chartMarkers(info(id)?.timeline));
+    const line = s ? passLine(s.passes) : "";
+    if (passMount && line) { passMount.textContent = line; passMount.hidden = false; }
   });
 }
 

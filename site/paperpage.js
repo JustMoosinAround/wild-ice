@@ -40,6 +40,12 @@ export function buildStory(read) {
   const wind = read.wind != null ? `Wind ${read.wind}` : "";
   const air = read.air_f != null ? `${wind ? "air" : "Air"} ${read.air_f}°F` : "";
   if (wind || air) parts.push(`${[wind, air].filter(Boolean).join(", ")}.`);
+  const total = averageSites(read.sites, "total_in");
+  if (total != null) parts.push(`Total ice ${total} in.`);
+  const est = read.estimate || {};
+  const guesses = [["total", est.total_in], ["clear", est.clear_in], ["white", est.white_in], ["snow", est.snow_in]]
+    .filter(([, v]) => v != null).map(([k, v]) => `${k} ${v} in`);
+  if (guesses.length) parts.push(`Estimated: ${guesses.join(", ")}.`);
   if (read.shore_snow_in != null) parts.push(`Snow on shore ${read.shore_snow_in} in.`);
   const sentence = (label, t) => {
     const s = (t || "").trim();
@@ -63,7 +69,7 @@ export function readToForm(read, lakes, today) {
   const rating = r.condition || null;
   const measures = { stage: r.stage || null };
   for (const [to, from] of Object.entries(DEPTHS)) {
-    measures[to] = r.average?.[from] ?? averageSites(r.sites, from);
+    measures[to] = averageSites(r.sites, from);
   }
   measures.water_f = r.water_f ?? null;
   return {

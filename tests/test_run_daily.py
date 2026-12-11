@@ -751,7 +751,8 @@ def test_chart_series_written_per_lake(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session()) == 0
     s = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
     assert s["day"][-1] == RUN.isoformat() and len(s["day"]) == 35
-    assert {len(v) for v in s.values()} == {35}
+    assert {len(v) for k, v in s.items() if k != "passes"} == {35}
+    assert s["passes"] == []  # no catalog without Copernicus credentials
     assert s["t_mean"][-1] == -5.0 and s["water_c"][-1] == 0.0 and s["ice_cm"][-1] > 10
 
 
@@ -1042,3 +1043,14 @@ def test_stand_in_checked_for_its_group(tmp_repo, mocked):
     assert lakes["w2"]["via"] == {"id": "w1", "name": "Lake w1"}
     assert "satellite via Lake w1" in lakes["w3"]["reason"]
     assert "via" not in lakes["w1"]
+
+
+def test_catalog_passes_logged_and_forecast(tmp_repo, mocked):
+    cold_weather(mocked)
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    log = json.loads((tmp_repo / "state/pass_log.json").read_text(encoding="utf-8"))
+    assert set(log["w1"]) == {"s2", "s1", "ls"}
+    s = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
+    nxt = YESTERDAY_PASS + timedelta(days=10)
+    assert s["passes"][0][:2] == ["s2", nxt.isoformat(timespec="minutes")]
+    assert [p[0] for p in s["passes"]] == ["s2", "s1", "ls"]
