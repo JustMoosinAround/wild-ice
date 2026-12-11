@@ -10,7 +10,7 @@ region are modeled estimates (Vol_src 3), not surveys.
 Source: Messager, M.L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016).
 Estimating the volume and age of water stored in global lakes using a
 geo-statistical approach. *Nature Communications* 7: 13603.
-https://www.hydrosheds.org/products/hydrolakes — licensed CC BY 4.0.
+Licensed CC BY 4.0: https://www.hydrosheds.org/products/hydrolakes
 
 Modification: rows outside the bounding box and all other columns were dropped.
 `wildice/depths.py` matches each outlet point to a catalog lake (within 300 m of

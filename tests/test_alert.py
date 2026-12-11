@@ -73,8 +73,8 @@ def test_body_has_map_link_and_click():
     assert "/#lake=w1)" in body
     assert click == f"{BASE}/#skateable"  # several lakes: open the list
     assert body.splitlines()[0] == (
-        "- ★ **Jewel Lake** — clear, dark ice ([map](https://example.github.io/wildice/#lake=w1))")
-    assert body.splitlines()[1].startswith("- **Unnamed lake (100 ac)** — ")
+        "- ★ **Jewel Lake**: clear, dark ice ([map](https://example.github.io/wildice/#lake=w1))")
+    assert body.splitlines()[1].startswith("- **Unnamed lake (100 ac)**: ")
     title.encode("latin-1")
 
 

@@ -23,7 +23,7 @@ Token**. Name it `wild-ice deploy` and give it these permissions, for your accou
 | Account | Account Settings | Read |
 
 Create it, then give it to Claude **only through the secure credential form** Claude
-opens for `api.cloudflare.com` — never paste it into chat. You can delete the token in
+opens for `api.cloudflare.com`. Never paste it into chat. You can delete the token in
 the same dashboard page once the Ice Log is live.
 
 ## 3. Deploy (Claude)
@@ -48,10 +48,10 @@ New invite**; each link works once, on one phone.
 
 ## 5. Connect the daily job (you)
 
-In GitHub: **Settings → Secrets and variables → Actions → New repository secret**:
+Add two repository secrets at https://github.com/JustMoosinAround/wild-ice/settings/secrets/actions/new:
 
-- `ICELOG_URL` — the worker address (same as `WORKER_URL` in `site/config.js`).
-- `ICELOG_TOKEN` — the `SERVICE_TOKEN`. Claude leaves it in a file in the session's
+- `ICELOG_URL`: the worker address (same as `WORKER_URL` in `site/config.js`).
+- `ICELOG_TOKEN`: the `SERVICE_TOKEN`. Claude leaves it in a file in the session's
   scratchpad for you to copy (not in chat), and deletes the file once you've saved it.
 
 ## 6. Weekly reminder (you, optional)
