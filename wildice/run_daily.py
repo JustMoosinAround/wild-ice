@@ -11,7 +11,7 @@ import os
 import sys
 import time
 from collections.abc import Mapping
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -37,11 +37,12 @@ from wildice.icelog import fetch_export, merge_reports, reports_from_export
 from wildice.snowobs import apply_measured, fetch_observations, latest_measured, match_station
 from wildice.patches import apply_patches, texture_by_day
 from wildice.reports import apply_report, ice_with_report, load_reports
-from wildice.scenes import Seen, drop_cloudy, drop_cloudy_passes, load_seen, new_sensors, save_seen
+from wildice.passes import KEEP_DAYS, PassLog, load_log, log_scenes, save_log, upcoming
+from wildice.scenes import PHOTO_SENSORS, Seen, drop_cloudy, drop_cloudy_passes, load_seen, new_sensors, save_seen
 from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s2_classes
 from wildice.shortlist import shortlist
 from wildice.weather import (
-    cell_of, cell_points, fetch_pass_clouds, make_session, season_start, update_cache, wet_snow,
+    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, make_session, season_start, update_cache, wet_snow,
 )
 
 log = logging.getLogger(__name__)
@@ -230,8 +231,9 @@ def _make_client(env: Mapping[str, str], session: requests.Session,
 
 def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: Config,
                 env: Mapping[str, str], ntfy: requests.Session,
-                session: requests.Session | None = None) -> Seen:
-    """Lakes under a scene newer than their last request; {} if the catalog is down."""
+                session: requests.Session | None = None, pass_log: PassLog | None = None) -> Seen:
+    """Lakes under a scene newer than their last request; {} if the catalog is down.
+    Every scene, cloudy or not, goes in `pass_log` for the next-pass forecast."""
     start = run_date - timedelta(days=cfg.imagery.lookback_days)
     try:
         scenes = client.scenes(cfg.region.bbox, start, run_date)
@@ -241,6 +243,8 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
         log.error("scene catalog failed: %s; satellite skipped today", exc)
         _ping_ops(env, "copernicus catalog unavailable; weather-only labels today", ntfy)
         return {}
+    if pass_log is not None:
+        log_scenes(pass_log, lake_list, scenes)
     scenes, cloudy = drop_cloudy(scenes, cfg.imagery.max_scene_cloud_pct)
     wanted = new_sensors(lake_list, scenes, seen)
     log.info("scene catalog: %d scenes kept, %d photo scenes skipped as %.0f%%+ cloud, "
@@ -263,6 +267,19 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
                  "%d of %d lakes still have something new", dropped, cfg.imagery.max_pass_cloud_pct,
                  len(wanted), before)
     return wanted
+
+
+def _pass_forecast_clouds(lake_list: list[Lake], passes: dict, session: requests.Session) -> dict:
+    """Forecast cloud cover for the cells of lakes with a photo pass coming; {} if the
+    weather service is down (the passes still show, without a cloud figure)."""
+    lakes = [l for l in lake_list if any(s in PHOTO_SENSORS for s, _ in passes.get(l.id, []))]
+    if not lakes:
+        return {}
+    try:
+        return fetch_cloud_forecast(sorted({cell_of(l.lat, l.lon) for l in lakes}), cell_points(lakes), session)
+    except SourceUnavailable as exc:
+        log.warning("pass cloud forecast failed (%s); passes shown without clouds", exc)
+        return {}
 
 
 def _pick(ranked: list[str], wanted: Seen, allowance: int) -> list[str]:
@@ -602,6 +619,9 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     last_checked = _load_last_checked(last_checked_path, season_start(run_date, cfg))
     seen_path = state / "seen_scenes.json"
     seen = load_seen(seen_path, season_start(run_date, cfg))
+    pass_log_path = state / "pass_log.json"
+    pass_since = run_date - timedelta(days=KEEP_DAYS)
+    pass_log = load_log(pass_log_path, pass_since)
     s1_history_path = state / "s1_history.json"
     s1_history = _load_s1_history(s1_history_path, season_start(run_date, cfg))
 
@@ -641,8 +661,9 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                             hidden=hidden, last_checked=last_checked)
                   if client is not None and allowance > 0 else [])
         # no lake worth a request today: don't spend one on the catalog either
-        wanted = (_new_scenes(client, lake_list, seen, run_date, cfg, env, ntfy, session)
+        wanted = (_new_scenes(client, lake_list, seen, run_date, cfg, env, ntfy, session, pass_log)
                   if ranked else {})
+        save_log(pass_log_path, pass_log, pass_since)
         ids = _pick(ranked, wanted, allowance)
         imagery = _imagery(client, lakes, ids, ice0, run_date, cfg, budget, baselines,
                            last_checked, wanted, seen)
@@ -758,9 +779,17 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         if p.get("mixed") and p.get("day") == entry.get("last_clear_day"):
             entry["patch_thumb"] = f"thumbs/{lake_id}-patch.png"
             entry["patch_low_sun"] = in_low_sun(date.fromisoformat(p["day"]), cfg)
+    status["pass_forecast_public"] = cfg.site.pass_forecast_public
     publish.write_outputs(status, site_data, run_date)
+    day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)
+    passes = {lake.id: upcoming(pass_log.get(lake.id), day_start) for lake in lake_list}
+    clouds = _pass_forecast_clouds(lake_list, passes, session)
     publish.write_series(site_data, {
-        lake.id: publish.lake_series(lake_wx[lake.id], traces[lake.id])
+        lake.id: {**publish.lake_series(lake_wx[lake.id], traces[lake.id]),
+                  "passes": [[s, t.isoformat(timespec="minutes"),
+                              clouds.get(cell_of(lake.lat, lake.lon), {}).get(t.strftime("%Y-%m-%dT%H"))
+                              if s in PHOTO_SENSORS else None]
+                             for s, t in passes[lake.id]]}
         for lake in lake_list})
     log.info("wrote status for %d lakes (%d with imagery)", len(scores), len(imagery))
 

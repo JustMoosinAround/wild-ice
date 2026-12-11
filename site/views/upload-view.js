@@ -96,10 +96,19 @@ function stravaBox(opts, list) {
 // opts: {joined: bool, features, queue(report) -> void, onJoin(), resolveLink(url), sharedLink?,
 //        strava?: {status(), activities(), points(id), disconnect(), authorize()},
 //        page?: {lakes() -> {id: {name, area_acres}}, prepPhoto(file), readPage(photo), today() -> "YYYY-MM-DD"}}
+// Report from a lake's page: type a name, pick the lake, and its report form is there.
+function lakePicker(opts) {
+  const hits = el("ul", { class: "pick-lakes" });
+  const input = el("input", { type: "search", autocomplete: "off", placeholder: "Which lake?", "aria-label": "Lake you skated" });
+  input.addEventListener("input", () => hits.replaceChildren(...searchLakes(opts.lakes || {}, input.value, 8).map((h) =>
+    el("li", {}, el("button", { type: "button", class: "act", text: h.name, onclick: () => opts.openLake(h.id) })))));
+  return el("div", { class: "lake-picker" }, input, hits);
+}
+
 export function renderUpload(mount, opts) {
   if (!opts.joined) {
-    mount.replaceChildren(el("h2", { text: "Upload a track" }),
-      el("p", { class: "meta", text: "Join to post your tracks." }),
+    mount.replaceChildren(el("h2", { text: "Report a trip" }),
+      el("p", { class: "meta", text: "Join to post trip reports, photos and tracks." }),
       el("button", { type: "button", class: "act", text: "Join Wild Ice", onclick: opts.onJoin }));
     return;
   }
@@ -110,7 +119,10 @@ export function renderUpload(mount, opts) {
     input.value = "";
     for (const f of files) list.prepend(fileCard(f, opts));
   });
-  mount.replaceChildren(...[el("h2", { text: "Upload a track" }),
+  mount.replaceChildren(...[el("h2", { text: "Report a trip" }),
+    el("p", { class: "meta", text: "Pick the lake you skated to give a quick report or add photos, or upload a GPS track below." }),
+    opts.openLake ? lakePicker(opts) : null,
+    el("h3", { text: "Upload a track" }),
     linkBox(opts),
     opts.strava ? stravaBox(opts, list) : null,
     el("h3", { text: "Or pick a file" }),

@@ -7,7 +7,10 @@ const STEP_M = 15;          // keep a point every ~15 m: smooth lines, a small p
 const SNAP_LAT = 1 / 50000; // ~2 m: points snap to a fine grid
 const SNAP_LON = 1 / 25000; // ~2 m at 61°N
 const MAX_GAP_M = 500;      // a longer jump is a GPS gap: no line across it
-const HEAT_KEY = "heat:v2";
+const PACE_WINDOW_S = 60;   // speed is judged over about a minute, so a red light isn't "on foot"
+const FOOT_MS = 6;          // off the lake, faster than ~22 km/h is a car, not the approach
+const SKATE_MS = 12;        // a track with no lake runs (a spot): faster than ~43 km/h is a car
+const HEAT_KEY = "heat:v3";
 
 function num(v) { return typeof v === "number" && Number.isFinite(v); }
 
@@ -50,13 +53,17 @@ export async function getHeat(env) {
   const segs = new Map();
   const snap = ([lat, lon]) => [Math.round(lat / SNAP_LAT), Math.round(lon / SNAP_LON)];
   for (const row of results) {
-    let last = null;
-    for (const p of JSON.parse(row.pts)) {
-      if (!last) { last = p; continue; }
-      const d = gapM(last, p);
+    const pts = JSON.parse(row.pts), keep = heatPieces(pts, JSON.parse(row.ice || "[]"));
+    let last = -1;
+    for (let i = 0; i < pts.length; i++) {
+      if (last < 0) { last = i; continue; }
+      const d = gapM(pts[last], pts[i]);
       if (d < STEP_M) continue;
-      const prev = last; last = p;
+      const prev = pts[last], p = pts[i], from = last; last = i;
       if (d > MAX_GAP_M) continue;
+      let moving = true;
+      for (let k = from + 1; k <= i; k++) if (!keep[k]) { moving = false; break; }
+      if (!moving) continue;
       let a = snap(prev), b = snap(p);
       if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) [a, b] = [b, a]; // either direction is the same piece
       const key = `${a},${b}`;
@@ -68,6 +75,29 @@ export async function getHeat(env) {
     return [r5(i1 * SNAP_LAT), r5(j1 * SNAP_LON), r5(i2 * SNAP_LAT), r5(j2 * SNAP_LON), n]; }) };
   await env.PHOTOS.put(HEAT_KEY, JSON.stringify(out), { expirationTtl: 86400 });
   return json(out);
+}
+
+// Which pieces of a track belong on the heatmap: keep[i] is for the piece from point i-1
+// to point i. Pieces on the lake always count. Off it, only the approach at foot, ski or
+// bike pace does: a watch left recording in the car would otherwise draw the highway.
+export function heatPieces(pts, ice) {
+  const onIce = new Array(pts.length).fill(false);
+  for (const [a, b] of ice) for (let i = a + 1; i <= b; i++) onIce[i] = true;
+  const cap = ice.length ? FOOT_MS : SKATE_MS;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + gapM(pts[i - 1], pts[i]));
+  const keep = new Array(pts.length).fill(false);
+  let j = 0, k = 0;
+  for (let i = 1; i < pts.length; i++) {
+    if (onIce[i]) { keep[i] = true; continue; }
+    const mid = (pts[i - 1][2] + pts[i][2]) / 2;
+    while (j < i - 1 && pts[j + 1][2] <= mid - PACE_WINDOW_S / 2) j++;
+    if (k < i) k = i;
+    while (k < pts.length - 1 && pts[k][2] < mid + PACE_WINDOW_S / 2) k++;
+    const dt = pts[k][2] - pts[j][2];
+    keep[i] = dt > 0 && (cum[k] - cum[j]) / dt <= cap;
+  }
+  return keep;
 }
 
 function gapM([lat1, lon1], [lat2, lon2]) {

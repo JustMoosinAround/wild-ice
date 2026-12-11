@@ -5,7 +5,7 @@ import { averageSites, buildStory, readToForm } from "../../site/paperpage.js";
 const GOOD = { page: "lake_visit_v2", date: "2026-12-01", time: "14:30", lake: "Mirror Lake",
   condition: "skated", grade: "B+", stage: "full", wind: 1, air_f: 18, surface: ["glassy"],
   sites: [{ clear_in: 4.5, white_in: 1, snow_in: 0.5, slush: false }],
-  average: { clear_in: 4.5, white_in: 1, snow_in: 0.5 },
+  estimate: {},
   water_f: null, shore_snow_in: 2, rough_cause: "", since_last: "", notes: "Glassy by the island", unsure: [] };
 const LAKES = { w1: { name: "Mirror Lake", area_acres: 65 }, w2: { name: "Mirror Lake", area_acres: 51 },
   w3: { name: "Eagle Lake", area_acres: 18 } };
@@ -24,12 +24,12 @@ test("readToForm maps a good read", () => {
   assert.equal(f.unsure.size, 0);
 });
 
-test("averages sites when Average is blank", () => {
+test("averages the sites", () => {
   assert.equal(averageSites([{ clear_in: 4 }, { clear_in: 5 }, { clear_in: null }], "clear_in"), 4.5);
   assert.equal(averageSites([{ clear_in: 1 }, { clear_in: 2 }, { clear_in: 2 }], "clear_in"), 1.7);
   assert.equal(averageSites([{ clear_in: null }], "clear_in"), null);
   assert.equal(averageSites([], "clear_in"), null);
-  const f = readToForm({ ...GOOD, average: { clear_in: null, white_in: null, snow_in: null },
+  const f = readToForm({ ...GOOD,
     sites: [{ clear_in: 4, white_in: 1, snow_in: null }, { clear_in: 5, white_in: 2, snow_in: null }] }, LAKES, TODAY);
   assert.deepEqual(f.measures, { stage: "full", ice_in: 4.5, white_in: 1.5, snow_in: null, water_f: null });
 });
@@ -79,6 +79,12 @@ test("the model's unsure list carries over", () => {
 test("buildStory joins the rest in order", () => {
   assert.equal(buildStory({ ...GOOD, rough_cause: "wind ridges", since_last: "thaw Tuesday" }),
     "Surface: glassy. Wind 1, air 18°F. Snow on shore 2 in. Rough because: wind ridges. Since last visit: thaw Tuesday. Glassy by the island");
+});
+
+test("buildStory adds total ice and the estimate", () => {
+  assert.equal(buildStory({ ...GOOD, surface: [], wind: null, air_f: null, shore_snow_in: null, notes: "",
+    sites: [{ total_in: 7 }, { total_in: 8 }], estimate: { total_in: 8, clear_in: 4 } }),
+    "Total ice 7.5 in. Estimated: total 8 in, clear 4 in.");
 });
 
 test("buildStory skips blanks", () => {
