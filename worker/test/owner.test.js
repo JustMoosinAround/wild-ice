@@ -65,7 +65,8 @@ describe("calibration results", () => {
 });
 
 describe("tracks and the heatmap", () => {
-  const track = { pts: [[61.0, -150.002, 1], [61.0, -150.001, 2], [61.0, -150.0, 3], [61.0, -149.999, 4], [61.0005, -149.998, 5], [61.5, -149.5, 6]], ice: [[1, 3]] };
+  // ~54 m pieces: a walk on (60 s), skating (10 s each), a walk off (60 s), then a GPS gap
+  const track = { pts: [[61.0, -150.002, 0], [61.0, -150.001, 60], [61.0, -150.0, 70], [61.0, -149.999, 80], [61.0005, -149.998, 140], [61.5, -149.5, 200]], ice: [[1, 3]] };
   const rep = (extra = {}) => ({ idem_key: crypto.randomUUID(), lake_id: "w123", rating: "skated", track_minutes: 30,
     gps: { lat: 61, lon: -150, source: "device" }, track, ...extra });
   it("keeps the whole track; the heatmap draws every piece, approach included, but not across GPS gaps", async () => {
@@ -81,6 +82,16 @@ describe("tracks and the heatmap", () => {
     expect((await (await call("GET", "/api/heat")).json()).segs.every((s) => s[4] === 2)).toBe(true);
     await call("DELETE", `/api/reports/${r.id}`, { token: fk });
     expect((await (await call("GET", "/api/heat")).json()).segs.every((s) => s[4] === 1)).toBe(true);
+  });
+  it("leaves the drive off the heatmap: off the lake, only foot pace counts", async () => {
+    const fk = await friend(await owner(), "Pat");
+    // skate (10 s pieces), then the same ~54 m pieces at 3 s each (~65 km/h) down the road
+    const pts = [[61.0, -150.002, 0], [61.0, -150.001, 10], [61.0, -150.0, 20]];
+    for (let i = 1; i <= 40; i++) pts.push([61.0, -150.0 + i * 0.001, 20 + i * 3]);
+    await call("POST", "/api/reports", { body: rep({ track: { pts, ice: [[0, 2]] } }), token: fk });
+    const heat = (await (await call("GET", "/api/heat")).json()).segs;
+    expect(heat).toHaveLength(2);
+    expect(heat.every(([, lon1, , lon2]) => lon1 <= -150 && lon2 <= -150)).toBe(true);
   });
   it("never keeps a Strava track", async () => {
     const fk = await friend(await owner(), "Pat");

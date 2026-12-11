@@ -138,6 +138,7 @@ class WeatherCfg:
 @dataclass(frozen=True)
 class SiteCfg:
     base_url: str
+    pass_forecast_public: bool = False  # next-pass forecast on lake pages for everyone, not just the owner
 
 
 @dataclass(frozen=True)
@@ -241,7 +242,7 @@ def load_config(path: Path) -> Config:
             max_km=float, max_dz_m=float, lowland_m=float, note_days=int)),
         icelog=_section(raw, "icelog", IcelogCfg, dict(good_grade_min=str, max_gps_m=float)),
         weather=_section(raw, "weather", WeatherCfg, dict(batch_pause_s=float)),
-        site=_section(raw, "site", SiteCfg, dict(base_url=str)),
+        site=_section(raw, "site", SiteCfg, dict(base_url=str), dict(pass_forecast_public=bool)),
         season_start=str(_get(raw, "season_start")),
         pinned=tuple(str(x) for x in (_get(raw, "pinned") or [])),
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
