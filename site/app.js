@@ -13,7 +13,8 @@ import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
 import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
-import { ACCESS, DISTANCES, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
+import { ACCESS, LABELS, SIZES, SKATE, TRIPS, activeCount, clean, defaults, passes } from "./mapfilter.js";
+import { driveMinutes } from "./drive.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
@@ -120,7 +121,7 @@ function visible(id) {
   const d = info(id);
   if (VIEW_ONLY && d && d.hidden) return false;
   const p = layers.get(id)?.feature.properties;
-  return passes(mapFilter, p, d, { runDate: status.run_date, here });
+  return passes(mapFilter, p, d, { runDate: status.run_date, drive });
 }
 
 function build() {
@@ -153,24 +154,37 @@ function build() {
 // --- map tools: search (embedded map) and filter buttons under the zoom ---
 const FILTER_KEY = "wildice.mapFilter";
 let mapFilter = (() => { try { return clean(JSON.parse(localStorage.getItem(FILTER_KEY))); } catch { return defaults(); } })();
-let here = null; // {lat, lon} once the viewer shares their location for "distance from me"
+let here = null; // {lat, lon} once the viewer shares their location for trip time
+let drive = null; // {lakeId: drive minutes} from there, once the router answers
 let hereNote = "";
 
 function setFilter(f) {
   mapFilter = clean(f);
   try { localStorage.setItem(FILTER_KEY, JSON.stringify(mapFilter)); } catch { /* storage blocked */ }
-  if (mapFilter.maxMiles && !here) locate();
+  if (mapFilter.maxMinutes && !drive) locate();
   applyFilter();
   paintFilterButton();
   if (!$("filter-sheet").hidden) drawFilterSheet();
 }
 
 function locate() {
-  if (!navigator.geolocation) { hereNote = "This browser can't share a location, so distance isn't applied."; return; }
+  if (!navigator.geolocation) { hereNote = "This browser can't share a location, so trip time isn't applied."; return; }
+  if (here) return; // already found you; drive times are on their way
   hereNote = "Finding you…";
+  const redraw = () => { if (!$("filter-sheet").hidden) drawFilterSheet(); };
   navigator.geolocation.getCurrentPosition(
-    (pos) => { here = { lat: pos.coords.latitude, lon: pos.coords.longitude }; hereNote = ""; setFilter(mapFilter); },
-    () => { hereNote = "Location is off, so distance isn't applied."; if (!$("filter-sheet").hidden) drawFilterSheet(); },
+    async (pos) => {
+      here = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      hereNote = "Working out drive times…"; redraw();
+      try {
+        drive = await driveMinutes(here, features.map((f) => f.properties));
+        hereNote = "";
+      } catch {
+        here = null; hereNote = "Drive times aren't available right now, so trip time isn't applied.";
+      }
+      setFilter(mapFilter);
+    },
+    () => { hereNote = "Location is off, so trip time isn't applied."; redraw(); },
     { maximumAge: 600000, timeout: 15000 });
 }
 
@@ -381,7 +395,8 @@ function drawFilterSheet() {
     conds,
     el("h4", { text: "Lake size" }), choice("Lake size", SIZES, f.minAcres, (v) => ({ ...f, minAcres: v })),
     el("h4", { text: "Access" }), choice("Access", ACCESS, f.access, (v) => ({ ...f, access: v })),
-    el("h4", { text: "Distance" }), choice("Distance from me", DISTANCES, f.maxMiles, (v) => ({ ...f, maxMiles: v })),
+    el("h4", { text: "Trip time" }), choice("Trip time from me", TRIPS, f.maxMinutes, (v) => ({ ...f, maxMinutes: v })),
+    el("p", { class: "meta", text: "Drive time to the nearest road, plus the walk in from there (about 30 min a mile)." }),
     hereNote ? el("p", { class: "meta", text: hereNote }) : null,
     el("label", { class: "fcheck" }, justIn, " Just in (came in the last 3 days)"),
     activeCount(f) ? el("button", { type: "button", class: "act small", text: "Clear filters", onclick: () => setFilter(defaults()) }) : null,
@@ -427,7 +442,7 @@ function addMapTools() {
   map.on("click", (e) => { if (e.originalEvent?.target?.isConnected !== false) closeTool(); });
   map.on("contextmenu", (e) => { if (isOwner()) ownerAddSpot(e.latlng); });
   paintFilterButton();
-  if (mapFilter.maxMiles) locate();
+  if (mapFilter.maxMinutes) locate();
 }
 
 function applyFilter() {

@@ -5,11 +5,13 @@ export const LABELS = ["likely_black_ice", "rough_ice", "freezing", "unknown", "
 export const SKATE = ["likely_black_ice", "rough_ice", "freezing"];
 
 export const SIZES = [[0, "Any"], [10, "10+ ac"], [50, "50+ ac"], [250, "250+ ac"], [1000, "1,000+ ac"]];
-export const DISTANCES = [[0, "Any"], [10, "10 mi"], [25, "25 mi"], [50, "50 mi"], [100, "100 mi"]];
+// Trip time: the drive to the road nearest the lake, plus the walk in from there.
+export const TRIPS = [[0, "Any"], [30, "30 min"], [60, "1 hr"], [120, "2 hr"], [180, "3 hr"]];
+export const HIKE_MIN_PER_MI = 30; // on foot over snow and ice, about 2 mph
 export const ACCESS = [["any", "Any"], ["road", "By the road"], ["approach", "Approach (hike in)"]];
 
 export function defaults() {
-  return { labels: [...LABELS], minAcres: 0, access: "any", maxMiles: 0, justIn: false };
+  return { labels: [...LABELS], minAcres: 0, access: "any", maxMinutes: 0, justIn: false };
 }
 
 // A stored or hand-made filter, with anything unknown replaced by the default.
@@ -21,7 +23,7 @@ export function clean(f) {
     labels,
     minAcres: SIZES.some(([v]) => v === f.minAcres) ? f.minAcres : 0,
     access: ACCESS.some(([v]) => v === f.access) ? f.access : "any",
-    maxMiles: DISTANCES.some(([v]) => v === f.maxMiles) ? f.maxMiles : 0,
+    maxMinutes: TRIPS.some(([v]) => v === f.maxMinutes) ? f.maxMinutes : 0,
     justIn: f.justIn === true,
   };
 }
@@ -29,7 +31,7 @@ export function clean(f) {
 // How many settings differ from "show everything" (for the badge on the button).
 export function activeCount(f) {
   return (f.labels.length < LABELS.length ? 1 : 0) + (f.minAcres ? 1 : 0)
-    + (f.access !== "any" ? 1 : 0) + (f.maxMiles ? 1 : 0) + (f.justIn ? 1 : 0);
+    + (f.access !== "any" ? 1 : 0) + (f.maxMinutes ? 1 : 0) + (f.justIn ? 1 : 0);
 }
 
 export function miles(lat1, lon1, lat2, lon2) {
@@ -39,16 +41,24 @@ export function miles(lat1, lon1, lat2, lon2) {
   return 2 * 3958.8 * Math.asin(Math.sqrt(h));
 }
 
-// f: filter; p: lake properties (area_acres, road_mi, trail_mi, lat, lon);
-// d: the lake's status entry (label, came_in, last_report); ctx: {runDate, here: {lat, lon} | null}
+// Minutes on foot from the nearest road; a short stroll from the car counts as none.
+export function hikeMinutes(p) {
+  return p && p.road_mi != null && p.road_mi > 0.25 ? Math.round(p.road_mi * HIKE_MIN_PER_MI) : 0;
+}
+
+// f: filter; p: lake properties (id, area_acres, road_mi, trail_mi, lat, lon);
+// d: the lake's status entry (label, came_in, last_report);
+// ctx: {runDate, drive: {lakeId: minutes} | null}: no drive times yet, no trip-time cut
 export function passes(f, p, d, ctx = {}) {
   if (!d) return f.labels.length === LABELS.length && !f.justIn;
   if (!f.labels.includes(d.label)) return false;
   if (f.minAcres && !(p && p.area_acres >= f.minAcres)) return false;
   if (f.access === "road" && !(p && p.road_mi != null && p.road_mi <= 0.5)) return false;
   if (f.access === "approach" && !isHikeIn(p)) return false;
-  if (f.maxMiles && ctx.here && p && p.lat != null
-    && miles(ctx.here.lat, ctx.here.lon, p.lat, p.lon) > f.maxMiles) return false;
+  if (f.maxMinutes && ctx.drive) {
+    const m = p ? ctx.drive[p.id] : null;
+    if (m == null || m + hikeMinutes(p) > f.maxMinutes) return false; // no road to it: out of reach
+  }
   if (f.justIn && !isJustIn(d, ctx.runDate)) return false;
   return true;
 }
