@@ -429,7 +429,8 @@ def test_weather_fetched_at_largest_lake_in_cell(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
     wx_calls = [c for c in mocked.calls
                 if c.request.url.startswith((ARCHIVE_URL, FORECAST_URL))]
-    assert len(wx_calls) == 3  # archive + forecast, then cloud at the new passes' hours
+    # archive + forecast, cloud at the new passes' hours, then the cloud forecast for predicted passes
+    assert len(wx_calls) == 4
     for c in wx_calls:
         q = parse_qs(urlparse(c.request.url).query)
         assert (q["latitude"], q["longitude"]) == (["60.98"], ["-149.47"])
@@ -1054,3 +1055,15 @@ def test_catalog_passes_logged_and_forecast(tmp_repo, mocked):
     nxt = YESTERDAY_PASS + timedelta(days=10)
     assert s["passes"][0][:2] == ["s2", nxt.isoformat(timespec="minutes")]
     assert [p[0] for p in s["passes"]] == ["s2", "s1", "ls"]
+
+
+def test_pass_forecast_carries_cloud_for_photo_passes_only(tmp_repo, mocked, monkeypatch):
+    cold_weather(mocked)
+    nxt = YESTERDAY_PASS + timedelta(days=10)
+    monkeypatch.setattr(run_daily, "fetch_cloud_forecast",
+                        lambda cells, points, session: {c: {nxt.strftime("%Y-%m-%dT%H"): 15.0} for c in cells})
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    s = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
+    by_sensor = {p[0]: p[2] for p in s["passes"]}
+    assert by_sensor == {"s2": 15.0, "s1": None, "ls": None}  # Landsat's hour has no figure; radar never
+    assert status_of(tmp_repo)["pass_forecast_public"] is False
