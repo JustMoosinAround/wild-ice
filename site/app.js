@@ -22,7 +22,7 @@ import {
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
-import { passLine } from "./passes.js";
+import { passLines } from "./passes.js";
 
 const STYLE = {
   open_water: { fill: "#3b82f6", line: "#1d4ed8", text: "Open water" },
@@ -1339,8 +1339,12 @@ function loadChart(id, mount, passMount) {
   }
   seriesCache.get(id).then((s) => {
     if (s && s.day && mount.isConnected) renderWeatherChart(s, mount, chartMarkers(info(id)?.timeline));
-    const line = s ? passLine(s.passes) : "";
-    if (passMount && line) { passMount.textContent = line; passMount.hidden = false; }
+    // The pass forecast is the owner's until config.yaml's site.pass_forecast_public is on.
+    const lines = s && (isOwner() || status.pass_forecast_public) ? passLines(s.passes) : [];
+    if (passMount && lines.length) {
+      passMount.replaceChildren(...lines.flatMap((t, i) => (i ? [el("br"), t] : [t])));
+      passMount.hidden = false;
+    }
   });
 }
 
