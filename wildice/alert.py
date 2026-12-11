@@ -43,7 +43,7 @@ def format_alert(ids: list[str], lakes: dict[str, Lake], scores: dict[str, Score
     lines = []
     for i in ids:
         star = "★ " if i in pinned else ""
-        lines.append(f"- {star}**{display_name(lakes[i])}** — {scores[i].reason} "
+        lines.append(f"- {star}**{display_name(lakes[i])}**: {scores[i].reason} "
                      f"([map]({_map_url(base_url, i)}))")
     body = "\n".join(lines)
     comments, photos = pending

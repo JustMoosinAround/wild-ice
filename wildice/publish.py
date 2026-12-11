@@ -11,7 +11,7 @@ from pathlib import Path
 from wildice.icemodel import TraceRow
 from wildice.models import Confidence, DayWeather, Label, Lake, Score
 
-DISCLAIMER = "Rough estimate only — check ice yourself."
+DISCLAIMER = "Rough estimate only. Check the ice yourself."
 SERIES_DAYS = 35  # days of weather and model output behind each lake's chart
 
 

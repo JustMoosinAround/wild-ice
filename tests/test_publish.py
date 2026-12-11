@@ -5,7 +5,7 @@ from wildice.models import Confidence, Label, Lake, Score
 from wildice.publish import build_status, load_history, write_outputs
 
 RUN = date(2025, 11, 12)
-lake = Lake("w123", "Foo", 50, 1, None, 61.0, -149.0, None, "thin shore")
+lake = Lake("w123", "Foo", 50, 1, None, 61.0, -149.0, None, "thin shore · east")
 hist = {"w123": [{"day": "2025-11-11", "label": "freezing"}]}
 
 
@@ -17,7 +17,7 @@ def status(stale=None):
 def test_status_schema(tmp_path):
     s = status()
     assert s["run_date"] == "2025-11-12" and s["stale_since"] is None
-    assert s["disclaimer"] == "Rough estimate only — check ice yourself."
+    assert s["disclaimer"] == "Rough estimate only. Check the ice yourself."
     e = s["lakes"]["w123"]
     assert set(e) == {"name", "label", "confidence", "reason", "thickness_cm", "last_clear_day",
                       "browser_url", "thumb", "pinned", "hidden", "warning", "kind", "history",
@@ -25,12 +25,12 @@ def test_status_schema(tmp_path):
     assert (e["name"], e["label"], e["confidence"], e["reason"]) == ("Foo", "likely_black_ice", "high", "why")
     assert e["thickness_cm"] == 12.0 and e["last_clear_day"] == "2025-11-11"
     assert "fromTime=2025-11-11" in e["browser_url"]
-    assert e["pinned"] is True and e["hidden"] is False and e["warning"] == "thin shore"
+    assert e["pinned"] is True and e["hidden"] is False and e["warning"] == "thin shore · east"
     assert e["history"] == hist["w123"]
     site = tmp_path / "data"
     write_outputs(s, site, RUN)
     raw = (site / "status.json").read_bytes()
-    assert b"\r\n" not in raw and "—".encode() in raw
+    assert b"\r\n" not in raw and "·".encode() in raw
     out = json.loads(raw)
     assert out["lakes"]["w123"]["thumb"] is None
     assert json.loads((site / "history" / "2025-11-12.json").read_text(encoding="utf-8")) == {"w123": "likely_black_ice"}

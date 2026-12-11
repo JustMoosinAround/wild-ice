@@ -1358,7 +1358,7 @@ function showBanner() {
   const b = $("banner");
   if (status.stale_since) {
     b.textContent = isOwner()
-      ? "Data from " + status.stale_since + " — the daily job failed."
+      ? "Data from " + status.stale_since + ". The daily job failed."
       : "Last updated " + shortDate(status.stale_since) + ".";
     b.hidden = false;
   } else {
@@ -1909,7 +1909,7 @@ async function showReview() {
     const row = el("div", { class: "review-row" });
     row.append(el("p", {}, el("b", { text: rep.credit || "Someone" }),
         el("span", { class: "meta", text: ` · ${lakeName(rep.lake_id)} · ${shortDay(rep.day)}` })),
-      el("p", { text: (REPORT[rep.rating] ? REPORT[rep.rating].text : rep.rating) + (rep.grade ? " " + rep.grade : "") + (rep.note ? " — " + rep.note : "") }),
+      el("p", { text: (REPORT[rep.rating] ? REPORT[rep.rating].text : rep.rating) + (rep.grade ? " " + rep.grade : "") + (rep.note ? ": " + rep.note : "") }),
       el("button", { class: "act", text: "Remove", onclick: decide(`/api/review/reports/${rep.id}`, "remove", row) }));
     body.append(row);
   }
@@ -1932,7 +1932,7 @@ async function showReview() {
   body.append(el("h3", { text: "Friends" }));
   for (const f of friends) {
     const row = el("div", { class: "review-row friend" });
-    row.append(el("span", { text: f.name + (f.role === "owner" ? " (you)" : "") + (f.revoked ? " — switched off" : "") }));
+    row.append(el("span", { text: f.name + (f.role === "owner" ? " (you)" : "") + (f.revoked ? " (switched off)" : "") }));
     if (f.role !== "owner" && !f.revoked) {
       row.append(el("button", { class: "act", text: "Reset link", onclick: async () => {
         const res = await ownerCall(`/api/friends/${f.id}/reset-link`, { ...ICELOG, method: "POST", body: {} }).catch(() => null);
@@ -1941,7 +1941,7 @@ async function showReview() {
       row.append(el("button", { class: "act", text: "Switch off", onclick: async () => {
         if (!confirm(`Switch off ${f.name}'s invite? Their phone stops working; past reports stay.`)) return;
         const res = await ownerCall(`/api/friends/${f.id}/revoke`, { ...ICELOG, method: "POST", body: {} }).catch(() => null);
-        row.replaceChildren(el("span", { text: res && res.status === 200 ? f.name + " — switched off" : "Failed, try again" }));
+        row.replaceChildren(el("span", { text: res && res.status === 200 ? f.name + " (switched off)" : "Failed, try again" }));
       } }));
     }
     body.append(row);
