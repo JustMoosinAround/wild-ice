@@ -437,8 +437,9 @@ def test_weather_fetched_at_largest_lake_in_cell(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
     wx_calls = [c for c in mocked.calls
                 if c.request.url.startswith((ARCHIVE_URL, FORECAST_URL))]
-    # archive + forecast, cloud at the new passes' hours, then the cloud forecast for predicted passes
-    assert len(wx_calls) == 4
+    # archive + forecast, cloud at the new passes' hours, the 48-hour snow forecast, then the
+    # cloud forecast for predicted passes
+    assert len(wx_calls) == 5
     for c in wx_calls:
         q = parse_qs(urlparse(c.request.url).query)
         assert (q["latitude"], q["longitude"]) == (["60.98"], ["-149.47"])
@@ -1090,3 +1091,27 @@ def test_pass_forecast_carries_cloud_for_photo_passes_only(tmp_repo, mocked, mon
     by_sensor = {p[0]: p[2] for p in s["passes"]}
     assert by_sensor == {"s2": 15.0, "s1": None, "ls": None}  # Landsat's hour has no figure; radar never
     assert status_of(tmp_repo)["pass_forecast_public"] is False
+
+
+def test_snow_forecast_warns_on_lakes_with_ice(tmp_repo, mocked, monkeypatch):
+    cold_weather(mocked)
+    monkeypatch.setattr(run_daily, "fetch_snow_forecast",
+                        lambda cells, points, session, now, wet_max_c, cm_per_mm: {c: 6.0 for c in cells})
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    status = status_of(tmp_repo)
+    assert status["snow_soon_hours"] == 48 and status["snow_soon_at"]
+    for d in status["lakes"].values():
+        warned = d["label"] not in ("open_water", "snow_covered")
+        assert ("snow_soon_cm" in d) == warned
+        if warned:
+            assert d["snow_soon_cm"] == 6.0 and d["hazards"][0]["label"] == "Snow coming"
+
+
+def test_snow_forecast_outage_leaves_no_warnings(tmp_repo, mocked, monkeypatch):
+    cold_weather(mocked)
+
+    def down(*a, **k):
+        raise SourceUnavailable("open-meteo", "503")
+    monkeypatch.setattr(run_daily, "fetch_snow_forecast", down)
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    assert not any("snow_soon_cm" in d for d in status_of(tmp_repo)["lakes"].values())
