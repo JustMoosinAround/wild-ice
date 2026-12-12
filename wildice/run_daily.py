@@ -42,7 +42,8 @@ from wildice.scenes import PHOTO_SENSORS, Seen, drop_cloudy, drop_cloudy_passes,
 from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s2_classes
 from wildice.shortlist import shortlist
 from wildice.weather import (
-    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, make_session, season_start, update_cache, wet_snow,
+    SNOW_SOON_HOURS, cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, fetch_snow_forecast, make_session,
+    season_start, update_cache, wet_snow,
 )
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ OPS_MARKER_ENV = "WILDICE_OPS_MARKER"  # file written after a successful ops pus
 THUMB_LABELS = (Label.LIKELY_BLACK_ICE, Label.FREEZING, Label.UNKNOWN)
 REQUESTS_PER_LAKE = 3  # at most one S2 + one S1 + one Landsat statistics request
 _clock = time.monotonic  # replaced in tests
+_now = lambda: datetime.now(timezone.utc)  # noqa: E731 (replaced in tests)
 FATAL_CLIENT_STATUS = frozenset({401, 403, 429})  # auth / rate limit: stop the run
 
 
@@ -568,6 +570,42 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
         keys_path.write_text(json.dumps(keys, indent=0, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def _snow_soon(lake_list: list[Lake], session: requests.Session, cfg: Config) -> dict[str, float]:
+    """Forecast new snow (cm) per lake over the next two days; {} if the weather
+    service is down (the lakes just show no snow warning)."""
+    if not lake_list:
+        return {}
+    try:
+        by_cell = fetch_snow_forecast(sorted({cell_of(l.lat, l.lon) for l in lake_list}), cell_points(lake_list),
+                                      session, _now(), cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+    except SourceUnavailable as exc:
+        log.warning("snow forecast failed (%s); no snow warnings today", exc)
+        return {}
+    cells = {lake.id: cell_of(lake.lat, lake.lon) for lake in lake_list}
+    return {lid: by_cell[c] for lid, c in cells.items() if c in by_cell}
+
+
+def add_snow_warnings(status: dict, snow: Mapping[str, float], cover_cm: float, when: datetime) -> None:
+    """Mark lakes where the forecast new snow reaches `cover_cm`, the depth the model
+    counts as snow covered: `snow_soon_cm` for the map, and a hazard chip on the lake
+    page. Open water, and ice already under snow, are left alone."""
+    status["snow_soon_at"] = when.astimezone(timezone.utc).isoformat(timespec="minutes")
+    status["snow_soon_hours"] = SNOW_SOON_HOURS
+    for lake_id, entry in status["lakes"].items():
+        cm = snow.get(lake_id)
+        if cm is None or cm < cover_cm or entry.get("label") in ("open_water", "snow_covered"):
+            continue
+        entry["snow_soon_cm"] = round(cm, 1)
+        inches = cm / 2.54
+        amount = "about 1 in" if round(inches) == 1 else (
+            f"about {round(inches)} in" if inches >= 1.5 else "under an inch")
+        text = (f"The forecast calls for {amount} of new snow ({cm:.0f} cm) in the next {SNOW_SOON_HOURS} hours. "
+                "That's enough to bury black ice until wind or a thaw clears it, so skate it soon or "
+                "check a report before you go.")
+        entry["hazards"] = [{"label": "Snow coming", "text": text},
+                            *[h for h in entry.get("hazards", []) if h.get("label") != "Snow coming"]]
+
+
 def _explore(scores: dict[str, Score], explore_in: dict[str, tuple], history: dict,
              export, run_date: date) -> dict[str, dict]:
     """Per-lake Explore fields: when it came in, last report, newest featured photo,
@@ -806,6 +844,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
             entry["patch_thumb"] = f"thumbs/{lake_id}-patch.png"
             entry["patch_low_sun"] = in_low_sun(date.fromisoformat(p["day"]), cfg)
     status["pass_forecast_public"] = cfg.site.pass_forecast_public
+    add_snow_warnings(status, _snow_soon(lake_list, session, cfg), cfg.snow.cover_cm, _now())
     _photos_to_jpeg(site_data / "thumbs")
     publish.write_outputs(status, site_data, run_date)
     day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)

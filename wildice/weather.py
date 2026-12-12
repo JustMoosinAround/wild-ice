@@ -10,7 +10,7 @@ from dataclasses import replace
 import json
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -279,4 +279,48 @@ def _hourly_clouds(cells, points, session, past_days: int, forecast_days: int,
         for cell, loc in zip(batch, locations):
             h = loc.get("hourly") or {}
             out[cell] = {t[:13]: v for t, v in zip(h.get("time", []), h.get("cloud_cover", [])) if v is not None}
+    return out
+
+
+SNOW_SOON_HOURS = 48  # "snow coming" looks this far ahead
+
+
+def fetch_snow_forecast(cells: Sequence[Cell], points: Mapping[Cell, Point], session: requests.Session,
+                        now: datetime, wet_max_c: float, cm_per_mm: float,
+                        hours: int = SNOW_SOON_HOURS, sleep: Sleep | None = None) -> dict[Cell, float]:
+    """New snow (cm) the weather model forecasts per cell over the next `hours` from `now`.
+
+    Hourly snowfall, plus rain in an hour at or below `wet_max_c` counted as wet snow at
+    `cm_per_mm` (the same rule `wet_snow` applies to whole days). Free, same service as
+    the daily weather; a cell the model gave no hours for is left out."""
+    sleep = sleep or time.sleep
+    utc = now.astimezone(timezone.utc)
+    start = utc.strftime("%Y-%m-%dT%H")
+    end = (utc + timedelta(hours=hours)).strftime("%Y-%m-%dT%H")
+    days = (hours + utc.hour) // 24 + 1  # forecast days (from today, UTC) the window reaches into
+    cells = list(cells)
+    out: dict[Cell, float] = {}
+    for i in range(0, len(cells), BATCH):
+        batch = cells[i:i + BATCH]
+        pts = [points.get(c, c) for c in batch]
+        params = {"latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
+                  "hourly": "snowfall,rain,temperature_2m", "timezone": "GMT", "past_days": 0,
+                  "forecast_days": days}
+        locations = _get(session, FORECAST_URL, params, sleep)
+        if len(locations) != len(batch):
+            raise SourceUnavailable(SOURCE, f"expected {len(batch)} locations, got {len(locations)}")
+        for cell, loc in zip(batch, locations):
+            h = loc.get("hourly") or {}
+            times = h.get("time") or []
+            if not times:
+                continue
+            snow, rain, temp = (h.get(k) or [None] * len(times) for k in ("snowfall", "rain", "temperature_2m"))
+            total = 0.0
+            for t, s, r, c in zip(times, snow, rain, temp):
+                if not (start < t[:13] <= end):  # each hour's figure is what fell in the hour before it
+                    continue
+                total += s or 0.0
+                if r and c is not None and c <= wet_max_c:
+                    total += r * cm_per_mm
+            out[cell] = round(total, 2)
     return out

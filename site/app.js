@@ -11,11 +11,11 @@ import { avatarEl, avatarUrl, renderAccount } from "./views/account-view.js";
 import { renderTrips, skaterName, tripCard } from "./views/trips-view.js";
 import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
-import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
+import { badges, dropStaleSnow, evidenceLine, leadPicture, shortDate, snowSoon } from "./explore.js";
 import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
 import { ACCESS, LABELS, SIZES, SKATE, TRIPS, activeCount, clean, defaults, passes } from "./mapfilter.js";
 import { driveMinutes } from "./drive.js";
-import { driveShade, colorFor, bandStep, WALK_MIN_PER_MI } from "./driveshade.js";
+import { driveShade, colorFor, bandLabel, bandStep, SHADE_MAX, WALK_MIN_PER_MI } from "./driveshade.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
@@ -118,6 +118,12 @@ function lakeStyle(id) {
   };
 }
 
+// "1 in", "2 in", "under an inch" for a snow amount in cm.
+function inchesText(cm) {
+  const i = cm / 2.54;
+  return i < 0.75 ? "under an inch" : `${Math.max(1, Math.round(i))} in`;
+}
+
 function visible(id) {
   const d = info(id);
   if (VIEW_ONLY && d && d.hidden) return false;
@@ -145,6 +151,13 @@ function build() {
       group.addLayer(L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name }));
     } else {
       group.addLayer(L.circleMarker([f.properties.lat, f.properties.lon], { ...st, radius: 7 }));
+    }
+    const snow = snowSoon(d);
+    if (snow) {
+      // Snow in the next two days: a snowflake on the lake's marker, upper right.
+      const icon = L.divIcon({ className: "snow-soon", iconSize: [18, 18], iconAnchor: [-1, 19], html: "❄" });
+      group.addLayer(L.marker([f.properties.lat, f.properties.lon], { icon, keyboard: false,
+        title: `Snow coming: about ${inchesText(snow)} in the next 48 hours` }));
     }
     group.eachLayer((l) => l.on("click", () => openLake(id, false)));
     layers.set(id, { group, feature: f });
@@ -359,8 +372,7 @@ function driveLegend(max) {
     for (let m = 0; m < max; m += step) {
       const [r, g, b] = colorFor(m, max), sw = el("i");
       sw.style.background = `rgb(${r},${g},${b})`;
-      const hi = Math.min(max, m + step), fmt = (x) => (x % 60 ? (x >= 60 ? `${Math.floor(x / 60)}h ${x % 60}m` : `${x} min`) : `${x / 60} hr`);
-      box.append(el("div", {}, sw, `${m ? fmt(m) : "0"} to ${fmt(hi)}`));
+      box.append(el("div", {}, sw, bandLabel(m, Math.min(max, m + step))));
     }
     box.append(el("p", { text: "Fades with the walk in" }));
     return box;
@@ -369,7 +381,8 @@ function driveLegend(max) {
 }
 let shadeLayer = null, shadeFor = "", shadeBusy = "";
 async function updateShade() {
-  const max = mapFilter.maxMinutes, want = here && max ? `${here.lat},${here.lon}|${max}` : "";
+  // Trip time turns the shading on; it always reaches SHADE_MAX so you see what's farther out.
+  const max = mapFilter.maxMinutes ? SHADE_MAX : 0, want = here && max ? `${here.lat},${here.lon}|${max}` : "";
   if (want === shadeFor || (want && want === shadeBusy)) return; // already drawn, or on its way
   if (shadeLayer) { map.removeLayer(shadeLayer); shadeLayer = null; }
   shadeFor = ""; shadeBusy = "";
@@ -1420,7 +1433,8 @@ function renderPanel(id, statusText) {
   const lead = leadPicture(d);
   panel.prepend(heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
     art: lead ? null : heroArt(id, d, s),
-    badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated }).filter((b) => !/ ac$/.test(b)),
+    badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated })
+      .filter((b) => !/ ac$/.test(b) && b !== "Snow coming"), // the hazard chip below says it, with the amount
     saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) }));
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
   panel.classList.add("page");
@@ -1428,7 +1442,8 @@ function renderPanel(id, statusText) {
   const hazards = (d.hazards || []).filter((h) => h.label !== "Big ice");
   if (hazards.length) {
     panel.append(el("div", { class: "hazards" }, ...hazards.map((h) =>
-      el("details", { class: "hazard" }, el("summary", { text: "⚠ " + h.label }), el("p", { text: h.text })))));
+      el("details", { class: "hazard" + (h.label === "Snow coming" ? " snow" : "") },
+        el("summary", { text: (h.label === "Snow coming" ? "❄ " : "⚠ ") + h.label }), el("p", { text: h.text })))));
   }
   // The graph tells the story: weather, water, ice, snow, and the clear images and reports.
   // Marshes and rivers: no ice model or satellite reading, so no graph.
@@ -1577,6 +1592,9 @@ function addKey() {
       row.append(sw, el("b", { text: s.text })); // names only; the glossary explains each
       box.append(row);
     }
+    const snowRow = el("div", { class: "key-row" });
+    snowRow.append(el("i", { class: "sw snow-sw", text: "❄" }), el("span", { text: "Snow coming (next 48 hr)" }));
+    box.append(snowRow);
     if (!VIEW_ONLY) {
       const faded = el("div", { class: "key-row" });
       const fsw = el("i", { class: "sw" });
@@ -2089,7 +2107,7 @@ async function load() {
     fetch("data/status.json").then((r) => { if (!r.ok) throw new Error("status"); return r.json(); }),
   ]);
   features = g.features;
-  status = s;
+  status = dropStaleSnow(s);
   // Pins are personal: the public map shows every lake the same way.
   if (VIEW_ONLY) for (const d of Object.values(status.lakes)) d.pinned = false;
 }

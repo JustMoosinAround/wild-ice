@@ -260,6 +260,11 @@ button.save.on { background: var(--bad-bg); border-color: #e26b6b; color: var(--
 .hazard summary::-webkit-details-marker { display: none; }
 .hazard[open] { flex-basis: 100%; }
 .hazard p { font-size: 13px; color: var(--warn-fg); margin: 6px 4px 2px; }
+.hazard.snow summary { background: #dbeafe; color: #0c2a4d; }
+.hazard.snow p { color: var(--fg); }
+/* Snow coming in the next 48 hours: a snowflake on the lake's map marker */
+.snow-soon { color: #e0f2fe; font-size: 15px; line-height: 18px; text-align: center; text-shadow: 0 0 3px #0369a1, 0 0 2px #000; }
+.key .sw.snow-sw { border: none; color: #e0f2fe; font-size: 14px; line-height: 14px; text-align: center; font-style: normal; text-shadow: 0 0 3px #0369a1; }
 
 /* glossary */
 .glossary h3 { font-size: 15px; margin: 16px 0 6px; }
