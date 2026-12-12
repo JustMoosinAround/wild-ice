@@ -136,8 +136,10 @@ def write_outputs(status: dict, site_data: Path, run_date: date) -> None:
         entry["thumb"] = (f"thumbs/{lake_id}.png"
                           if (site_data / "thumbs" / f"{lake_id}.png").exists() else None)
         # newest photo version first (p3: closer, outlined), p2 until it's refetched
-        entry["photo"] = next((f"thumbs/{lake_id}-{v}.png" for v in ("p6", "p5", "p4", "p3", "p2")
-                               if (site_data / "thumbs" / f"{lake_id}-{v}.png").exists()), None)
+        # (p6 is a JPEG since Dec 2026; a .png is an older save)
+        entry["photo"] = next((f"thumbs/{lake_id}-{v}" for v in ("p6.jpg", "p6.png", "p5.png", "p4.png",
+                                                                 "p3.png", "p2.png")
+                               if (site_data / "thumbs" / f"{lake_id}-{v}").exists()), None)
         # when the picture is from: its clear day, or for the monthly clearest look, its month
         entry["photo_when"] = _photo_when(keys.get(lake_id)) if entry["photo"] else None
         # dated clear-day satellite pictures, newest first (site/data/sat/<lake>/<day>.jpg)
