@@ -41,6 +41,7 @@ export async function driveMinutes(here, lakes, { fetchFn = fetch, store = globa
     if (body.code !== "Ok") throw new Error(`router ${body.code}`);
     body.durations[0].slice(1).forEach((s, i) => { if (s != null) mins[groups[g][i].id] = Math.round(s / 60); });
   }
+  if (!groups.length) return mins; // nothing to route yet: don't remember that as the answer
   try { store.setItem(KEY, JSON.stringify({ key, at: Date.now(), mins })); } catch { /* storage full or blocked */ }
   return mins;
 }
