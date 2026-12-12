@@ -437,6 +437,31 @@ def _outlined(client, lake: Lake, png: bytes, shore_dir: Path, day: date, budget
 
 
 PHOTO_BACKFILL = 150  # lakes without a photo yet that get one per run (the p2 switch refetches all)
+# Lake photos are saved as JPEG: about a tenth of the PNG size. As PNGs the 960 or so photos
+# made the published site 750 MB, and GitHub Pages often timed out deploying it.
+PHOTO_JPEG_QUALITY = 85
+
+
+def _save_photo(path: Path, png: bytes) -> bool:
+    """Save a lake photo (PNG bytes from the source) as a JPEG at path."""
+    try:
+        from PIL import Image
+        import io as _io
+        im = Image.open(_io.BytesIO(png)).convert("RGB")
+    except (OSError, ValueError) as exc:  # not an image: skip it, keep the run going
+        log.warning("photo %s not saved: %s", path.name, exc)
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path, "JPEG", quality=PHOTO_JPEG_QUALITY, optimize=True, progressive=True)
+    return True
+
+
+def _photos_to_jpeg(thumbs_dir: Path) -> None:
+    """One-time switch: turn lake photos saved as PNG (<lake>-p6.png) into JPEGs."""
+    for old in sorted(thumbs_dir.glob("*-p6.png")):
+        new = old.with_suffix(".jpg")
+        if new.exists() or _save_photo(new, old.read_bytes()):
+            old.unlink()
 
 
 MARSH_REPORT_DAYS = 14
@@ -500,6 +525,7 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
     """The uncut photo of every lake (what people see on cards and lake pages): fetched
     when its clear day changes, every 4 weeks for lakes without one; not for open water."""
     keys_path = thumbs_dir.parent.parent.parent / "state" / "photo_keys.json"
+    _photos_to_jpeg(thumbs_dir)  # before the checks below, so old photos aren't fetched again
     try:
         keys = json.loads(keys_path.read_text(encoding="utf-8"))
         keys = keys if isinstance(keys, dict) else {}
@@ -515,7 +541,7 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
             if lake.interior is None or pk is None or (sc.label == Label.OPEN_WATER and sc.last_clear_day is None):
                 continue
             key, day, window = pk
-            path = thumbs_dir / f"{lake_id}-p6.png"  # p6: summer shoreline, checked against the mapped size
+            path = thumbs_dir / f"{lake_id}-p6.jpg"  # p6: summer shoreline, checked against the mapped size
             prev_day = (prev_lakes.get(lake_id) or {}).get("last_clear_day")
             if path.exists() and (keys.get(lake_id) == key or (lake_id not in keys and prev_day == key)):
                 keys[lake_id] = key
@@ -533,8 +559,8 @@ def _photos(client, lakes: dict[str, Lake], scores: dict[str, Score], prev_lakes
                 log.warning("photo for %s failed: %s", lake_id, exc)
                 return
             png = _outlined(client, lake, png, keys_path.parent / "shore", day, budget)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(png)
+            if not _save_photo(path, png):
+                continue
             keys[lake_id] = key
             keep_satellite(thumbs_dir.parent / "sat", lake_id, key, png)
     finally:
@@ -780,6 +806,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
             entry["patch_thumb"] = f"thumbs/{lake_id}-patch.png"
             entry["patch_low_sun"] = in_low_sun(date.fromisoformat(p["day"]), cfg)
     status["pass_forecast_public"] = cfg.site.pass_forecast_public
+    _photos_to_jpeg(site_data / "thumbs")
     publish.write_outputs(status, site_data, run_date)
     day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)
     passes = {lake.id: upcoming(pass_log.get(lake.id), day_start) for lake in lake_list}
