@@ -787,3 +787,10 @@ a { color: var(--accent); }
 .lake-picker input { width: 100%; min-height: 44px; font-size: 16px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--fg); }
 .pick-lakes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .pick-lakes .act { width: 100%; text-align: left; padding: 0 12px; }
+
+/* drive-time shading legend (trip time filter on) */
+.drive-legend { background: rgba(14, 22, 28, .88); color: #dfe8ee; border: 1px solid rgba(255,255,255,.15); border-radius: 8px;
+  padding: 6px 9px; font-size: 11.5px; line-height: 1.55; }
+.drive-legend b { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .8; margin-bottom: 2px; }
+.drive-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; opacity: .85; }
+.drive-legend p { margin: 3px 0 0; font-size: 10.5px; opacity: .7; }

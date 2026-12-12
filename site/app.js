@@ -15,6 +15,7 @@ import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
 import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
 import { ACCESS, LABELS, SIZES, SKATE, TRIPS, activeCount, clean, defaults, passes } from "./mapfilter.js";
 import { driveMinutes } from "./drive.js";
+import { driveShade, colorFor, bandStep, WALK_MIN_PER_MI } from "./driveshade.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
@@ -156,6 +157,8 @@ const FILTER_KEY = "wildice.mapFilter";
 let mapFilter = (() => { try { return clean(JSON.parse(localStorage.getItem(FILTER_KEY))); } catch { return defaults(); } })();
 let here = null; // {lat, lon} once the viewer shares their location for trip time
 let drive = null; // {lakeId: drive minutes} from there, once the router answers
+let lakesReady; // drive times wait for the lake list (a saved trip time asks before it has loaded)
+const lakesLoaded = new Promise((r) => { lakesReady = r; });
 let hereNote = "";
 
 function setFilter(f) {
@@ -163,6 +166,7 @@ function setFilter(f) {
   try { localStorage.setItem(FILTER_KEY, JSON.stringify(mapFilter)); } catch { /* storage blocked */ }
   if (mapFilter.maxMinutes && !drive) locate();
   applyFilter();
+  updateShade();
   paintFilterButton();
   if (!$("filter-sheet").hidden) drawFilterSheet();
 }
@@ -177,6 +181,7 @@ function locate() {
       here = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       hereNote = "Working out drive times…"; redraw();
       try {
+        await lakesLoaded;
         drive = await driveMinutes(here, features.map((f) => f.properties));
         hereNote = "";
       } catch {
@@ -266,6 +271,128 @@ const HeatLines = L.Layer.extend({
     ctx.putImageData(img, 0, 0);
   },
 });
+// --- drive-time shading: when trip time is on, everything you can reach in time is
+// colored by how long it takes, in bands, like a delivery map. Each road point paints
+// a disc whose size is how far you could still walk from it in the time left. ---
+const DriveShade = L.Layer.extend({
+  initialize(shade, maxMinutes) { this.shade = shade; this.max = maxMinutes; },
+  onAdd(map) {
+    this.canvas = L.DomUtil.create("canvas", "drive-canvas");
+    this.canvas.style.pointerEvents = "none";
+    map.getPane("drive").appendChild(this.canvas);
+    map.on("moveend zoomend resize", this.draw, this);
+    map.on("zoomstart", this.hide, this);
+    this.legend = driveLegend(this.max).addTo(map);
+    this.draw();
+  },
+  onRemove(map) {
+    map.off("moveend zoomend resize", this.draw, this);
+    map.off("zoomstart", this.hide, this);
+    this.canvas.remove();
+    this.legend.remove();
+  },
+  hide() { this.canvas.style.visibility = "hidden"; },
+  draw() {
+    const map = this._map, size = map.getSize(), c = this.canvas, max = this.max;
+    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+    c.width = size.x; c.height = size.y;
+    c.style.width = size.x + "px"; c.style.height = size.y + "px";
+    c.style.visibility = "";
+    // work on a smaller buffer (at most ~480 px across), then stretch it smooth over the map
+    const k = Math.max(1, Math.ceil(Math.max(size.x, size.y) / 480));
+    const w = Math.ceil(size.x / k), h = Math.ceil(size.y / k);
+    // per pixel: the quickest trip (drive + walk) and the drive part of it
+    const best = new Float32Array(w * h).fill(Infinity), byCar = new Float32Array(w * h);
+    const lat = map.getCenter().lat;
+    const miPerPx = (40075016.686 * Math.cos(lat * Math.PI / 180) / 2 ** (map.getZoom() + 8)) / 1609.34 * k;
+    const minPerPx = WALK_MIN_PER_MI * miPerPx;
+    const splat = (x, y, v) => {
+      const R = Math.min(Math.max(w, h), Math.max(2, (max - v) / minPerPx));
+      if (x < -R || y < -R || x > w + R || y > h + R) return;
+      const y0 = Math.max(0, Math.floor(y - R)), y1 = Math.min(h - 1, Math.ceil(y + R));
+      for (let yy = y0; yy <= y1; yy++) {
+        const dy = yy - y, span = Math.sqrt(Math.max(0, R * R - dy * dy));
+        const x0 = Math.max(0, Math.floor(x - span)), x1 = Math.min(w - 1, Math.ceil(x + span));
+        for (let xx = x0; xx <= x1; xx++) {
+          const t = v + Math.hypot(xx - x, dy) * minPerPx, i = yy * w + xx;
+          if (t < best[i]) { best[i] = t; byCar[i] = v; }
+        }
+      }
+    };
+    const pt = (la, lo) => { const p = map.latLngToContainerPoint([la, lo]); return [p.x / k, p.y / k]; };
+    for (const [la, lo, m] of this.shade.pts) { const [x, y] = pt(la, lo); splat(x, y, m); }
+    for (const s of this.shade.segs) {
+      const [x1, y1] = pt(s[0], s[1]), [x2, y2] = pt(s[3], s[4]);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const R = Math.max(1.5, (max - Math.min(s[2], s[5])) / minPerPx);
+      const n = Math.max(1, Math.ceil(len / Math.max(1, R * 0.3)));
+      for (let i = 0; i <= n; i++) { const f = i / n; splat(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, s[2] + (s[5] - s[2]) * f); }
+    }
+    const buf = this.buf || (this.buf = document.createElement("canvas"));
+    buf.width = w; buf.height = h;
+    const bx = buf.getContext("2d"), img = bx.createImageData(w, h), d = img.data;
+    // color: the drive time; strength: strong on the road, fading over the walk in
+    const near = Math.max(2, 1.2 / miPerPx) * minPerPx; // the first mile or so on foot stays strong
+    let any = false;
+    for (let i = 0; i < best.length; i++) {
+      const t = best[i];
+      if (!(t <= max + minPerPx)) continue;
+      const v = byCar[i], walk = t - v, room = Math.max(near, max - v);
+      const f = walk <= near ? 1 : Math.max(0, 1 - (walk - near) / Math.max(1e-6, room - near));
+      const [r, g, b] = colorFor(v, max);
+      d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = Math.round(40 + 130 * f); any = true;
+    }
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, size.x, size.y);
+    if (!any) return;
+    bx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.filter = `blur(${1.2 * k}px)`; // soft edges, no stair steps
+    ctx.drawImage(buf, 0, 0, w * k, h * k);
+    ctx.filter = "none";
+  },
+});
+function driveLegend(max) {
+  const ctl = L.control({ position: "bottomright" });
+  ctl.onAdd = () => {
+    const step = bandStep(max), box = el("div", { class: "drive-legend" }, el("b", { text: "Drive time" }));
+    for (let m = 0; m < max; m += step) {
+      const [r, g, b] = colorFor(m, max), sw = el("i");
+      sw.style.background = `rgb(${r},${g},${b})`;
+      const hi = Math.min(max, m + step), fmt = (x) => (x % 60 ? (x >= 60 ? `${Math.floor(x / 60)}h ${x % 60}m` : `${x} min`) : `${x / 60} hr`);
+      box.append(el("div", {}, sw, `${m ? fmt(m) : "0"} to ${fmt(hi)}`));
+    }
+    box.append(el("p", { text: "Fades with the walk in" }));
+    return box;
+  };
+  return ctl;
+}
+let shadeLayer = null, shadeFor = "", shadeBusy = "";
+async function updateShade() {
+  const max = mapFilter.maxMinutes, want = here && max ? `${here.lat},${here.lon}|${max}` : "";
+  if (want === shadeFor || (want && want === shadeBusy)) return; // already drawn, or on its way
+  if (shadeLayer) { map.removeLayer(shadeLayer); shadeLayer = null; }
+  shadeFor = ""; shadeBusy = "";
+  if (!want) return;
+  shadeBusy = want;
+  const redraw = () => { if (!$("filter-sheet").hidden) drawFilterSheet(); };
+  hereNote = "Drawing the drive-time map…"; redraw();
+  try {
+    if (!map.getPane("drive")) { map.createPane("drive"); map.getPane("drive").style.zIndex = 350; map.getPane("drive").style.pointerEvents = "none"; }
+    // draw what the router has so far: the map fills in road by road
+    const show = (shade) => {
+      if (shadeBusy !== want) return; // the filter changed while the router worked
+      if (shadeLayer) { shadeLayer.shade = shade; shadeLayer.draw(); } else shadeLayer = new DriveShade(shade, max).addTo(map);
+    };
+    show(await driveShade(here, max, { onStep: show }));
+    if (shadeBusy !== want) return;
+    shadeFor = want; hereNote = "";
+  } catch {
+    if (shadeBusy === want) hereNote = "The drive-time map isn't available right now; the lake list still uses trip time.";
+  }
+  if (shadeBusy === want) shadeBusy = "";
+  redraw();
+}
 async function showHeat() {
   const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
   if (!r || !layerState.overlays.includes("heat")) return null;
@@ -2016,6 +2143,7 @@ async function main() {
   }
   if (WORKER_URL) await loadSpots(ICELOG).then(addSpots).catch(() => { /* spots are extra */ });
   if (WORKER_URL) await loadLakeEdits(ICELOG).then(applyEdits).catch(() => { /* catalog as is */ });
+  lakesReady();
   showBanner();
   $("msg").addEventListener("click", () => { $("msg").hidden = true; });
   if ("serviceWorker" in navigator && !VIEW_ONLY) navigator.serviceWorker.register("sw.js").catch(() => { /* still works as a site */ });
