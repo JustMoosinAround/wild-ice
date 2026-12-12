@@ -66,3 +66,13 @@ test("the gap pass picks the farthest reachable place no route has covered", asy
   assert.equal(nextGap(here, s, [[61.8, -149.9]], 60, 3).lat, 61.5);
   assert.equal(nextGap(here, s, [[61.8, -149.9], [61.5, -149.9]], 60, 3), null);
 });
+
+test("the shading reaches 3 hours in half-hour bands, with plain legend rows", async () => {
+  const { SHADE_MAX, bandLabel } = await import("../../site/driveshade.js");
+  assert.equal(SHADE_MAX, 180);
+  const step = bandStep(SHADE_MAX), rows = [];
+  for (let m = 0; m < SHADE_MAX; m += step) rows.push(bandLabel(m, Math.min(SHADE_MAX, m + step)));
+  assert.deepEqual(rows, ["0 to 30 min", "30 min to 1 hr", "1 to 1.5 hr", "1.5 to 2 hr", "2 to 2.5 hr", "2.5 to 3 hr"]);
+  assert.equal(bandLabel(0, 10), "0 to 10 min");
+  assert.equal(bandLabel(45, 60), "45 min to 1 hr");
+});

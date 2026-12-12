@@ -163,6 +163,10 @@ export async function driveShade(here, maxMinutes, { fetchFn = fetch, store = gl
   return shade;
 }
 
+// How far out the shading reaches, whatever trip time the filter is set to: in Alaska a
+// half-hour drive barely leaves town (owner, Dec 2026). The filter still picks the lakes.
+export const SHADE_MAX = 180;
+
 // --- coloring: bands like a travel-time map, near is cool, far is hot ---
 const STOPS = [[0, 72, 52, 160], [0.15, 52, 110, 205], [0.3, 40, 170, 190], [0.45, 120, 200, 140],
   [0.6, 235, 225, 120], [0.75, 245, 160, 70], [0.88, 225, 85, 75], [1, 190, 40, 110]];
@@ -179,3 +183,10 @@ export function colorFor(min, maxMinutes) {
   return bandColor(n > 1 ? band / (n - 1) : 0);
 }
 export const WALK_MIN_PER_MI = HIKE_MIN_PER_MI;
+
+// "0 to 30 min", "30 min to 1 hr", "1 to 1.5 hr": one legend row.
+export function bandLabel(lo, hi) {
+  const hr = (x) => String(Math.round((x / 60) * 100) / 100);
+  if (hi <= 60 && lo < 60) return hi === 60 ? `${lo ? `${lo} min` : "0"} to 1 hr` : `${lo} to ${hi} min`;
+  return `${hr(lo)} to ${hr(hi)} hr`;
+}

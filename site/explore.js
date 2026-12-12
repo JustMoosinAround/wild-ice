@@ -62,7 +62,27 @@ export function badges(d, props, ctx) {
   if (p.area_acres != null && !/\(\d[\d,]* ac\)$/.test(d.name || "")) out.push(`${Math.round(p.area_acres).toLocaleString("en-US")} ac`);
   if (ctx.skated && !ctx.skated.has(d.id)) out.push("New to you");
   if (isHikeIn(p)) out.push(`Approach ~${p.road_mi.toFixed(1)} mi`);
+  if (snowSoon(d)) out.push("Snow coming");
   return out;
+}
+
+// Forecast new snow (cm) in the next 48 hours, when it's enough to bury the ice (the
+// daily run only sets snow_soon_cm then); 0 for open water and ice already under snow.
+export function snowSoon(d) {
+  return d && d.snow_soon_cm > 0 && d.label !== "open_water" && d.label !== "snow_covered" ? d.snow_soon_cm : 0;
+}
+
+// The daily run's snow forecast covers the 48 hours after it ran. Past that (the run
+// failed or the page sat open), drop the warnings rather than show an old forecast.
+export function dropStaleSnow(status, now = Date.now()) {
+  const at = Date.parse(status.snow_soon_at || "");
+  if (at && now < at + (status.snow_soon_hours || 48) * 3600000) return status;
+  for (const d of Object.values(status.lakes || {})) {
+    if (!("snow_soon_cm" in d)) continue;
+    delete d.snow_soon_cm;
+    d.hazards = (d.hazards || []).filter((h) => h.label !== "Snow coming");
+  }
+  return status;
 }
 
 // The freshest piece of evidence: a skated report, a crack network, or a clear image.
