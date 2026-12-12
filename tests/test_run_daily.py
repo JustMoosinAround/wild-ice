@@ -103,6 +103,14 @@ def _cracked_png():
     return buf.getvalue()
 
 
+def _photo_png() -> bytes:
+    import io
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (40, 40), (90, 120, 140)).save(b, "PNG")
+    return b.getvalue()
+
+
 class FakeClient:
     """Stands in for CopernicusClient (Task 7 methods)."""
 
@@ -146,7 +154,7 @@ class FakeClient:
 
     def lake_photo_png(self, geometry, day, sensor="s2", window_days=None):
         self.calls.append(("photo", day, day))
-        return b"\x89PNG photo"
+        return _photo_png()
 
     def summer_water_png(self, geometry, year):
         self.calls.append(("summer", year, year))
@@ -968,11 +976,26 @@ def test_lake_photo_saved_with_the_thumbnail_and_published(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), first) == 0
     assert [c for c in first.calls if c[0] == "photo"] == [("photo", RUN - timedelta(days=1),
                                                             RUN - timedelta(days=1))]
-    assert (tmp_repo / "site/data/thumbs/w1-p6.png").exists()
-    assert status_of(tmp_repo)["lakes"]["w1"]["photo"] == "thumbs/w1-p6.png"
+    assert (tmp_repo / "site/data/thumbs/w1-p6.jpg").read_bytes()[:3] == b"\xff\xd8\xff"  # a JPEG
+    assert not (tmp_repo / "site/data/thumbs/w1-p6.png").exists()
+    assert status_of(tmp_repo)["lakes"]["w1"]["photo"] == "thumbs/w1-p6.jpg"
     second = FakeClient()
     assert run(RUN, tmp_repo, ENV, session(), second) == 0
     assert [c for c in second.calls if c[0] == "photo"] == []
+
+
+def test_photo_saved_as_png_switched_to_jpeg_without_a_refetch(tmp_repo, mocked):
+    """Photos from before the JPEG switch are converted once, not fetched again."""
+    cold_weather(mocked)
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    thumbs = tmp_repo / "site/data/thumbs"
+    (thumbs / "w1-p6.jpg").unlink()
+    (thumbs / "w1-p6.png").write_bytes(_photo_png())  # as saved before the switch
+    again = FakeClient()
+    assert run(RUN, tmp_repo, ENV, session(), again) == 0
+    assert [c for c in again.calls if c[0] == "photo"] == []
+    assert (thumbs / "w1-p6.jpg").exists() and not (thumbs / "w1-p6.png").exists()
+    assert status_of(tmp_repo)["lakes"]["w1"]["photo"] == "thumbs/w1-p6.jpg"
 
 
 def test_unnamed_lake_gets_a_place_number_that_sticks(tmp_repo, mocked):
@@ -994,7 +1017,7 @@ def test_summer_shoreline_fetched_once_and_kept(tmp_repo, mocked):
     assert [c for c in first.calls if c[0] == "summer"] == [("summer", RUN.year - 1, RUN.year - 1)] \
         or [c for c in first.calls if c[0] == "summer"] == [("summer", RUN.year, RUN.year)]
     assert (tmp_repo / "state/shore/w1.png").exists()
-    (tmp_repo / "site/data/thumbs/w1-p6.png").unlink()  # photo again, shoreline not again
+    (tmp_repo / "site/data/thumbs/w1-p6.jpg").unlink()  # photo again, shoreline not again
     second = FakeClient()
     assert run(RUN, tmp_repo, ENV, session(), second) == 0
     assert [c for c in second.calls if c[0] == "summer"] == []

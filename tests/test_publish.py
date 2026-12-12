@@ -43,6 +43,18 @@ def test_thumb_only_when_file_exists(tmp_path):
     assert json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["lakes"]["w123"]["thumb"] == "thumbs/w123.png"
 
 
+def test_photo_prefers_the_jpeg_then_older_pngs(tmp_path):
+    thumbs = tmp_path / "thumbs"
+    thumbs.mkdir()
+    (thumbs / "w123-p3.png").write_bytes(b"x")
+    write_outputs(status(), tmp_path, RUN)
+    photo = lambda: json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["lakes"]["w123"]["photo"]
+    assert photo() == "thumbs/w123-p3.png"
+    (thumbs / "w123-p6.jpg").write_bytes(b"x")
+    write_outputs(status(), tmp_path, RUN)
+    assert photo() == "thumbs/w123-p6.jpg"
+
+
 def test_stale_since_written(tmp_path):
     write_outputs(status(date(2025, 11, 10)), tmp_path, RUN)
     assert json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["stale_since"] == "2025-11-10"
