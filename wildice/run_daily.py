@@ -42,7 +42,7 @@ from wildice.scenes import PHOTO_SENSORS, Seen, drop_cloudy, drop_cloudy_passes,
 from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s2_classes
 from wildice.shortlist import shortlist
 from wildice.weather import (
-    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, make_session, season_start, update_cache, wet_snow,
+    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, fetch_snow_forecast, make_session, season_start, update_cache, wet_snow,
 )
 
 log = logging.getLogger(__name__)
@@ -267,6 +267,17 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
                  "%d of %d lakes still have something new", dropped, cfg.imagery.max_pass_cloud_pct,
                  len(wanted), before)
     return wanted
+
+
+def _snow_forecast(lake_list: list[Lake], session: requests.Session) -> dict:
+    """New snow (cm) forecast over the next 48 hours per weather cell, for the "Snow
+    coming" warning. Empty when the weather service is down: no warnings, nothing else lost."""
+    try:
+        return fetch_snow_forecast(sorted({cell_of(l.lat, l.lon) for l in lake_list}), cell_points(lake_list),
+                                   session, datetime.now(timezone.utc))
+    except Exception as exc:  # the warning is extra; never fail the run over it
+        log.warning("snow forecast failed (%s); no snow warnings today", exc)
+        return {}
 
 
 def _pass_forecast_clouds(lake_list: list[Lake], passes: dict, session: requests.Session) -> dict:
@@ -807,6 +818,12 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
             entry["patch_low_sun"] = in_low_sun(date.fromisoformat(p["day"]), cfg)
     status["pass_forecast_public"] = cfg.site.pass_forecast_public
     _photos_to_jpeg(site_data / "thumbs")
+    status["snow_warn_cm"] = cfg.snow.warn_cm
+    snow_soon = _snow_forecast(lake_list, session)
+    for lake in lake_list:
+        cm = snow_soon.get(cell_of(lake.lat, lake.lon))
+        if lake.id in status["lakes"] and cm is not None:
+            status["lakes"][lake.id]["snow_48h_cm"] = cm
     publish.write_outputs(status, site_data, run_date)
     day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)
     passes = {lake.id: upcoming(pass_log.get(lake.id), day_start) for lake in lake_list}

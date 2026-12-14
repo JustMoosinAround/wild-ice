@@ -1420,7 +1420,7 @@ function renderPanel(id, statusText) {
   const lead = leadPicture(d);
   panel.prepend(heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
     art: lead ? null : heroArt(id, d, s),
-    badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated }).filter((b) => !/ ac$/.test(b)),
+    badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated, snowWarnCm: status.snow_warn_cm }).filter((b) => !/ ac$/.test(b)),
     saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) }));
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
   panel.classList.add("page");

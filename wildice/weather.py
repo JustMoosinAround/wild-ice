@@ -10,7 +10,7 @@ from dataclasses import replace
 import json
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -260,6 +260,30 @@ def fetch_cloud_forecast(cells: Sequence[Cell], points: Mapping[Cell, Point], se
     """Forecast hourly cloud cover (%) per cell for the coming days, keyed like
     fetch_pass_clouds. Free: says which predicted satellite passes may be clear."""
     return _hourly_clouds(cells, points, session, 0, CLOUD_DAYS_AHEAD, sleep)
+
+
+def fetch_snow_forecast(cells: Sequence[Cell], points: Mapping[Cell, Point], session: requests.Session,
+                        now: datetime, hours: int = 48, sleep: Sleep | None = None) -> dict[Cell, float]:
+    """Forecast new snow (cm) per cell over the next `hours`, from now (UTC). Free:
+    one Open-Meteo forecast call per 50 cells. Cells the forecast leaves out are left out."""
+    sleep = sleep or time.sleep
+    cells = list(cells)
+    start = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H")
+    end = (now.astimezone(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H")
+    out: dict[Cell, float] = {}
+    for i in range(0, len(cells), BATCH):
+        batch = cells[i:i + BATCH]
+        pts = [points.get(c, c) for c in batch]
+        params = {"latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
+                  "hourly": "snowfall", "timezone": "GMT", "forecast_days": hours // 24 + 2}
+        locations = _get(session, FORECAST_URL, params, sleep)
+        if len(locations) != len(batch):
+            raise SourceUnavailable(SOURCE, f"expected {len(batch)} locations, got {len(locations)}")
+        for cell, loc in zip(batch, locations):
+            h = loc.get("hourly") or {}
+            out[cell] = round(sum(v for t, v in zip(h.get("time", []), h.get("snowfall", []))
+                                  if v is not None and start <= t[:13] < end), 1)
+    return out
 
 
 def _hourly_clouds(cells, points, session, past_days: int, forecast_days: int,

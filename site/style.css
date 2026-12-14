@@ -744,6 +744,7 @@ a { color: var(--accent); }
 .in-grid .card-photo, .in-grid .card-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .card-name { overflow-wrap: anywhere; }
 .card-sub .new { color: var(--good); }
+.card-sub .snow-warn { color: #9fd3ff; font-weight: 600; }
 @media (max-width: 560px) {
   .in-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none;
     margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 6px; }

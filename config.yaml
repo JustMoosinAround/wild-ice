@@ -21,6 +21,7 @@ ice:
 snow:
   cover_cm: 2  # ~3/4 in: you can skate through that much (owner)
   needs_image: true        # modelled snow with no clear image since: unknown, not snow covered
+  warn_cm: 5               # 2 in of new snow forecast in the next 48 h: "Snow coming" on Explore (owner)
   white_is_frost_days: 5   # white image, no snowfall in the 5 days before: frost on bare ice (owner's videos)
   # Near freezing, the weather model often calls wet snow "rain". Nov 18-19 2026 around
   # Anchorage: 27 mm recorded as rain at daily means of +0.9/+1.5 C fell as 4-8 in of
