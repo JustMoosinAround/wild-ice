@@ -2,7 +2,7 @@
 // then one Latest feed of trip reports, photos and forecast posts.
 import { FEED_PAGE, buildFeed } from "../feed.js";
 import { tripCard } from "./trips-view.js";
-import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, sortLakes, todayCounts } from "../explore.js";
+import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, snowComing, sortLakes, todayCounts } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -111,9 +111,11 @@ export function renderExplore(mount, opts) {
       status.run_date ? el("span", { class: "pill quiet", text: `Forecast ${shortDate(status.run_date)}` }) : null)));
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
+  const snow = (d) => snowComing(d, status.snow_warn_cm);
+  const snowLine = (d) => (snow(d) ? [el("br"), el("span", { class: "snow-warn", text: "❄ " + snow(d) })] : []);
   const sub = (d) => el("span", { class: "card-sub" },
     isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
-    acres(d) ? el("br") : null, acres(d));
+    acres(d) ? el("br") : null, acres(d), ...snowLine(d));
   const inNow = section("In now", "sec-in", el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
     inList.length ? el("ol", { class: "in-grid" }, ...inList.map((d) => lakeCard(d, opts, sub(d))))
       : el("p", { class: "meta", text: "Nothing looks in today." }));
@@ -122,7 +124,7 @@ export function renderExplore(mount, opts) {
   const coming = soon.length ? section("Coming in", "sec-coming", null,
     el("ol", { class: "coming-list" }, ...soon.map((d) => el("li", {}, el("button", { type: "button", onclick: () => opts.openLake(d.id) },
       outlineArt(opts.geometry(d.id), opts.styleOf(d.label)),
-      el("span", { class: "coming-name" }, el("b", { text: d.name }), el("span", { class: "card-sub", text: evidenceLine(d, ctx.runDate).text })),
+      el("span", { class: "coming-name" }, el("b", { text: d.name }), el("span", { class: "card-sub" }, evidenceLine(d, ctx.runDate).text, ...snowLine(d))),
       d.thickness_cm ? el("span", { class: "cm", text: `~${Math.round(d.thickness_cm)} cm` }) : null))))) : null;
 
   // Nothing in: what's coming in is the news, so it goes first.

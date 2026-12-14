@@ -48,6 +48,17 @@ export function isJustIn(d, runDate) {
   return !reportedSince(d, d.came_in);
 }
 
+// The weather forecast has enough new snow in the next 2 days to bury the ice:
+// "Snow coming: ~3 in", else "". warnCm from status.snow_warn_cm (config snow.warn_cm).
+export function snowComing(d, warnCm) {
+  const cm = d && d.snow_48h_cm;
+  if (cm == null || !warnCm || cm < warnCm) return "";
+  return `Snow coming: ~${Math.max(1, Math.round(cm / 2.54))} in by ${dayAfterTomorrow()}`;
+}
+function dayAfterTomorrow() {
+  return new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/Anchorage" });
+}
+
 export function isHikeIn(p) {
   return !!p && p.road_mi != null && p.road_mi > 0.5 && p.trail_mi != null && p.trail_mi <= 1;
 }
@@ -62,6 +73,8 @@ export function badges(d, props, ctx) {
   if (p.area_acres != null && !/\(\d[\d,]* ac\)$/.test(d.name || "")) out.push(`${Math.round(p.area_acres).toLocaleString("en-US")} ac`);
   if (ctx.skated && !ctx.skated.has(d.id)) out.push("New to you");
   if (isHikeIn(p)) out.push(`Approach ~${p.road_mi.toFixed(1)} mi`);
+  const snow = snowComing(d, ctx.snowWarnCm);
+  if (snow) out.push(snow);
   return out;
 }
 

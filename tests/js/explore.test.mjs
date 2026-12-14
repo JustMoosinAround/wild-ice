@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHIPS, badges, evidenceLine, inLakes, isJustIn, shortDate, skateMeta, sortLakes } from "../../site/explore.js";
+import { CHIPS, badges, evidenceLine, inLakes, isJustIn, shortDate, skateMeta, snowComing, sortLakes } from "../../site/explore.js";
 
 const RUN = "2026-11-22";
 
@@ -73,4 +73,11 @@ test("no acreage badge when the name already carries it", () => {
   const props = { u: { area_acres: 17.2, road_mi: 0.1 } };
   assert.deepEqual(badges({ id: "u", name: "Unnamed lake (17 ac)" }, props, { runDate: RUN, skated: null }), []);
   assert.deepEqual(badges({ id: "u", name: "Jean Lake" }, props, { runDate: RUN, skated: null }), ["17 ac"]);
+});
+
+test("snow coming: flagged at the owner's 2 in, in inches", () => {
+  assert.equal(snowComing({ snow_48h_cm: 4.9 }, 5), "");
+  assert.equal(snowComing({}, 5), "");
+  assert.match(snowComing({ snow_48h_cm: 7.6 }, 5), /^Snow coming: ~3 in by \w{3}$/);
+  assert.ok(badges({ id: "a", snow_48h_cm: 10 }, {}, { runDate: "2026-12-12", snowWarnCm: 5 }).some((b) => b.startsWith("Snow coming")));
 });

@@ -364,3 +364,17 @@ def test_anchorage_nov_storm_leaves_lakes_snow_covered():
     s = run_ice_model(wet_snow(days, cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm), cfg)
     assert 10 <= s.snow_since_reset_cm <= 20      # owner observed 4-8 inches
     assert s.snow_since_reset_cm > cfg.snow.cover_cm
+
+
+@responses.activate
+def test_snow_forecast_sums_the_next_48_hours_only():
+    from datetime import datetime, timezone
+    from wildice.weather import fetch_snow_forecast
+    times = [f"2026-12-12T{h:02d}:00" for h in range(24)] + [f"2026-12-13T{h:02d}:00" for h in range(24)] \
+        + [f"2026-12-14T{h:02d}:00" for h in range(24)]
+    snow = [1.0] * len(times)  # 1 cm an hour
+    responses.add(responses.GET, FORECAST_URL, json=[{"hourly": {"time": times, "snowfall": snow}},
+                                                     {"hourly": {"time": times, "snowfall": [None] * len(times)}}])
+    got = fetch_snow_forecast([(61.2, -149.9), (61.6, -149.4)], {}, requests.Session(),
+                              datetime(2026, 12, 12, 6, tzinfo=timezone.utc))
+    assert got == {(61.2, -149.9): 48.0, (61.6, -149.4): 0.0}  # 06:00 Dec 12 to 06:00 Dec 14, not all 72 hours
