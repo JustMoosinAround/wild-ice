@@ -6,7 +6,7 @@ import { miles } from "./mapfilter.js";
 
 const OSRM = "https://router.project-osrm.org/table/v1/driving/";
 const CHUNK = 250;      // lakes per request: more makes the URL too long
-const REACH_MI = 220;   // straight-line cutoff: farther can't be under 3 hours of driving
+const REACH_MI = 330;   // straight-line cutoff: farther can't be under 5 hours of driving
 const KEY = "wildice.drive.v1";
 const TTL_MS = 30 * 86400000;
 

@@ -6,7 +6,8 @@ export const SKATE = ["likely_black_ice", "rough_ice", "freezing"];
 
 export const SIZES = [[0, "Any"], [10, "10+ ac"], [50, "50+ ac"], [250, "250+ ac"], [1000, "1,000+ ac"]];
 // Trip time: the drive to the road nearest the lake, plus the walk in from there.
-export const TRIPS = [[0, "Any"], [30, "30 min"], [60, "1 hr"], [120, "2 hr"], [180, "3 hr"]];
+// Alaska drives are long: the shortest choice is an hour; "3+ hr" reaches out to 5 hours.
+export const TRIPS = [[0, "Any"], [60, "1 hr"], [120, "2 hr"], [180, "3 hr"], [300, "3+ hr"]];
 export const HIKE_MIN_PER_MI = 30; // on foot over snow and ice, about 2 mph
 export const ACCESS = [["any", "Any"], ["road", "By the road"], ["approach", "Approach (hike in)"]];
 
@@ -23,7 +24,8 @@ export function clean(f) {
     labels,
     minAcres: SIZES.some(([v]) => v === f.minAcres) ? f.minAcres : 0,
     access: ACCESS.some(([v]) => v === f.access) ? f.access : "any",
-    maxMinutes: TRIPS.some(([v]) => v === f.maxMinutes) ? f.maxMinutes : 0,
+    // 30 min was a choice once: a saved one becomes the shortest there is now
+    maxMinutes: f.maxMinutes === 30 ? 60 : TRIPS.some(([v]) => v === f.maxMinutes) ? f.maxMinutes : 0,
     justIn: f.justIn === true,
   };
 }

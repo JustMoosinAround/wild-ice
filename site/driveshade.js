@@ -24,7 +24,7 @@ const LAT_MI = 69.05;
 const lonMi = (lat) => LAT_MI * Math.cos(lat * Math.PI / 180);
 
 // How far out (miles) the grid has to reach for a trip of this many minutes.
-export function reachMiles(maxMinutes) { return Math.min(220, (maxMinutes / 60) * MPH_REACH + 3); }
+export function reachMiles(maxMinutes) { return Math.min(330, (maxMinutes / 60) * MPH_REACH + 3); }
 
 // A GRID × GRID square of {lat, lon} around here, wide enough for the trip.
 export function gridPoints(here, maxMinutes, n = GRID) {
@@ -166,7 +166,7 @@ export async function driveShade(here, maxMinutes, { fetchFn = fetch, store = gl
 // --- coloring: bands like a travel-time map, near is cool, far is hot ---
 const STOPS = [[0, 72, 52, 160], [0.15, 52, 110, 205], [0.3, 40, 170, 190], [0.45, 120, 200, 140],
   [0.6, 235, 225, 120], [0.75, 245, 160, 70], [0.88, 225, 85, 75], [1, 190, 40, 110]];
-export function bandStep(maxMinutes) { return maxMinutes <= 60 ? 10 : maxMinutes <= 120 ? 15 : 30; }
+export function bandStep(maxMinutes) { return maxMinutes <= 60 ? 10 : maxMinutes <= 120 ? 15 : maxMinutes <= 180 ? 30 : 60; }
 export function bandColor(t) { // t 0..1 → [r, g, b]
   let i = 0; while (i < STOPS.length - 2 && t > STOPS[i + 1][0]) i++;
   const a = STOPS[i], b = STOPS[i + 1], f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
