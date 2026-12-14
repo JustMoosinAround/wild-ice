@@ -44,4 +44,6 @@ test("clean drops junk from storage", () => {
   assert.deepEqual(clean({ labels: ["freezing", "bogus"], minAcres: 7, access: "x", maxMinutes: 60, justIn: "yes" }),
     { labels: ["freezing"], minAcres: 0, access: "any", maxMinutes: 60, justIn: false });
   assert.equal(clean({ maxMiles: 25 }).maxMinutes, 0); // the old miles setting is dropped
+  assert.equal(clean({ maxMinutes: 30 }).maxMinutes, 60); // 30 min is gone: the shortest is an hour
+  assert.equal(clean({ maxMinutes: 300 }).maxMinutes, 300);
 });

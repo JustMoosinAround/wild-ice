@@ -7,7 +7,7 @@ const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? nu
 
 test("only lakes within reach are routed, in request-sized groups", () => {
   const lakes = Array.from({ length: 600 }, (_, i) => ({ id: `w${i}`, lat: 61.3, lon: -149.5 }));
-  lakes.push({ id: "far", lat: 64.8, lon: -147.7 }); // Fairbanks
+  lakes.push({ id: "far", lat: 64.5, lon: -165.4 }); // Nome: no road, and far past 5 hours
   const g = batches(here, lakes);
   assert.deepEqual(g.map((x) => x.length), [250, 250, 100]);
   assert.ok(!g.flat().some((p) => p.id === "far"));

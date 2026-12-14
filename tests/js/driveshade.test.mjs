@@ -54,7 +54,7 @@ test("asks the router, keeps reachable road points, caches by trip length", asyn
 });
 
 test("bands: cool near, hot far, steps sized to the trip", () => {
-  assert.equal(bandStep(30), 10); assert.equal(bandStep(120), 15); assert.equal(bandStep(180), 30);
+  assert.equal(bandStep(30), 10); assert.equal(bandStep(120), 15); assert.equal(bandStep(180), 30); assert.equal(bandStep(300), 60);
   assert.notDeepEqual(colorFor(0, 60), colorFor(59, 60));
   assert.deepEqual(colorFor(1, 60), colorFor(9, 60));
 });
