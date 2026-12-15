@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GRADES, isGoodGrade, getDevice, setDevice, clearDevice, queueReport, queuedReports,
+  GRADES, isGoodGrade, ratingFor, HAZARDS, GRADE_GUIDE, reportSummary, getDevice, setDevice, clearDevice, queueReport, queuedReports,
   flushReports, loadLake, postComment, redeemInvite, inviteCodeFromHash, inviteCodeFromText,
   makeReport, checkDevice, clearLegacy, inviteDecision, getSaved, setSaved, getSkated, account, readPage,
 } from "../../site/icelog.js";
@@ -160,7 +160,11 @@ test("inviteCodeFromText takes a pasted invite link or code", () => {
 test("makeReport keeps the day it was logged, not the day it is sent", () => {
   const r = makeReport({ lakeId: "w1", rating: "skated", grade: "B+", note: " glassy ", day: "2026-11-14" });
   assert.deepEqual(r, { lake_id: "w1", rating: "skated", grade: "B+", note: "glassy", day: "2026-11-14" });
-  assert.equal(makeReport({ lakeId: "w1", rating: "water", grade: "B", day: "2026-11-14" }).grade, undefined);
+  const water = makeReport({ lakeId: "w1", rating: "water", grade: "F", hazards: ["open_water", "open_water", "bogus"], day: "d" });
+  assert.equal(water.grade, "F");
+  assert.deepEqual(water.hazards, ["open_water"]);
+  assert.equal(makeReport({ lakeId: "w1", rating: "skated", grade: "E", day: "d" }).grade, undefined);
+  assert.equal(makeReport({ lakeId: "w1", rating: "skated", grade: "A", hazards: [], day: "d" }).hazards, undefined);
   const withPhoto = makeReport({ lakeId: "w1", rating: "rough", day: "d", photo: { jpegBase64: "AA", gps: { lat: 61, lon: -149 } },
     gps: { lat: 1, lon: 2, source: "device" } });
   assert.deepEqual(withPhoto.gps, { lat: 61, lon: -149, source: "photo" });
@@ -367,4 +371,26 @@ test("readPage shows the owner why a read failed", async () => {
   const f = fakeFetch(async () => [503, { error: "The page reader is busy, try again later", detail: "scout: 3040: Capacity" }]);
   assert.deepEqual(await readPage({ jpegBase64: "abc" }, { fetch: f, storage, base: "" }),
     { ok: false, error: "The page reader is busy, try again later (scout: 3040: Capacity)" });
+});
+
+test("ratingFor: the grade picks skated or rough; open water and snow count only with an F", () => {
+  assert.equal(ratingFor("A+"), "skated");
+  assert.equal(ratingFor("C-"), "skated");
+  assert.equal(ratingFor("D+"), "rough");
+  assert.equal(ratingFor("F"), "rough");
+  assert.equal(ratingFor("B", ["open_water", "snow"]), "skated"); // patches, not the whole lake
+  assert.equal(ratingFor("D", ["open_water"]), "rough");
+  assert.equal(ratingFor("F-", ["open_water"]), "water");
+  assert.equal(ratingFor("F+", ["snow"]), "snow");
+  assert.equal(ratingFor("F", ["snow", "open_water"]), "water");
+  assert.equal(GRADE_GUIDE.map(([g]) => g).join(""), "ABCDF");
+  assert.equal(HAZARDS.length, 5);
+});
+
+test("reportSummary leads with the grade; old reports show their condition", () => {
+  assert.equal(reportSummary({ rating: "skated", grade: "B+" }), "B+");
+  assert.equal(reportSummary({ rating: "water", grade: "F", hazards: "cracks,open_water" }), "F · Cracks · Open water");
+  assert.equal(reportSummary({ rating: "rough", grade: "D", hazards: ["ridges"] }), "D · Pressure ridges");
+  assert.equal(reportSummary({ rating: "snow" }), "Snow on ice");
+  assert.equal(reportSummary({ rating: "skated", hazards: "lava" }), "Skateable");
 });

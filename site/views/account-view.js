@@ -1,6 +1,6 @@
 // Account page: name and photo, my reports, my phones, download and delete.
 import { shortDate } from "../explore.js";
-import { account, loginInfo, prepAvatar, setLogin } from "../icelog.js";
+import { account, loginInfo, prepAvatar, reportSummary, setLogin } from "../icelog.js";
 
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
@@ -13,7 +13,6 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
-const RATING = { skated: "Skateable", rough: "Rough ice", snow: "Snow on ice", water: "Open water" };
 
 export function avatarUrl(base, id) {
   return id ? `${base}/api/avatars/${encodeURIComponent(id)}` : null;
@@ -75,8 +74,8 @@ export async function renderAccount(page, opts) {
       const li = el("li", { class: "acct-row" },
         el("button", { type: "button", class: "acct-main", onclick: () => opts.openLake(rep.lake_id) },
           el("b", { text: opts.lakeName(rep.lake_id) }),
-          el("span", { class: "meta", text: [shortDate(rep.day) + " " + rep.day.slice(0, 4), RATING[rep.rating] || rep.rating,
-            rep.grade, rep.track_minutes ? `${rep.track_minutes} min track` : null, rep.has_photo ? "photo" : null].filter(Boolean).join(" · ") })),
+          el("span", { class: "meta", text: [shortDate(rep.day) + " " + rep.day.slice(0, 4), reportSummary(rep),
+            rep.track_minutes ? `${rep.track_minutes} min track` : null, rep.has_photo ? "photo" : null].filter(Boolean).join(" · ") })),
         el("button", { type: "button", class: "act small danger", text: "Delete", onclick: async () => {
           if (!confirm("Delete this report (and its photo)?")) return;
           const d = await account.deleteReport(rep.id, o);

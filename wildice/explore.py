@@ -15,6 +15,8 @@ IN_LABELS = ("likely_black_ice", "rough_ice")
 
 _REPORT = {"skated": "Skated", "rough": "Skated, rough", "snow": "Snow on the ice reported",
            "water": "Open water reported"}
+_REPORTED_HAZARD = {"cracks": "Cracks", "ridges": "Pressure ridges", "thin": "Thin spots",
+                    "open_water": "Open water", "snow": "Snow on ice"}
 _IMAGE = {SurfaceClass.CRACKED: "Crack network seen", SurfaceClass.ICE: "Below-freezing ice on image",
           SurfaceClass.DARK: "Dark on image",
           SurfaceClass.WHITE: "White (snow) on image", SurfaceClass.GREY: "Grey on image",
@@ -49,8 +51,10 @@ def timeline(report, classes: Mapping[date, SurfaceClass],
     events: list[tuple[date, str, str]] = []
     if report is not None:
         text = _REPORT.get(report.rating, "Reported")
-        if report.grade and report.rating in ("skated", "rough"):
+        if report.grade:
             text += f" ({report.grade})"
+        if report.hazards:
+            text += ": " + ", ".join(_REPORTED_HAZARD[h] for h in report.hazards).lower()
         events.append((report.day, "report", text))
     for day, cls in classes.items():
         if cls in _IMAGE:

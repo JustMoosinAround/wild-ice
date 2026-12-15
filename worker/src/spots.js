@@ -47,14 +47,14 @@ export async function getSpots(env) {
   const { results } = await env.DB.prepare(
     `SELECT s.id, s.name, s.kind, s.lat, s.lon, s.min_lon, s.min_lat, s.max_lon, s.max_lat, s.created_at,
             f.name AS added_by, f.public_id AS added_by_id,
-            (SELECT r.rating || '|' || COALESCE(r.grade, '') || '|' || r.day FROM reports r
+            (SELECT r.rating || '|' || COALESCE(r.grade, '') || '|' || r.day || '|' || COALESCE(r.hazards, '') FROM reports r
               WHERE r.lake_id = s.id AND r.day >= ? ORDER BY r.day DESC, r.created_at DESC LIMIT 1) AS last
      FROM spots s LEFT JOIN friends f ON f.id = s.friend_id WHERE s.hidden = 0`,
   ).bind(since).all();
   return json({ spots: results.map(({ last, min_lon, min_lat, max_lon, max_lat, ...sp }) => {
-    const [rating, grade, day] = last ? last.split("|") : [];
+    const [rating, grade, day, hazards] = last ? last.split("|") : [];
     return { ...sp, bbox: [min_lon, min_lat, max_lon, max_lat],
-      last_report: last ? { rating, grade: grade || null, day } : null };
+      last_report: last ? { rating, grade: grade || null, day, hazards: hazards || null } : null };
   }) });
 }
 

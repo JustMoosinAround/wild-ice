@@ -45,6 +45,18 @@ describe("reports", () => {
     expect((await post({ rating: "skated", grade: "F-" })).status).toBe(200);
     expect((await post({ rating: "rough", grade: "A+" })).status).toBe(200);
     expect((await post({ rating: "snow", grade: undefined })).status).toBe(200);
+    expect((await post({ rating: "water", grade: "F-" })).status).toBe(200);
+  });
+
+  it("hazards are stored with the report, in a fixed order", async () => {
+    const fk = await friend(await owner());
+    const post = (b) => call("POST", "/api/reports", { body: report(b), token: fk });
+    expect((await post({ hazards: ["lava"] })).status).toBe(400);
+    expect((await post({ hazards: "cracks" })).status).toBe(400);
+    expect((await post({ hazards: ["snow", "cracks"] })).status).toBe(200);
+    expect((await post({ hazards: [] })).status).toBe(200);
+    const { results } = await env.DB.prepare("SELECT hazards FROM reports ORDER BY created_at, rowid").all();
+    expect(results.map((r) => r.hazards)).toEqual(["cracks,snow", null]);
   });
 
   it("other field rules", async () => {

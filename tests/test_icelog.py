@@ -184,3 +184,9 @@ def test_field_measurements_come_through():
 def test_missing_or_bad_field_measurements_are_none():
     got = reports_from_export([row(ice_cm="lots", stage="slushy")], LAKES, RUN, SEASON, CFG)["w1"]
     assert got.ice_cm is None and got.stage is None and got.snow_cm is None
+
+
+def test_hazards_parsed_in_fixed_order_unknown_dropped():
+    got = reports_from_export([row(hazards="snow,lava,cracks")], LAKES, RUN, SEASON, CFG)
+    assert got["w1"].hazards == ("cracks", "snow")
+    assert reports_from_export([row()], LAKES, RUN, SEASON, CFG)["w1"].hazards == ()
