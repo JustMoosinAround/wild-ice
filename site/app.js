@@ -1732,7 +1732,7 @@ function propsById() {
 }
 
 const TABS = ["explore", "map", "report", "forum", "mine"];
-let tab = "explore";
+let tab = "map"; // the app opens on the map (owner, Dec 2026)
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
 let savedIds = new Set();
@@ -1941,7 +1941,7 @@ function renderTab() {
 
 function showTab(name) {
   if (name === "upload") name = "report"; // old links and bookmarks
-  tab = TABS.includes(name) ? name : "explore";
+  tab = TABS.includes(name) ? name : "map";
   if (tab !== "report") sharedLink = null;
   $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
@@ -2263,7 +2263,8 @@ async function main() {
     });
     if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=report");
     const fromStrava = await stravaReturn();
-    showTab(sharedLink || fromStrava ? "report" : location.hash.startsWith("#lake=") ? "map" : "explore");
+    const asked = location.hash.match(/^#tab=(\w+)$/);
+    showTab(sharedLink || fromStrava ? "report" : asked && TABS.includes(asked[1]) ? asked[1] : "map");
     loadMine();
     if (WORKER_URL) {
       const me = el("a", { id: "me-btn", href: "#account", class: "me-btn" });
