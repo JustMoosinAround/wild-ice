@@ -34,14 +34,13 @@ export function dotLook(label, zoom) {
   return { radius: 7, fade: 1 };
 }
 
-// Zoomed out (below AREAS_ZOOM), lakes are shown as zones, the way avalanche maps show
-// forecast zones: the region is cut into hexagons (ZONE_PX across at ZONE_ZOOM, ~6 km),
-// each takes the best condition of the lakes in it, and neighbors with the same color
-// read as one zone because borders are drawn only where the color changes or a zone ends.
-// "Unknown" lakes make no zone: the map stays plain there until you zoom in.
+// Zoomed out (below AREAS_ZOOM), lakes are shown as zones, like an avalanche forecast
+// map: USGS watersheds (site/data/watersheds.geojson, from tools/watersheds.py), the large
+// ones (HUC8) all the way out and the smaller ones (HUC10) one step in. Each zone takes the
+// best condition among its lakes (owner's pick, Dec 2026), once it has at least MIN_KNOWN
+// lakes the model knows something about; the rest of the map stays plain.
 export const AREAS_ZOOM = 10;
-export const ZONE_ZOOM = 9;  // hexagons are laid out in this zoom's pixels, so they stay put when you zoom
-export const ZONE_PX = 40;   // hexagon size (center to corner) at ZONE_ZOOM
+export const MIN_KNOWN = 2;
 export const AREA_LOOK = {
   snow_covered: { color: "#94a3b8", order: 1 }, // white would vanish on the light map
   open_water: { color: "#3b82f6", order: 2 },
@@ -50,38 +49,51 @@ export const AREA_LOOK = {
   likely_black_ice: { color: "#2fb3cf", order: 5 },
 };
 
-// Flat-top hexagons, axial coordinates (q, r), size s.
-export function hexCenter(q, r, s) {
-  return { x: s * 1.5 * q, y: s * Math.sqrt(3) * (r + q / 2) };
-}
-export function hexAt(x, y, s) {
-  const fq = (2 / 3) * x / s, fr = (-x / 3 + (Math.sqrt(3) / 3) * y) / s, fs = -fq - fr;
-  let q = Math.round(fq), r = Math.round(fr);
-  const rs = Math.round(fs), dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(rs - fs);
-  if (dq > dr && dq > ds) q = -r - rs; else if (dr > ds) r = -q - rs;
-  return { q: q + 0, r: r + 0 };
-}
-export const hexKey = (q, r) => `${q},${r}`;
-
-// Corner i of a hexagon (0..5), and the neighbor across edge i (corner i to corner i+1).
-export function hexCorner(c, i, s) {
-  const a = (Math.PI / 3) * i;
-  return { x: c.x + s * Math.cos(a), y: c.y + s * Math.sin(a) };
-}
-export function hexAcross(q, r, i, s) {
-  const c = hexCenter(q, r, s), a = (Math.PI / 3) * i + Math.PI / 6, d = s * Math.sqrt(3);
-  return hexAt(c.x + d * Math.cos(a), c.y + d * Math.sin(a), s);
+// Which watersheds to show at a zoom: 8 (large), 10 (small), or null (lake dots instead).
+export function zoneLevel(zoom) {
+  return zoom >= AREAS_ZOOM ? null : zoom <= 7 ? 8 : 10;
 }
 
-// points: [{x, y, label}] in ZONE_ZOOM pixels. Returns Map key -> {q, r, label} with the
-// best condition in each hexagon; hexagons with only unknown lakes are left out.
-export function zoneHexes(points, s = ZONE_PX) {
+// The zone's color: its best condition, or null with fewer than MIN_KNOWN known lakes.
+export function zoneLabel(labels) {
+  const known = labels.filter((l) => AREA_LOOK[l]);
+  if (known.length < MIN_KNOWN) return null;
+  return known.reduce((a, b) => (AREA_LOOK[b].order > AREA_LOOK[a].order ? b : a));
+}
+
+// Is [lon, lat] inside a GeoJSON Polygon or MultiPolygon (holes count as outside)?
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function inZone(x, y, geometry) {
+  const polys = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+  return polys.some(([outer, ...holes]) => inRing(x, y, outer) && !holes.some((h) => inRing(x, y, h)));
+}
+
+// Which lakes are in which zone: Map zone id -> [lake id]. lakes: [{id, lon, lat}].
+export function zoneLakes(features, lakes) {
   const out = new Map();
-  for (const p of points) {
-    const look = AREA_LOOK[p.label];
-    if (!look) continue;
-    const { q, r } = hexAt(p.x, p.y, s), k = hexKey(q, r), had = out.get(k);
-    if (!had || AREA_LOOK[had.label].order < look.order) out.set(k, { q, r, label: p.label });
+  for (const f of features) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const ids = [];
+    for (const l of lakes) {
+      if (l.lon < x0 || l.lon > x1 || l.lat < y0 || l.lat > y1) continue;
+      if (inZone(l.lon, l.lat, f.geometry)) ids.push(l.id);
+    }
+    out.set(`${f.properties.level}:${f.properties.id}`, ids);
   }
   return out;
 }
+
+// Town names for the zone view (its grey relief map has no labels of its own).
+export const TOWNS = [["Anchorage", 61.218, -149.9], ["Wasilla", 61.58, -149.44], ["Palmer", 61.6, -149.11],
+  ["Talkeetna", 62.32, -150.11], ["Willow", 61.75, -150.04], ["Big Lake", 61.52, -149.96], ["Soldotna", 60.49, -151.06],
+  ["Kenai", 60.55, -151.26], ["Sterling", 60.54, -150.77], ["Seward", 60.1, -149.44], ["Homer", 59.64, -151.55],
+  ["Girdwood", 60.94, -149.17], ["Valdez", 61.13, -146.35], ["Glennallen", 62.11, -145.55], ["Cordova", 60.54, -145.76]];
