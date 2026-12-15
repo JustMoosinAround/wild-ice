@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { call, friend, owner } from "./helpers.js";
 
@@ -52,5 +53,36 @@ describe("hand-drawn areas", () => {
     expect((await call("POST", "/api/reports", { body: report({ lake_id: "a-twentymile-marsh" }), token: fk })).status).toBe(200);
     const lake = await (await call("GET", "/api/lakes/a-twentymile-marsh")).json();
     expect(lake.reports).toHaveLength(1);
+  });
+});
+
+describe("trip report videos", () => {
+  it("a report's video shows in the feed and streams in byte ranges", async () => {
+    const ok = await owner();
+    const r = await (await call("POST", "/api/reports", { body: report(), token: ok })).json();
+    const bytes = new Uint8Array(1000).map((_, i) => i % 251);
+    await env.PHOTOS.put("video:v1", bytes);
+    await env.DB.prepare("UPDATE reports SET video = 'v1' WHERE id = ?").bind(r.id).run();
+    expect((await (await call("GET", "/api/feed")).json()).reports[0].video).toBe("v1");
+
+    const whole = await call("GET", "/api/videos/v1");
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("Content-Type")).toBe("video/mp4");
+    expect((await whole.arrayBuffer()).byteLength).toBe(1000);
+
+    const part = await call("GET", "/api/videos/v1", { headers: { Range: "bytes=10-19" } });
+    expect(part.status).toBe(206);
+    expect(part.headers.get("Content-Range")).toBe("bytes 10-19/1000");
+    expect([...new Uint8Array(await part.arrayBuffer())]).toEqual([...bytes.slice(10, 20)]);
+    const tail = await call("GET", "/api/videos/v1", { headers: { Range: "bytes=-5" } });
+    expect(tail.headers.get("Content-Range")).toBe("bytes 995-999/1000");
+    expect((await call("GET", "/api/videos/v1", { headers: { Range: "bytes=2000-" } })).status).toBe(416);
+
+    expect((await call("GET", "/api/videos/nope")).status).toBe(404);
+    await env.PHOTOS.put("video:orphan", bytes); // in KV but on no report
+    expect((await call("GET", "/api/videos/orphan")).status).toBe(404);
+
+    expect((await call("POST", `/api/review/reports/${r.id}`, { body: { action: "remove" }, token: ok })).status).toBe(200);
+    expect(await env.PHOTOS.get("video:v1")).toBeNull();
   });
 });

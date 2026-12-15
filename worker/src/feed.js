@@ -13,7 +13,7 @@ export async function tripReports(env, request, lakeId = null, friendId = null) 
   // A lake or skater page shows every season (the app splits off past seasons).
   const since = friendId || lakeId ? "0000" : new Date(Date.now() - FEED_DAYS * 86400_000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(
-    `SELECT r.id, r.lake_id, r.day, r.rating, r.grade, r.hazards, r.story, r.created_at,
+    `SELECT r.id, r.lake_id, r.day, r.rating, r.grade, r.hazards, r.story, r.created_at, r.video,
             -- Strava's terms: a member's Strava data is shown only to that member
             CASE WHEN r.via = 'strava' AND r.friend_id != ? THEN NULL ELSE r.track_minutes END AS track_minutes,
             f.name, f.avatar_id AS avatar, f.public_id AS who,

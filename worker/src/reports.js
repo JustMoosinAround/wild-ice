@@ -167,6 +167,28 @@ export async function getPhoto(env, request, publicId) {
   });
 }
 
+// A trip report's video. Browsers (Safari above all) fetch video in byte ranges, so
+// answer `Range: bytes=a-b` with 206 and the slice.
+export async function getVideo(env, request, publicId) {
+  const r = await env.DB.prepare("SELECT 1 AS ok FROM reports WHERE video = ?").bind(publicId).first();
+  const bytes = r ? await env.PHOTOS.get(`video:${publicId}`, "arrayBuffer") : null;
+  if (!bytes) throw new HttpError(404, "No such video");
+  const size = bytes.byteLength;
+  const headers = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  if (!m || (m[1] === "" && m[2] === "")) {
+    return new Response(bytes, { headers: { ...headers, "Content-Length": String(size) } });
+  }
+  let start, end;
+  if (m[1] === "") { start = Math.max(0, size - Number(m[2])); end = size - 1; } // last n bytes
+  else { start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
+  }
+  return new Response(bytes.slice(start, end + 1), { status: 206, headers: { ...headers,
+    "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+}
+
 export async function exportReports(env, since) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.created_at, r.rating, r.grade, r.note, r.lat, r.lon,
