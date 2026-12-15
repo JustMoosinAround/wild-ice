@@ -14,7 +14,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 
-// opts: {lakeName(id), openLake(id) | null, photoUrl(publicId), avatar(r) -> Node,
+// opts: {lakeName(id), openLake(id) | null, photoUrl(publicId), videoUrl(publicId), avatar(r) -> Node,
 //        canKudos: bool, onKudos(r) -> Promise<{kudos, gave_kudos} | null>}
 // A member's name; a link to their skater page when there is one.
 export function skaterName(name, who, openSkater) {
@@ -37,6 +37,10 @@ export function tripCard(r, opts) {
     rest.length ? (grade ? " · " : "") + rest.join(" · ") : null);
   const img = r.photo ? el("img", { class: "trip-photo", src: opts.photoUrl(r.photo), alt: "", loading: "lazy" }) : null;
   if (img) img.addEventListener("error", () => img.remove(), { once: true });
+  // A short reel: plays inline, muted until tapped, loads only its first frame up front.
+  const video = r.video && opts.videoUrl ? el("video", { class: "trip-video", src: opts.videoUrl(r.video),
+    controls: true, playsinline: true, muted: true, preload: "metadata" }) : null;
+  if (video) { video.muted = true; video.addEventListener("error", () => video.remove(), { once: true }); }
   const kudos = el("button", { type: "button", class: "kudos" + (r.gave_kudos ? " on" : ""), "aria-pressed": String(!!r.gave_kudos),
     title: opts.canKudos ? "Give kudos" : "Join to give kudos", text: `👏 ${r.kudos || 0}` });
   kudos.addEventListener("click", async () => {
@@ -50,7 +54,7 @@ export function tripCard(r, opts) {
   });
   const li = el("li", { class: "trip" }, head,
     facts,
-    r.story ? el("p", { class: "trip-story", text: r.story }) : null, img, kudos,
+    r.story ? el("p", { class: "trip-story", text: r.story }) : null, video, img, kudos,
     opts.onDelete ? el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: () => opts.onDelete(r, li) }) : null);
   return li;
 }

@@ -61,9 +61,10 @@ async function removePhoto(env, photoId) {
 
 export async function deleteReport(env, request, id) {
   const who = await requireDevice(env, request);
-  const r = await env.DB.prepare("SELECT photo_id FROM reports WHERE id = ? AND friend_id = ?").bind(id, who.id).first();
+  const r = await env.DB.prepare("SELECT photo_id, video FROM reports WHERE id = ? AND friend_id = ?").bind(id, who.id).first();
   if (!r) throw new HttpError(404, "No such report");
   await removePhoto(env, r.photo_id);
+  if (r.video) await env.PHOTOS.delete(`video:${r.video}`);
   await dropTracks(env, "report_id", id);
   await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(id).run();
   return json({ ok: true });

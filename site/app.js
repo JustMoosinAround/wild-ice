@@ -1271,6 +1271,7 @@ function tripOpts(withLake) {
     lakeName: (id) => info(id)?.name || "A lake",
     openLake: withLake ? (id) => openLake(id, true) : null,
     photoUrl: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+    videoUrl: (vid) => `${WORKER_URL}/api/videos/${encodeURIComponent(vid)}`,
     avatar: (r) => avatarEl(avatarUrl(WORKER_URL, r.avatar), r.name, 36),
     canKudos: !!getDevice(store),
     onKudos: (r) => giveKudos(r.id, ICELOG),
