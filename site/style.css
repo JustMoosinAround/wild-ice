@@ -831,3 +831,16 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
   text-align: center; font: 700 12px/30px system-ui, sans-serif; color: #0b1a20; text-transform: uppercase; letter-spacing: .03em; }
 .zoned .leaflet-bottom { bottom: 30px; }
 @media (max-width: 520px) { .zone-legend span { font-size: 10px; padding: 0 2px; letter-spacing: 0; } }
+/* Watershed zones (calmmap.js): names, the tap popup, the grey relief base and town names */
+.tiles-relief { filter: grayscale(1) brightness(1.05) contrast(.95); }
+.leaflet-tooltip.zone-name { background: none; border: 0; box-shadow: none; padding: 0; color: #1f2a2e; text-align: center;
+  font: 700 11px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em;
+  text-shadow: 0 0 3px rgba(255, 255, 255, .9), 0 0 3px rgba(255, 255, 255, .9); }
+.leaflet-tooltip.zone-name::before { display: none; }
+.zone-pop { color: #0b1a20; font-size: 14px; }
+.zone-pop b { display: block; font-size: 15px; margin-bottom: 4px; }
+.zone-pop div { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.zone-pop i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.zone-pop .linkish { margin-top: 8px; font-size: 14px; }
+.town { white-space: nowrap; font: 600 12px system-ui, sans-serif; color: #1f2a2e; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.town i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #1f2a2e; background: #fff; margin-right: 4px; }

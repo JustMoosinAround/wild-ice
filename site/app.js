@@ -4,8 +4,7 @@ import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import {
-  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, ZONE_PX, ZONE_ZOOM, dotLook, gradeClass, hexAcross, hexAt, hexCenter, hexCorner, hexKey,
-  mapGrade, zoneHexes,
+  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, mapGrade, zoneLabel, zoneLakes, zoneLevel,
 } from "./calmmap.js";
 import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
@@ -162,11 +161,7 @@ function build() {
       pin.dot = { label: d ? d.label : "unknown", opacity: st.opacity, fillOpacity: st.fillOpacity };
       group.addLayer(pin);
     }
-    group.eachLayer((l) => l.on("click", (e) => {
-      // zoomed out, a dot is part of a colored area: tapping it zooms in there
-      if (pin.dot && map.getZoom() < AREAS_ZOOM) map.setView(e.latlng, AREAS_ZOOM + 1);
-      else openLake(id, false);
-    }));
+    group.eachLayer((l) => l.on("click", () => openLake(id, false)));
     layers.set(id, { group, feature: f, pin, outlines, st });
   }
   applyFilter();
@@ -174,90 +169,88 @@ function build() {
   calmByZoom();
 }
 
-// Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js):
-// hexagons take the best condition of their lakes, are filled solid, and get a dark border
-// only where the color changes or the zone ends, so same-color neighbors read as one zone.
-const LakeAreas = L.Layer.extend({
-  onAdd(map) {
-    if (!map.getPane("areas")) { map.createPane("areas"); map.getPane("areas").style.zIndex = 390; map.getPane("areas").style.pointerEvents = "none"; }
-    this.canvas = L.DomUtil.create("canvas", "areas-canvas");
-    map.getPane("areas").appendChild(this.canvas);
-    map.on("moveend zoomend resize", this.draw, this);
-    map.on("zoomstart", this.hide, this);
-    map.on("click", this.tap, this);
-    this.draw();
-  },
-  onRemove(map) {
-    map.off("moveend zoomend resize", this.draw, this);
-    map.off("zoomstart", this.hide, this);
-    map.off("click", this.tap, this);
-    this.canvas.remove();
-  },
-  hide() { this.canvas.style.visibility = "hidden"; },
-  // Tapping a zone zooms in to its lakes.
-  tap(e) {
-    const map = this._map;
-    if (map.getZoom() >= AREAS_ZOOM || !this.zones) return;
-    const p = map.project(e.latlng, ZONE_ZOOM), h = hexAt(p.x, p.y, ZONE_PX);
-    if (this.zones.has(hexKey(h.q, h.r))) map.setView(e.latlng, AREAS_ZOOM + 1);
-  },
-  draw() {
-    const map = this._map;
-    if (!map) return;
-    const size = map.getSize(), dpr = window.devicePixelRatio || 1, c = this.canvas, z = map.getZoom();
-    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
-    c.width = Math.round(size.x * dpr); c.height = Math.round(size.y * dpr);
-    c.style.width = size.x + "px"; c.style.height = size.y + "px";
-    c.style.visibility = "";
-    if (z >= AREAS_ZOOM) { this.zones = null; return; }
-    const pts = [];
-    for (const [id, { feature, pin }] of layers) {
-      if (!pin || !pin.dot || !visible(id)) continue;
-      const p = map.project([feature.properties.lat, feature.properties.lon], ZONE_ZOOM);
-      pts.push({ x: p.x, y: p.y, label: pin.dot.label });
+// Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js): USGS
+// watersheds, large all the way out and smaller one step in, each filled with the best
+// condition among its lakes and outlined in dark grey. Tapping one shows what's in it.
+const zones = { data: null, lakes: null, layer: null, key: "" };
+fetch("data/watersheds.geojson").then((r) => r.json()).then((fc) => { zones.data = fc.features; drawZones(); }).catch(() => {});
+
+function drawZones() {
+  if (!map || !zones.data || !features.length) return;
+  const level = zoneLevel(map.getZoom());
+  if (!zones.lakes) {
+    zones.lakes = zoneLakes(zones.data, features.map((f) => ({ id: f.properties.id, lon: f.properties.lon, lat: f.properties.lat })));
+  }
+  // what each zone holds now, from the lakes the filter shows
+  const shown = [];
+  if (level) {
+    for (const f of zones.data) {
+      if (f.properties.level !== level) continue;
+      const ids = (zones.lakes.get(`${level}:${f.properties.id}`) || []).filter((id) => layers.has(id) && visible(id));
+      const labels = ids.map((id) => info(id)?.label || "unknown"), label = zoneLabel(labels);
+      if (label) shown.push({ f, label, labels, best: ids.filter((id) => info(id)?.label === label) });
     }
-    const zones = this.zones = zoneHexes(pts);
-    // ZONE_ZOOM pixels -> this canvas's pixels
-    const k = 2 ** (z - ZONE_ZOOM), origin = map.getPixelBounds().min;
-    const toCanvas = (pt) => [(pt.x * k - origin.x) * dpr, (pt.y * k - origin.y) * dpr];
-    const ctx = c.getContext("2d");
-    ctx.lineJoin = "round";
-    // Fill: one path per color, so overlapping edges don't stack into seams; the whole fill
-    // goes on a second canvas first so it can be laid down at one even strength.
-    const fill = this.fill || (this.fill = document.createElement("canvas"));
-    fill.width = c.width; fill.height = c.height;
-    const fx = fill.getContext("2d");
-    for (const [label, look] of Object.entries(AREA_LOOK)) {
-      fx.beginPath();
-      for (const z of zones.values()) {
-        if (z.label !== label) continue;
-        const ctr = hexCenter(z.q, z.r, ZONE_PX);
-        for (let i = 0; i < 6; i++) { const [x, y] = toCanvas(hexCorner(ctr, i, ZONE_PX + 0.6 / k)); i ? fx.lineTo(x, y) : fx.moveTo(x, y); }
-        fx.closePath();
-      }
-      fx.fillStyle = look.color;
-      fx.fill();
-    }
-    ctx.globalAlpha = 0.7;
-    ctx.drawImage(fill, 0, 0);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = "rgba(40, 46, 50, .9)";
-    ctx.lineWidth = 1.6 * dpr;
-    ctx.beginPath();
-    for (const { q, r, label } of zones.values()) {
-      const ctr = hexCenter(q, r, ZONE_PX);
-      for (let i = 0; i < 6; i++) {
-        const n = hexAcross(q, r, i, ZONE_PX), other = zones.get(hexKey(n.q, n.r));
-        if (other && other.label === label) continue; // same zone: no border
-        if (other && AREA_LOOK[other.label].order > AREA_LOOK[label].order) continue; // drawn once, from the better side
-        const [x1, y1] = toCanvas(hexCorner(ctr, i, ZONE_PX)), [x2, y2] = toCanvas(hexCorner(ctr, (i + 1) % 6, ZONE_PX));
-        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-      }
-    }
-    ctx.stroke();
-  },
-});
-const lakeAreas = new LakeAreas();
+  }
+  const key = level + "|" + shown.map((z) => z.f.properties.id + z.label).join(",");
+  if (key === zones.key) return; // nothing changed: keep the layer (and any open popup)
+  zones.key = key;
+  if (zones.layer) { zones.layer.remove(); zones.layer = null; }
+  if (!shown.length) return;
+  if (!map.getPane("zones")) { map.createPane("zones"); map.getPane("zones").style.zIndex = 390; }
+  zones.layer = L.layerGroup(shown.map(({ f, label, labels, best }) => {
+    const shape = L.geoJSON(f, { pane: "zones", style: () => ({ color: "#2c3236", weight: 2, opacity: 0.9,
+      fillColor: AREA_LOOK[label].color, fillOpacity: 0.72 }) });
+    shape.bindTooltip(f.properties.name.replace(/-Frontal.*/, ""), { permanent: true, direction: "center", className: "zone-name", pane: "zones" });
+    shape.bindPopup(() => zonePopup(f, labels, best));
+    shape.on("mouseover", () => shape.setStyle({ weight: 3.5 }));
+    shape.on("mouseout", () => shape.setStyle({ weight: 2 }));
+    return shape;
+  })).addTo(map);
+}
+
+// What a zone holds, most first, and a way in: to the lakes that gave it its color.
+function zonePopup(f, labels, best) {
+  const counts = {};
+  for (const l of labels) counts[l] = (counts[l] || 0) + 1;
+  const box = el("div", { class: "zone-pop" }, el("b", { text: f.properties.name }));
+  for (const [l, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
+    const sw = el("i");
+    sw.style.background = (AREA_LOOK[l] || { color: STYLE.unknown.fill }).color;
+    box.append(el("div", {}, sw, `${n} ${(STYLE[l] || STYLE.unknown).text.toLowerCase()}`));
+  }
+  box.append(el("button", { type: "button", class: "linkish", text: "Zoom in to the lakes ›", onclick: () => {
+    // the best lake nearest where you tapped (the popup opens there), with its neighbors around it
+    const tapped = map._popup ? map._popup.getLatLng() : L.geoJSON(f).getBounds().getCenter();
+    map.closePopup();
+    const pts = best.map((id) => layers.get(id)?.feature.properties).filter(Boolean).map((p) => L.latLng(p.lat, p.lon));
+    const near = pts.reduce((a, b) => (b.distanceTo(tapped) < a.distanceTo(tapped) ? b : a), pts[0] || tapped);
+    map.setView(near, AREAS_ZOOM + 1);
+  } }));
+  return box;
+}
+
+// The zone view's grey relief map and town names, while the base map is Streets (other
+// base maps are a choice the viewer made: they stay).
+const reliefBase = L.layerGroup([
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 13, className: "tiles-relief", attribution: "USGS The National Map" }),
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSHydroCached/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 13, className: "tiles-relief", opacity: 0.9 }),
+]);
+let townLayer = null;
+function reliefByZoom(out) {
+  const want = out && layerState.base === "streets";
+  if (want && !map.hasLayer(reliefBase)) reliefBase.addTo(map);
+  if (!want && map.hasLayer(reliefBase)) reliefBase.remove();
+  if (!townLayer) {
+    map.createPane("towns"); map.getPane("towns").style.zIndex = 640; map.getPane("towns").style.pointerEvents = "none";
+    townLayer = L.layerGroup(TOWNS.map(([name, lat, lon]) => L.marker([lat, lon], { pane: "towns", interactive: false, keyboard: false,
+      icon: L.divIcon({ className: "town", html: `<i></i>${name}`, iconSize: null, iconAnchor: [4, 8] }) })));
+  }
+  const towns = want && map.getZoom() >= 8;
+  if (towns && !map.hasLayer(townLayer)) townLayer.addTo(map);
+  if (!towns && map.hasLayer(townLayer)) townLayer.remove();
+}
 
 const ZONE_WORD = { likely_black_ice: "Skateable", rough_ice: "Rough", freezing: "Freezing", open_water: "Open water", snow_covered: "Snow" };
 // The zone colors along the bottom of the map, best skating first, shown while zoomed out.
@@ -277,20 +270,23 @@ function zoneLegend() {
 // Dots grow and lake names appear as you zoom in (calmmap.js). Names only for lakes in view.
 function calmByZoom() {
   if (!map) return;
-  if (!map.hasLayer(lakeAreas)) lakeAreas.addTo(map); // it redraws itself on move and zoom
   const z = map.getZoom(), names = z >= NAMES_ZOOM, view = map.getBounds().pad(0.2);
   const out = z < AREAS_ZOOM; // zoomed out: the colored areas stand in for dots and outlines
-  map.getContainer().classList.toggle("zoned", out); // muted base map and the zone legend
+  map.getContainer().classList.toggle("zoned", out); // the zone legend
+  reliefByZoom(out);
+  drawZones();
   if (!map.getContainer().querySelector(".zone-legend")) map.getContainer().append(zoneLegend());
   const restyle = calmByZoom.zoom !== z; // a pan alone only changes the names
   calmByZoom.zoom = z;
   for (const { feature, pin, outlines, st } of layers.values()) {
-    if (restyle) for (const o of outlines || []) o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity });
+    const tappable = (l) => { const e = l.getElement && l.getElement(); if (e) e.style.pointerEvents = out ? "none" : ""; };
+    if (restyle) for (const o of outlines || []) { o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity }); tappable(o); }
     if (!pin) continue;
     if (pin.dot && restyle) {
       const look = dotLook(pin.dot.label, z), fade = out ? 0 : look.fade; // zoomed out: the areas show instead
       pin.setRadius(look.radius);
       pin.setStyle({ opacity: pin.dot.opacity * fade, fillOpacity: pin.dot.fillOpacity * fade });
+      tappable(pin);
     }
     const p = feature.properties, want = names && p.name && view.contains([p.lat, p.lon]);
     if (want && !pin.getTooltip()) {
@@ -574,7 +570,7 @@ function applyFilter() {
   for (const [id, { group }] of layers) {
     if (visible(id)) group.addTo(map); else group.remove();
   }
-  if (map && map.hasLayer(lakeAreas)) lakeAreas.draw();
+  drawZones();
 }
 
 function zoomTo(id) {

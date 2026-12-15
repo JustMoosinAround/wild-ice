@@ -26,21 +26,22 @@ test("gradeClass and dotLook", () => {
   assert.deepEqual(dotLook("unknown", 12), dotLook("snow_covered", 14));
 });
 
-test("zones: hexagons round-trip, neighbors share an edge, best condition wins", async () => {
-  const { hexAt, hexCenter, hexAcross, hexCorner, zoneHexes } = await import("../../site/calmmap.js");
-  for (const [q, r] of [[0, 0], [3, -2], [-5, 7]]) {
-    const c = hexCenter(q, r, 40);
-    assert.deepEqual(hexAt(c.x + 5, c.y - 7, 40), { q, r });
-  }
-  // the neighbor across edge i has the same two corners
-  for (let i = 0; i < 6; i++) {
-    const n = hexAcross(2, 1, i, 40), a = hexCorner(hexCenter(2, 1, 40), i, 40);
-    const corners = [0, 1, 2, 3, 4, 5].map((j) => hexCorner(hexCenter(n.q, n.r, 40), j, 40));
-    assert.ok(corners.some((p) => Math.hypot(p.x - a.x, p.y - a.y) < 1e-6), `edge ${i}`);
-    assert.ok(!(n.q === 2 && n.r === 1));
-  }
-  const z = zoneHexes([{ x: 1, y: 1, label: "snow_covered" }, { x: 2, y: 3, label: "likely_black_ice" },
-    { x: 400, y: 400, label: "unknown" }, { x: 200, y: 0, label: "rough_ice" }], 40);
-  assert.equal(z.get("0,0").label, "likely_black_ice");
-  assert.equal(z.size, 2); // the unknown-only hexagon makes no zone
+test("zones: level by zoom, best condition once 2 lakes are known, lakes placed by outline", async () => {
+  const { zoneLevel, zoneLabel, zoneLakes, inZone } = await import("../../site/calmmap.js");
+  assert.equal(zoneLevel(6), 8);
+  assert.equal(zoneLevel(7), 8);
+  assert.equal(zoneLevel(8), 10);
+  assert.equal(zoneLevel(9), 10);
+  assert.equal(zoneLevel(10), null);
+  assert.equal(zoneLabel(["snow_covered", "likely_black_ice", "unknown"]), "likely_black_ice");
+  assert.equal(zoneLabel(["likely_black_ice", "unknown", "unknown"]), null); // one known lake is not a zone
+  assert.equal(zoneLabel(["snow_covered", "snow_covered"]), "snow_covered");
+  const square = (x, y, s) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
+  const donut = { type: "Polygon", coordinates: [square(0, 0, 10), square(4, 4, 2)] };
+  assert.ok(inZone(1, 1, donut));
+  assert.ok(!inZone(5, 5, donut)); // in the hole
+  assert.ok(inZone(21, 1, { type: "MultiPolygon", coordinates: [[square(0, 0, 1)], [square(20, 0, 2)]] }));
+  const got = zoneLakes([{ properties: { id: "1", level: 10 }, geometry: donut }],
+    [{ id: "a", lon: 1, lat: 1 }, { id: "b", lon: 5, lat: 5 }, { id: "c", lon: 50, lat: 1 }]);
+  assert.deepEqual(got.get("10:1"), ["a"]);
 });
