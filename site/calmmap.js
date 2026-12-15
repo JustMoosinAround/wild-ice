@@ -35,9 +35,8 @@ export function dotLook(label, zoom) {
 }
 
 // Zoomed out (below AREAS_ZOOM), lakes are shown as zones, like an avalanche forecast
-// map: USGS watersheds (site/data/watersheds.geojson, from tools/watersheds.py), the large
-// ones (HUC8) all the way out and the smaller ones (HUC10) one step in. Each zone takes the
-// best condition among its lakes (owner's pick, Dec 2026), once it has at least MIN_KNOWN
+// map: NWS public forecast zones (site/data/zones.geojson, from tools/zones.py). Each zone
+// takes the best condition among its lakes (owner's pick, Dec 2026), once it has at least MIN_KNOWN
 // lakes the model knows something about; the rest of the map stays plain.
 export const AREAS_ZOOM = 10;
 export const MIN_KNOWN = 2;
@@ -49,9 +48,15 @@ export const AREA_LOOK = {
   likely_black_ice: { color: "#2fb3cf", order: 5 },
 };
 
-// Which watersheds to show at a zoom: 8 (large), 10 (small), or null (lake dots instead).
-export function zoneLevel(zoom) {
-  return zoom >= AREAS_ZOOM ? null : zoom <= 7 ? 8 : 10;
+// A zone's name on one line, or two when it's long: split at " / " or the space nearest the middle.
+export function nameLines(name) {
+  if (name.length <= 16) return [name];
+  const slash = name.indexOf(" / ");
+  if (slash > 0) return [name.slice(0, slash), name.slice(slash + 1)];
+  const mid = name.length / 2;
+  let cut = -1;
+  for (let i = 0; i < name.length; i++) if (name[i] === " " && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+  return cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];
 }
 
 // The zone's color: its best condition, or null with fewer than MIN_KNOWN known lakes.
@@ -87,9 +92,19 @@ export function zoneLakes(features, lakes) {
       if (l.lon < x0 || l.lon > x1 || l.lat < y0 || l.lat > y1) continue;
       if (inZone(l.lon, l.lat, f.geometry)) ids.push(l.id);
     }
-    out.set(`${f.properties.level}:${f.properties.id}`, ids);
+    out.set(f.properties.id, ids);
   }
   return out;
+}
+
+// The places to list in a zone's popup, most skated first. There's no popularity count yet,
+// so: places with a skater report (newest first), then ones with a skater photo, then the
+// biggest named lakes, up to max. lakes: [{id, name, acres, reportDay, photo}]; unnamed skipped.
+export function popularLakes(lakes, max = 4) {
+  const rank = (l) => (l.reportDay ? 2 : l.photo ? 1 : 0);
+  return lakes.filter((l) => l.name)
+    .sort((a, b) => rank(b) - rank(a) || (b.reportDay || "").localeCompare(a.reportDay || "") || (b.acres || 0) - (a.acres || 0))
+    .slice(0, max);
 }
 
 // Town names for the zone view (its grey relief map has no labels of its own).

@@ -26,13 +26,12 @@ test("gradeClass and dotLook", () => {
   assert.deepEqual(dotLook("unknown", 12), dotLook("snow_covered", 14));
 });
 
-test("zones: level by zoom, best condition once 2 lakes are known, lakes placed by outline", async () => {
-  const { zoneLevel, zoneLabel, zoneLakes, inZone } = await import("../../site/calmmap.js");
-  assert.equal(zoneLevel(6), 8);
-  assert.equal(zoneLevel(7), 8);
-  assert.equal(zoneLevel(8), 10);
-  assert.equal(zoneLevel(9), 10);
-  assert.equal(zoneLevel(10), null);
+test("zones: best condition once 2 lakes are known, lakes placed by outline, names wrapped", async () => {
+  const { zoneLabel, zoneLakes, inZone, nameLines } = await import("../../site/calmmap.js");
+  assert.deepEqual(nameLines("Portage"), ["Portage"]);
+  assert.deepEqual(nameLines("Anchorage Hillside / Eagle River"), ["Anchorage Hillside", "/ Eagle River"]);
+  assert.deepEqual(nameLines("Western Copper Valley"), ["Western", "Copper Valley"]);
+  assert.deepEqual(nameLines("Southern Susitna Valley"), ["Southern", "Susitna Valley"]);
   assert.equal(zoneLabel(["snow_covered", "likely_black_ice", "unknown"]), "likely_black_ice");
   assert.equal(zoneLabel(["likely_black_ice", "unknown", "unknown"]), null); // one known lake is not a zone
   assert.equal(zoneLabel(["snow_covered", "snow_covered"]), "snow_covered");
@@ -41,7 +40,20 @@ test("zones: level by zoom, best condition once 2 lakes are known, lakes placed 
   assert.ok(inZone(1, 1, donut));
   assert.ok(!inZone(5, 5, donut)); // in the hole
   assert.ok(inZone(21, 1, { type: "MultiPolygon", coordinates: [[square(0, 0, 1)], [square(20, 0, 2)]] }));
-  const got = zoneLakes([{ properties: { id: "1", level: 10 }, geometry: donut }],
+  const got = zoneLakes([{ properties: { id: "AKZ1" }, geometry: donut }],
     [{ id: "a", lon: 1, lat: 1 }, { id: "b", lon: 5, lat: 5 }, { id: "c", lon: 50, lat: 1 }]);
-  assert.deepEqual(got.get("10:1"), ["a"]);
+  assert.deepEqual(got.get("AKZ1"), ["a"]);
+});
+
+test("popularLakes: reported first (newest), then photos, then the biggest named lakes", async () => {
+  const { popularLakes } = await import("../../site/calmmap.js");
+  const got = popularLakes([
+    { id: "big", name: "Big Lake", acres: 3000 },
+    { id: "none", name: null, acres: 9000, reportDay: "2026-12-10" }, // unnamed: never listed
+    { id: "photo", name: "Portage Lake", acres: 1200, photo: "x" },
+    { id: "old", name: "Twentymile River", acres: 300, reportDay: "2026-11-02" },
+    { id: "new", name: "Twentymile Marsh", acres: 1100, reportDay: "2026-11-26" },
+    { id: "small", name: "Pond", acres: 2 },
+  ], 4);
+  assert.deepEqual(got.map((l) => l.id), ["new", "old", "photo", "big"]);
 });

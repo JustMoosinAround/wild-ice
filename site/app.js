@@ -4,7 +4,7 @@ import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import {
-  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, mapGrade, zoneLabel, zoneLakes, zoneLevel,
+  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, inZone, mapGrade, nameLines, popularLakes, zoneLabel, zoneLakes,
 } from "./calmmap.js";
 import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
@@ -169,47 +169,100 @@ function build() {
   calmByZoom();
 }
 
-// Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js): USGS
-// watersheds, large all the way out and smaller one step in, each filled with the best
-// condition among its lakes and outlined in dark grey. Tapping one shows what's in it.
-const zones = { data: null, lakes: null, layer: null, key: "" };
-fetch("data/watersheds.geojson").then((r) => r.json()).then((fc) => { zones.data = fc.features; drawZones(); }).catch(() => {});
+// Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js): NWS
+// forecast zones, each filled with the best condition among its lakes and outlined in dark
+// grey. Tapping one shows what's in it.
+const zones = { data: null, lakes: null, layer: null, key: "", shown: [], names: null };
+fetch("data/zones.geojson").then((r) => r.json()).then((fc) => { zones.data = fc.features; drawZones(); placeZoneNames(); }).catch(() => {});
 
 function drawZones() {
   if (!map || !zones.data || !features.length) return;
-  const level = zoneLevel(map.getZoom());
+  const out = map.getZoom() < AREAS_ZOOM;
   if (!zones.lakes) {
     zones.lakes = zoneLakes(zones.data, features.map((f) => ({ id: f.properties.id, lon: f.properties.lon, lat: f.properties.lat })));
   }
   // what each zone holds now, from the lakes the filter shows
   const shown = [];
-  if (level) {
+  if (out) {
     for (const f of zones.data) {
-      if (f.properties.level !== level) continue;
-      const ids = (zones.lakes.get(`${level}:${f.properties.id}`) || []).filter((id) => layers.has(id) && visible(id));
+      const ids = (zones.lakes.get(f.properties.id) || []).filter((id) => layers.has(id) && visible(id));
       const labels = ids.map((id) => info(id)?.label || "unknown"), label = zoneLabel(labels);
-      if (label) shown.push({ f, label, labels, best: ids.filter((id) => info(id)?.label === label) });
+      if (label) shown.push({ f, label, labels, ids, best: ids.filter((id) => info(id)?.label === label) });
     }
   }
-  const key = level + "|" + shown.map((z) => z.f.properties.id + z.label).join(",");
+  zones.shown = shown;
+  const key = out + "|" + shown.map((z) => z.f.properties.id + z.label).join(",");
   if (key === zones.key) return; // nothing changed: keep the layer (and any open popup)
   zones.key = key;
   if (zones.layer) { zones.layer.remove(); zones.layer = null; }
   if (!shown.length) return;
   if (!map.getPane("zones")) { map.createPane("zones"); map.getPane("zones").style.zIndex = 390; }
-  zones.layer = L.layerGroup(shown.map(({ f, label, labels, best }) => {
+  zones.layer = L.layerGroup(shown.map(({ f, label, labels, ids, best }) => {
     const shape = L.geoJSON(f, { pane: "zones", style: () => ({ color: "#2c3236", weight: 2, opacity: 0.9,
       fillColor: AREA_LOOK[label].color, fillOpacity: 0.72 }) });
-    shape.bindTooltip(f.properties.name.replace(/-Frontal.*/, ""), { permanent: true, direction: "center", className: "zone-name", pane: "zones" });
-    shape.bindPopup(() => zonePopup(f, labels, best));
+    shape.bindPopup(() => zonePopup(f, labels, best, ids));
     shape.on("mouseover", () => shape.setStyle({ weight: 3.5 }));
     shape.on("mouseout", () => shape.setStyle({ weight: 2 }));
     return shape;
   })).addTo(map);
 }
 
-// What a zone holds, most first, and a way in: to the lakes that gave it its color.
-function zonePopup(f, labels, best) {
+// Zone names: biggest zones first, each only where its whole name fits inside the zone,
+// clear of names already placed and of town names, on a light card so borders never run
+// through the letters. At the zone's middle (label_at, from tools/zones.py) if it fits
+// there, else the nearest spot in view that does. Placed again after every zoom and pan.
+function placeZoneNames() {
+  if (!map) return;
+  if (!zones.names) {
+    map.createPane("zonenames"); map.getPane("zonenames").style.zIndex = 645; map.getPane("zonenames").style.pointerEvents = "none";
+    zones.names = L.layerGroup().addTo(map);
+  }
+  zones.names.clearLayers();
+  if (map.getZoom() >= AREAS_ZOOM || !zones.shown.length) return;
+  const size = map.getSize(), frame = map.getContainer().getBoundingClientRect();
+  // town names and the map's own controls (buttons, key, legend) count as taken
+  const taken = [...map.getContainer().querySelectorAll(".town, .leaflet-control, .zone-legend")].map((t) => {
+    const r = t.getBoundingClientRect();
+    return { x0: r.left - frame.left - 2, x1: r.right - frame.left + 2, y0: r.top - frame.top - 2, y1: r.bottom - frame.top + 2 };
+  }).filter((t) => t.x1 > t.x0 + 4);
+  const probe = el("div", { class: "zone-name" });
+  probe.style.visibility = "hidden";
+  map.getContainer().append(probe);
+  const bounds = (f) => L.geoJSON(f).getBounds();
+  const span = (b) => (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth());
+  for (const { f } of [...zones.shown].sort((a, b) => span(bounds(b.f)) - span(bounds(a.f)))) {
+    const lines = nameLines(f.properties.name);
+    probe.replaceChildren(...lines.flatMap((t, i) => (i ? [el("br"), t] : [t])));
+    const w = probe.offsetWidth, h = probe.offsetHeight;
+    const boxAt = (c) => ({ c, x0: c.x - w / 2 - 3, x1: c.x + w / 2 + 3, y0: c.y - h / 2 - 3, y1: c.y + h / 2 + 3 });
+    const fits = (b) => {
+      if (b.x0 < 4 || b.y0 < 4 || b.x1 > size.x - 4 || b.y1 > size.y - 4) return false;
+      if (taken.some((t) => b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0)) return false;
+      const { c } = b;
+      return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1], [c.x, b.y0], [c.x, b.y1], [b.x0, c.y], [b.x1, c.y]]
+        .every(([x, y]) => { const ll = map.containerPointToLatLng([x, y]); return inZone(ll.lng, ll.lat, f.geometry); });
+    };
+    const home = map.latLngToContainerPoint(L.latLng(f.properties.label_at[1], f.properties.label_at[0]));
+    let box = boxAt(home);
+    if (!fits(box)) {
+      const b = bounds(f), a = map.latLngToContainerPoint(b.getNorthWest()), z = map.latLngToContainerPoint(b.getSouthEast());
+      const spots = [];
+      for (let x = Math.max(a.x, 0); x <= Math.min(z.x, size.x); x += 10)
+        for (let y = Math.max(a.y, 0); y <= Math.min(z.y, size.y); y += 10) spots.push(L.point(x, y));
+      spots.sort((p, q) => p.distanceTo(home) - q.distanceTo(home));
+      box = spots.map(boxAt).find(fits);
+      if (!box) continue;
+    }
+    taken.push(box);
+    L.marker(map.containerPointToLatLng(box.c), { pane: "zonenames", interactive: false, keyboard: false,
+      icon: L.divIcon({ className: "", html: probe.innerHTML.replace(/^/, '<div class="zone-name">') + "</div>", iconSize: [0, 0] }) }).addTo(zones.names);
+  }
+  probe.remove();
+}
+
+// What a zone holds, most first, its most skated places with their status (tap one to open
+// it), and a way in: to the lakes that gave it its color.
+function zonePopup(f, labels, best, ids) {
   const counts = {};
   for (const l of labels) counts[l] = (counts[l] || 0) + 1;
   const box = el("div", { class: "zone-pop" }, el("b", { text: f.properties.name }));
@@ -217,6 +270,22 @@ function zonePopup(f, labels, best) {
     const sw = el("i");
     sw.style.background = (AREA_LOOK[l] || { color: STYLE.unknown.fill }).color;
     box.append(el("div", {}, sw, `${n} ${(STYLE[l] || STYLE.unknown).text.toLowerCase()}`));
+  }
+  const places = popularLakes(ids.map((id) => {
+    const p = layers.get(id)?.feature.properties || {}, d = info(id) || {};
+    return { id, name: p.name, acres: p.area_acres, reportDay: d.last_report?.day, photo: d.featured_photo };
+  }));
+  if (places.length) {
+    const list = el("div", { class: "zone-places" });
+    for (const { id, name } of places) {
+      const d = info(id), label = d?.label || "unknown", g = mapGrade(d, status.run_date, todayLocal());
+      const sw = el("i");
+      sw.style.background = (AREA_LOOK[label] || { color: STYLE.unknown.fill }).color;
+      list.append(el("button", { type: "button", onclick: () => { map.closePopup(); openLake(id, true); } },
+        sw, el("span", { class: "place", text: name }),
+        el("span", { class: "word", text: g ? g.grade : (STYLE[label] || STYLE.unknown).text })));
+    }
+    box.append(list);
   }
   box.append(el("button", { type: "button", class: "linkish", text: "Zoom in to the lakes ›", onclick: () => {
     // the best lake nearest where you tapped (the popup opens there), with its neighbors around it
@@ -275,6 +344,7 @@ function calmByZoom() {
   map.getContainer().classList.toggle("zoned", out); // the zone legend
   reliefByZoom(out);
   drawZones();
+  placeZoneNames();
   if (!map.getContainer().querySelector(".zone-legend")) map.getContainer().append(zoneLegend());
   const restyle = calmByZoom.zoom !== z; // a pan alone only changes the names
   calmByZoom.zoom = z;
@@ -570,7 +640,7 @@ function applyFilter() {
   for (const [id, { group }] of layers) {
     if (visible(id)) group.addTo(map); else group.remove();
   }
-  drawZones();
+  drawZones(); placeZoneNames();
 }
 
 function zoomTo(id) {
