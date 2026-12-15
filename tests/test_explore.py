@@ -59,3 +59,9 @@ def test_hazard_labels_are_short_and_keep_the_full_note():
     assert [h["label"] for h in got] == ["Rotten ice risk", "Thaw-weakened", "New ice", "Slush", "Lead risk",
                                          "Pressure ridges", "Big ice"]
     assert got[0]["text"].startswith("Rotten ice risk: 60 thaw")
+
+
+def test_timeline_report_shows_grade_and_hazards():
+    rep = Report(date(2026, 11, 19), "water", "", grade="F", hazards=("cracks", "open_water"))
+    t = timeline(rep, {}, None, None)
+    assert t[0]["text"] == "Open water reported (F): cracks, open water"

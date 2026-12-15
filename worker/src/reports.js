@@ -7,7 +7,7 @@ import { exportPrefs, pendingCounts } from "./review.js";
 export const RATINGS = ["skated", "snow", "water", "rough"];
 export const GRADES = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-",
   "D+", "D", "D-", "F+", "F", "F-"];
-const GRADED = new Set(["skated", "rough"]);
+export const HAZARDS = ["cracks", "ridges", "thin", "open_water", "snow"];
 // How far freeze-up has got: open water, ice at the edges, partly covered, fully covered.
 export const STAGES = ["open", "edges", "partial", "full"];
 // Optional field measurements, metric, with the range a real reading can fall in.
@@ -70,9 +70,16 @@ export function validateReport(body, today = alaskaDay()) {
   if (typeof body.lake_id !== "string" || !PLACE_ID.test(body.lake_id)) bad("Unknown lake");
   if (!RATINGS.includes(body.rating)) bad("Pick a condition");
   let grade = body.grade ?? null;
-  if (grade !== null) {
-    if (!GRADED.has(body.rating)) bad("Grades go with Skateable or Rough ice");
-    if (!GRADES.includes(grade)) bad("Unknown grade");
+  if (grade !== null && !GRADES.includes(grade)) bad("Unknown grade");
+  // Open water or snow as the whole lake's condition means it was unskateable: an F.
+  if (grade !== null && !["skated", "rough"].includes(body.rating) && grade[0] !== "F") {
+    bad("Open water or snow on the whole lake is an F");
+  }
+  let hazards = null;
+  if (body.hazards != null) {
+    if (!Array.isArray(body.hazards) || body.hazards.some((h) => !HAZARDS.includes(h))) bad("Unknown hazard");
+    const hz = HAZARDS.filter((h) => body.hazards.includes(h));
+    hazards = hz.length ? hz.join(",") : null;
   }
   const note = body.note == null ? "" : String(body.note).trim();
   const story = body.story == null ? "" : String(body.story).trim();
@@ -106,7 +113,7 @@ export function validateReport(body, today = alaskaDay()) {
   if (via !== null && via !== "strava" && via !== "paper") bad("Unknown source");
   // A track is kept for the heatmap; never one from Strava (its terms), never without a track time.
   const track = via === "strava" || trackMinutes === null ? null : validateTrack(body.track);
-  return { idem, lake_id: body.lake_id, rating: body.rating, grade, note, story: story || null, day, gps, photo, trackMinutes, via, track,
+  return { idem, lake_id: body.lake_id, rating: body.rating, grade, hazards, note, story: story || null, day, gps, photo, trackMinutes, via, track,
     m: measures(body) };
 }
 
@@ -134,11 +141,11 @@ export async function postReport(env, request) {
     await env.DB.prepare(
       `INSERT INTO reports (id, idem_key, friend_id, lake_id, day, created_at, rating, grade, note,
                             lat, lon, gps_source, photo_id, track_minutes, story, via,
-                            ice_cm, white_ice_cm, snow_cm, water_c, stage)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            ice_cm, white_ice_cm, snow_cm, water_c, stage, hazards)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, r.idem, who.id, r.lake_id, r.day, now(), r.rating, r.grade, r.note,
       r.gps?.lat ?? null, r.gps?.lon ?? null, r.gps?.source ?? null, photoId, r.trackMinutes, r.story, r.via,
-      r.m.ice_cm, r.m.white_ice_cm, r.m.snow_cm, r.m.water_c, r.m.stage).run();
+      r.m.ice_cm, r.m.white_ice_cm, r.m.snow_cm, r.m.water_c, r.m.stage, r.hazards).run();
     if (r.track) await saveTrack(env, id, who.id, r.lake_id, r.day, r.track);
   } catch (err) {
     // A simultaneous resend won the UNIQUE(idem_key) race: answer with its id.
@@ -163,7 +170,7 @@ export async function getPhoto(env, request, publicId) {
 export async function exportReports(env, since) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.lake_id, r.day, r.created_at, r.rating, r.grade, r.note, r.lat, r.lon,
-            r.gps_source, r.track_minutes, r.ice_cm, r.white_ice_cm, r.snow_cm, r.water_c, r.stage, r.via, f.role
+            r.gps_source, r.track_minutes, r.ice_cm, r.white_ice_cm, r.snow_cm, r.water_c, r.stage, r.hazards, r.via, f.role
      FROM reports r JOIN friends f ON f.id = r.friend_id
      WHERE r.day >= ? ORDER BY r.created_at`,
   ).bind(since).all();

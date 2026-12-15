@@ -5,6 +5,47 @@
 export const GRADES = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-",
   "D+", "D", "D-", "F+", "F", "F-"];
 export const GOOD_GRADE_MIN = "C-"; // owner: A+ ... C- is worth the drive
+// What each letter means (tester feedback, Dec 2026). +/- fine-tunes within a letter.
+export const GRADE_GUIDE = [
+  ["A", "Smooth, clear, dark. Generally flawless ice."],
+  ["B", "Some texture, some hazards like cracks or variable thickness. Generally still very good skating."],
+  ["C", "Prominent texture and more hazards. Beginners can find this challenging; experienced skaters make it look easy."],
+  ["D", "You're glad you brought your poles: more poling than skating."],
+  ["F", "Literally unskateable."],
+];
+// Hazards a skater can flag alongside the grade.
+export const HAZARDS = [
+  ["cracks", "Cracks"], ["ridges", "Pressure ridges"], ["thin", "Thin spots"],
+  ["open_water", "Open water"], ["snow", "Snow on ice"],
+];
+const HAZARD_KEYS = new Set(HAZARDS.map(([k]) => k));
+export const hazardName = (k) => (HAZARDS.find(([h]) => h === k) || [k, k])[1];
+// The worker stores hazards as "cracks,snow"; reports made on this phone keep an array.
+export const hazardList = (v) => (Array.isArray(v) ? v : String(v || "").split(",")).filter((h) => HAZARD_KEYS.has(h));
+const CONDITION = { skated: "Skateable", rough: "Rough ice", snow: "Snow on ice", water: "Open water" };
+
+// How a report reads: the grade leads, hazards follow. Reports from before every
+// report had a grade fall back to their condition.
+export function reportParts(rep) {
+  const rest = hazardList(rep.hazards).map(hazardName);
+  if (!rep.grade && rep.rating) rest.unshift(CONDITION[rep.rating] || rep.rating);
+  return { grade: rep.grade || null, rest };
+}
+export function reportSummary(rep) {
+  const { grade, rest } = reportParts(rep);
+  return [grade, ...rest].filter(Boolean).join(" · ");
+}
+
+// The condition the ice model reads, from the grade and hazards. Open water or snow
+// only stand for the whole lake when it was unskateable (an F); otherwise they are
+// patches, and the grade says skated (C- or better) or rough (D+ or worse).
+export function ratingFor(grade, hazards = []) {
+  if (grade && grade[0] === "F") {
+    if (hazards.includes("open_water")) return "water";
+    if (hazards.includes("snow")) return "snow";
+  }
+  return grade && isGoodGrade(grade) ? "skated" : "rough";
+}
 const DEVICE_KEY = "wildice.device";
 const QUEUE_KEY = "wildice.icelog.queue";
 const MAX_QUEUED_PHOTOS = 3; // a resized photo is ~300 KB; browser storage is ~5 MB
@@ -145,12 +186,14 @@ function addMeasures(r, m) {
   if (STAGES.some(([s]) => s === m.stage)) r.stage = m.stage;
 }
 
-export function makeReport({ lakeId, rating, grade, note, story, photo, gps, day, trackMinutes, point, storage, via, track, measures }) {
+export function makeReport({ lakeId, rating, grade, hazards, note, story, photo, gps, day, trackMinutes, point, storage, via, track, measures }) {
   const r = { lake_id: lakeId, rating };
   addMeasures(r, measures);
   if (track && trackMinutes) r.track = track; // {pts, ice}: kept by the worker for the heatmap
   if (via) r.via = via; // "strava": its track details are never shown to others
-  if (grade && (rating === "skated" || rating === "rough")) r.grade = grade;
+  if (grade && GRADES.includes(grade)) r.grade = grade;
+  const hz = [...new Set(hazards || [])].filter((h) => HAZARD_KEYS.has(h));
+  if (hz.length) r.hazards = hz;
   const n = (note || "").trim().slice(0, 300);
   if (n) r.note = n;
   const st = (story || "").trim().slice(0, 1000);

@@ -39,7 +39,7 @@ class Report:
     day: date
     rating: str
     note: str
-    grade: str | None = None   # A+ ... F-, only with skated / rough; every grade means skateable
+    grade: str | None = None   # A+ ... F- (F = unskateable); water / snow reports are always an F
     source: str = "owner"      # "owner" or "friend" (friends' notes are never shown publicly)
     verified: str = "ok"       # "ok" or "no_gps" (friend report without a location)
     week_count: int = 1        # reports on this lake in the last 7 days
@@ -51,6 +51,10 @@ class Report:
     snow_cm: float | None = None       # snow on the ice
     water_c: float | None = None       # water near shore
     stage: str | None = None           # freeze-up: open | edges | partial | full
+    hazards: tuple[str, ...] = ()      # flagged with the grade: see HAZARDS
+
+
+HAZARDS = ("cracks", "ridges", "thin", "open_water", "snow")
 
 
 STAGES = ("open", "edges", "partial", "full")

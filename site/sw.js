@@ -1,8 +1,8 @@
 // Wild Ice service worker: makes the site installable as an app, and keeps the app
 // shell for a quick start and a basic offline page. Always network first, so updates
 // show straight away; only same-site GETs, never the worker API, tiles or other sites.
-const CACHE = "wildice-shell-v34";
-const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon-192.png"];
+const CACHE = "wildice-shell-v38";
+const SHELL = ["./", "index.html", "style.css", "app.js", "calmmap.js", "manifest.webmanifest", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));

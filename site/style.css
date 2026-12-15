@@ -789,9 +789,45 @@ a { color: var(--accent); }
 .pick-lakes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .pick-lakes .act { width: 100%; text-align: left; padding: 0 12px; }
 
-/* drive-time shading legend (trip time filter on) */
-.drive-legend { background: rgba(14, 22, 28, .88); color: #dfe8ee; border: 1px solid rgba(255,255,255,.15); border-radius: 8px;
-  padding: 6px 9px; font-size: 11.5px; line-height: 1.55; }
-.drive-legend b { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .8; margin-bottom: 2px; }
-.drive-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; opacity: .85; }
-.drive-legend p { margin: 3px 0 0; font-size: 10.5px; opacity: .7; }
+
+/* A to F grades (tester feedback, Dec 2026): one row per letter, hazards beside, and a guide sheet */
+.grades.by-letter { grid-template-columns: repeat(3, 1fr); }
+.grade-help { display: block; margin: 8px 0 12px; }
+.hazard-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hazard-picks .grade { min-height: 36px; padding: 0 12px; font-weight: 500; font-size: 14px; }
+.grade-tag { min-width: 32px; min-height: 28px; padding: 0 8px; margin-right: 2px; border: 1px solid var(--ice); border-radius: 999px;
+  background: var(--deep); color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
+.grade-guide { position: fixed; inset: 0; z-index: 5000; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; justify-content: center; }
+.grade-guide .sheet { position: relative; width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; padding: 16px var(--gutter) calc(20px + var(--sab, 0px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card, 14px) var(--r-card, 14px) 0 0; }
+.grade-guide h3 { margin: 0 0 12px; }
+.grade-guide .close { position: absolute; top: 4px; right: 8px; width: 44px; height: 44px; font-size: 26px; border: 0; background: none; color: var(--fg); }
+.grade-list { display: grid; grid-template-columns: 40px 1fr; gap: 10px 8px; margin: 0 0 12px; }
+.grade-list dt { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.grade-list dd { margin: 0; }
+@media (min-width: 700px) { .grade-guide { align-items: center; } .grade-guide .sheet { border-radius: var(--r-card, 14px); } }
+
+/* Calm map: grade-letter pins and lake names when zoomed in (calmmap.js) */
+.grade-pin { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: var(--teal); color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .4); font: 800 13px/1 system-ui, sans-serif; }
+.grade-pin.g-d { background: #5f6e74; }
+.grade-pin.g-f { background: #a3353a; }
+.grade-pin.faded { opacity: .35; }
+.grade-pin .hz { position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #fff;
+  background: var(--warn-fg); color: #3a2a00; font: 800 10px/13px system-ui, sans-serif; text-align: center; font-style: normal; }
+.leaflet-tooltip.lake-name { padding: 0 4px; border: 0; border-radius: 4px; box-shadow: none; background: rgba(255, 255, 255, .8);
+  color: #1d3640; font-size: 12px; font-weight: 600; }
+.leaflet-tooltip.lake-name::before { display: none; }
+body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .leaflet-tooltip.lake-name { background: rgba(4, 9, 12, .75); color: var(--fg); }
+.key-grade { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #fff;
+  background: var(--teal); color: #fff; font: 800 10px/1 system-ui, sans-serif; font-style: normal; }
+.key-grades { display: block; margin: 2px 0 6px; font-size: 12px; }
+
+/* Zoomed out: zones like an avalanche forecast map (calmmap.js), on a muted base map */
+.zoned .tiles-plain { filter: saturate(.25) contrast(.95) brightness(1.04); }
+.zone-legend { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 800; }
+.zoned .zone-legend { display: flex; }
+.zone-legend span { flex: 1; height: 30px; line-height: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px;
+  text-align: center; font: 700 12px/30px system-ui, sans-serif; color: #0b1a20; text-transform: uppercase; letter-spacing: .03em; }
+.zoned .leaflet-bottom { bottom: 30px; }
+@media (max-width: 520px) { .zone-legend span { font-size: 10px; padding: 0 2px; letter-spacing: 0; } }

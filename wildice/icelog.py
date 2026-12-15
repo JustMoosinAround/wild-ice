@@ -20,7 +20,7 @@ from shapely.geometry import shape
 from wildice.config import Config
 from wildice.geo import _project, _TO_AK
 from wildice.models import Lake
-from wildice.reports import GRADES, RATINGS, STAGES, Report
+from wildice.reports import GRADES, HAZARDS, RATINGS, STAGES, Report
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +66,12 @@ def _distance_m(lake: Lake, lat: float, lon: float) -> float:
     return _project(shape(lake.interior)).distance(shapely.Point(x, y))
 
 
+def _hazards(v) -> tuple[str, ...]:
+    """The worker sends hazards as "cracks,snow"; unknown ones are dropped."""
+    got = str(v or "").split(",")
+    return tuple(h for h in HAZARDS if h in got)
+
+
 def _num(v) -> float | None:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
@@ -98,7 +104,8 @@ def reports_from_export(rows: Iterable[Mapping], lakes: Mapping[str, Lake], run_
                         verified=verified, track_minutes=int(tm) if isinstance(tm, int) else None,
                         ice_cm=_num(row.get("ice_cm")), white_ice_cm=_num(row.get("white_ice_cm")),
                         snow_cm=_num(row.get("snow_cm")), water_c=_num(row.get("water_c")),
-                        stage=row.get("stage") if row.get("stage") in STAGES else None)
+                        stage=row.get("stage") if row.get("stage") in STAGES else None,
+                        hazards=_hazards(row.get("hazards")))
         kept[lake.id].append((day, str(row.get("created_at") or ""), report))
     out: dict[str, Report] = {}
     week_start = run_date - timedelta(days=6)

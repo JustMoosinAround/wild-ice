@@ -1,5 +1,6 @@
 // Trip reports: what members skated, with their story, photo, track time and kudos.
 import { shortDate } from "../explore.js";
+import { reportParts } from "../icelog.js";
 
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
@@ -12,7 +13,6 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
-const RATING = { skated: "Skated", rough: "Rough ice", snow: "Snow on ice", water: "Open water" };
 
 // opts: {lakeName(id), openLake(id) | null, photoUrl(publicId), avatar(r) -> Node,
 //        canKudos: bool, onKudos(r) -> Promise<{kudos, gave_kudos} | null>}
@@ -29,7 +29,12 @@ export function tripCard(r, opts) {
       el("span", { class: "meta" }, opts.openLake
         ? el("button", { type: "button", class: "linkish", text: opts.lakeName(r.lake_id), onclick: () => opts.openLake(r.lake_id) })
         : null, (opts.openLake ? " · " : "") + shortDate(r.day))));
-  const facts = [RATING[r.rating] || r.rating, r.grade].filter(Boolean);
+  const { grade, rest } = reportParts(r);
+  const facts = el("p", { class: "trip-facts" },
+    grade && opts.onGrade ? el("button", { type: "button", class: "grade-tag", text: grade,
+      "aria-label": `Grade ${grade}: what grades mean`, onclick: opts.onGrade })
+      : grade ? el("b", { text: grade }) : null,
+    rest.length ? (grade ? " · " : "") + rest.join(" · ") : null);
   const img = r.photo ? el("img", { class: "trip-photo", src: opts.photoUrl(r.photo), alt: "", loading: "lazy" }) : null;
   if (img) img.addEventListener("error", () => img.remove(), { once: true });
   const kudos = el("button", { type: "button", class: "kudos" + (r.gave_kudos ? " on" : ""), "aria-pressed": String(!!r.gave_kudos),
@@ -44,7 +49,7 @@ export function tripCard(r, opts) {
     kudos.setAttribute("aria-pressed", String(r.gave_kudos));
   });
   const li = el("li", { class: "trip" }, head,
-    el("p", { class: "trip-facts", text: facts.join(" · ") }),
+    facts,
     r.story ? el("p", { class: "trip-story", text: r.story }) : null, img, kudos,
     opts.onDelete ? el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: () => opts.onDelete(r, li) }) : null);
   return li;

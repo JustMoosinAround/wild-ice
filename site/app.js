@@ -3,6 +3,10 @@ import { searchLakes } from "./search.js";
 import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
+import {
+  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, ZONE_PX, ZONE_ZOOM, dotLook, gradeClass, hexAcross, hexAt, hexCenter, hexCorner, hexKey,
+  mapGrade, zoneHexes,
+} from "./calmmap.js";
 import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
 import { renderUpload } from "./views/upload-view.js";
@@ -13,13 +17,11 @@ import { spotFeature } from "./track.js";
 import { sharedText } from "./activitylink.js";
 import { badges, evidenceLine, leadPicture, shortDate } from "./explore.js";
 import { BASES, OVERLAYS, baseLayer, previewTile, radarLayer, terrainLayer } from "./layers.js";
-import { ACCESS, LABELS, SIZES, SKATE, TRIPS, activeCount, clean, defaults, passes } from "./mapfilter.js";
-import { driveMinutes } from "./drive.js";
-import { driveShade, colorFor, bandStep, WALK_MIN_PER_MI } from "./driveshade.js";
+import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } from "./mapfilter.js";
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
-  GRADES, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
+  GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
@@ -102,7 +104,7 @@ function addSpots(list) {
     const r = sp.last_report;
     status.lakes[sp.id] = { name: sp.name, label: (r && SPOT_LABEL[r.rating]) || "unknown", spot: true, kind: sp.kind,
       added_by: sp.added_by, added_by_id: sp.added_by_id, hidden: false, history: [], hazards: [],
-      last_report: r ? { day: r.day, rating: r.rating, grade: r.grade } : null };
+      last_report: r ? { day: r.day, rating: r.rating, grade: r.grade, hazards: r.hazards } : null };
     features.push({ type: "Feature", properties: { id: sp.id, name: sp.name, lat: sp.lat, lon: sp.lon, spot: true, kind: sp.kind }, geometry: null });
     spotFeatures.push(spotFeature(sp));
   }
@@ -122,7 +124,7 @@ function visible(id) {
   const d = info(id);
   if (VIEW_ONLY && d && d.hidden) return false;
   const p = layers.get(id)?.feature.properties;
-  return passes(mapFilter, p, d, { runDate: status.run_date, drive });
+  return passes(mapFilter, p, d, { runDate: status.run_date });
 }
 
 function build() {
@@ -132,65 +134,183 @@ function build() {
     const id = f.properties.id;
     const group = L.layerGroup();
     const st = lakeStyle(id);
+    const outlines = [];
     if (f.geometry) {
-      L.geoJSON(f, { style: () => st }).eachLayer((l) => group.addLayer(l));
+      L.geoJSON(f, { style: () => st }).eachLayer((l) => { group.addLayer(l); outlines.push(l); });
     }
     const d = info(id);
     // A marker for every lake: polygons are invisible at region zoom, and
-    // lakes without geometry are only reachable this way.
-    if (f.properties.spot) {
+    // lakes without geometry are only reachable this way. A lake graded this week
+    // gets its grade letter; the rest are dots that grow as you zoom in (calmmap.js).
+    const graded = mapGrade(d, status.run_date, todayLocal());
+    let pin;
+    if (graded) {
+      const hz = graded.hazards && graded.hazards.length ? '<i class="hz" aria-hidden="true">!</i>' : "";
+      const icon = L.divIcon({ className: "grade-pin " + gradeClass(graded.grade) + (d && d.hidden ? " faded" : ""),
+        iconSize: [30, 30], html: `<b>${graded.grade}</b>${hz}` });
+      pin = L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name, zIndexOffset: 1000,
+        keyboard: true, alt: `${f.properties.name || "Lake"}: grade ${graded.grade}` });
+      group.addLayer(pin);
+    } else if (f.properties.spot) {
       // Member-added spots (no outline): a diamond, so they read apart from lakes.
       const icon = L.divIcon({ className: "spot-pin", iconSize: [18, 18],
         html: `<span style="background:${st.fillColor};border-color:${st.color}"></span>` });
-      group.addLayer(L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name }));
+      pin = L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name });
+      group.addLayer(pin);
     } else {
-      group.addLayer(L.circleMarker([f.properties.lat, f.properties.lon], { ...st, radius: 7 }));
+      pin = L.circleMarker([f.properties.lat, f.properties.lon], { ...st, radius: 7 });
+      pin.dot = { label: d ? d.label : "unknown", opacity: st.opacity, fillOpacity: st.fillOpacity };
+      group.addLayer(pin);
     }
-    group.eachLayer((l) => l.on("click", () => openLake(id, false)));
-    layers.set(id, { group, feature: f });
+    group.eachLayer((l) => l.on("click", (e) => {
+      // zoomed out, a dot is part of a colored area: tapping it zooms in there
+      if (pin.dot && map.getZoom() < AREAS_ZOOM) map.setView(e.latlng, AREAS_ZOOM + 1);
+      else openLake(id, false);
+    }));
+    layers.set(id, { group, feature: f, pin, outlines, st });
   }
   applyFilter();
+  calmByZoom.zoom = null; // new markers: style them all
+  calmByZoom();
+}
+
+// Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js):
+// hexagons take the best condition of their lakes, are filled solid, and get a dark border
+// only where the color changes or the zone ends, so same-color neighbors read as one zone.
+const LakeAreas = L.Layer.extend({
+  onAdd(map) {
+    if (!map.getPane("areas")) { map.createPane("areas"); map.getPane("areas").style.zIndex = 390; map.getPane("areas").style.pointerEvents = "none"; }
+    this.canvas = L.DomUtil.create("canvas", "areas-canvas");
+    map.getPane("areas").appendChild(this.canvas);
+    map.on("moveend zoomend resize", this.draw, this);
+    map.on("zoomstart", this.hide, this);
+    map.on("click", this.tap, this);
+    this.draw();
+  },
+  onRemove(map) {
+    map.off("moveend zoomend resize", this.draw, this);
+    map.off("zoomstart", this.hide, this);
+    map.off("click", this.tap, this);
+    this.canvas.remove();
+  },
+  hide() { this.canvas.style.visibility = "hidden"; },
+  // Tapping a zone zooms in to its lakes.
+  tap(e) {
+    const map = this._map;
+    if (map.getZoom() >= AREAS_ZOOM || !this.zones) return;
+    const p = map.project(e.latlng, ZONE_ZOOM), h = hexAt(p.x, p.y, ZONE_PX);
+    if (this.zones.has(hexKey(h.q, h.r))) map.setView(e.latlng, AREAS_ZOOM + 1);
+  },
+  draw() {
+    const map = this._map;
+    if (!map) return;
+    const size = map.getSize(), dpr = window.devicePixelRatio || 1, c = this.canvas, z = map.getZoom();
+    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+    c.width = Math.round(size.x * dpr); c.height = Math.round(size.y * dpr);
+    c.style.width = size.x + "px"; c.style.height = size.y + "px";
+    c.style.visibility = "";
+    if (z >= AREAS_ZOOM) { this.zones = null; return; }
+    const pts = [];
+    for (const [id, { feature, pin }] of layers) {
+      if (!pin || !pin.dot || !visible(id)) continue;
+      const p = map.project([feature.properties.lat, feature.properties.lon], ZONE_ZOOM);
+      pts.push({ x: p.x, y: p.y, label: pin.dot.label });
+    }
+    const zones = this.zones = zoneHexes(pts);
+    // ZONE_ZOOM pixels -> this canvas's pixels
+    const k = 2 ** (z - ZONE_ZOOM), origin = map.getPixelBounds().min;
+    const toCanvas = (pt) => [(pt.x * k - origin.x) * dpr, (pt.y * k - origin.y) * dpr];
+    const ctx = c.getContext("2d");
+    ctx.lineJoin = "round";
+    // Fill: one path per color, so overlapping edges don't stack into seams; the whole fill
+    // goes on a second canvas first so it can be laid down at one even strength.
+    const fill = this.fill || (this.fill = document.createElement("canvas"));
+    fill.width = c.width; fill.height = c.height;
+    const fx = fill.getContext("2d");
+    for (const [label, look] of Object.entries(AREA_LOOK)) {
+      fx.beginPath();
+      for (const z of zones.values()) {
+        if (z.label !== label) continue;
+        const ctr = hexCenter(z.q, z.r, ZONE_PX);
+        for (let i = 0; i < 6; i++) { const [x, y] = toCanvas(hexCorner(ctr, i, ZONE_PX + 0.6 / k)); i ? fx.lineTo(x, y) : fx.moveTo(x, y); }
+        fx.closePath();
+      }
+      fx.fillStyle = look.color;
+      fx.fill();
+    }
+    ctx.globalAlpha = 0.7;
+    ctx.drawImage(fill, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "rgba(40, 46, 50, .9)";
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    for (const { q, r, label } of zones.values()) {
+      const ctr = hexCenter(q, r, ZONE_PX);
+      for (let i = 0; i < 6; i++) {
+        const n = hexAcross(q, r, i, ZONE_PX), other = zones.get(hexKey(n.q, n.r));
+        if (other && other.label === label) continue; // same zone: no border
+        if (other && AREA_LOOK[other.label].order > AREA_LOOK[label].order) continue; // drawn once, from the better side
+        const [x1, y1] = toCanvas(hexCorner(ctr, i, ZONE_PX)), [x2, y2] = toCanvas(hexCorner(ctr, (i + 1) % 6, ZONE_PX));
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      }
+    }
+    ctx.stroke();
+  },
+});
+const lakeAreas = new LakeAreas();
+
+const ZONE_WORD = { likely_black_ice: "Skateable", rough_ice: "Rough", freezing: "Freezing", open_water: "Open water", snow_covered: "Snow" };
+// The zone colors along the bottom of the map, best skating first, shown while zoomed out.
+function zoneLegend() {
+  const order = Object.entries(AREA_LOOK).sort((a, b) => b[1].order - a[1].order);
+  const bar = el("div", { class: "zone-legend", "aria-label": "Zone colors" },
+    ...order.map(([label, look]) => {
+      const cell = el("span", { text: ZONE_WORD[label] || STYLE[label].text, title: STYLE[label].text });
+      cell.style.background = look.color;
+      if (label === "open_water") cell.style.color = "#fff";
+      return cell;
+    }));
+  L.DomEvent.disableClickPropagation(bar);
+  return bar;
+}
+
+// Dots grow and lake names appear as you zoom in (calmmap.js). Names only for lakes in view.
+function calmByZoom() {
+  if (!map) return;
+  if (!map.hasLayer(lakeAreas)) lakeAreas.addTo(map); // it redraws itself on move and zoom
+  const z = map.getZoom(), names = z >= NAMES_ZOOM, view = map.getBounds().pad(0.2);
+  const out = z < AREAS_ZOOM; // zoomed out: the colored areas stand in for dots and outlines
+  map.getContainer().classList.toggle("zoned", out); // muted base map and the zone legend
+  if (!map.getContainer().querySelector(".zone-legend")) map.getContainer().append(zoneLegend());
+  const restyle = calmByZoom.zoom !== z; // a pan alone only changes the names
+  calmByZoom.zoom = z;
+  for (const { feature, pin, outlines, st } of layers.values()) {
+    if (restyle) for (const o of outlines || []) o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity });
+    if (!pin) continue;
+    if (pin.dot && restyle) {
+      const look = dotLook(pin.dot.label, z), fade = out ? 0 : look.fade; // zoomed out: the areas show instead
+      pin.setRadius(look.radius);
+      pin.setStyle({ opacity: pin.dot.opacity * fade, fillOpacity: pin.dot.fillOpacity * fade });
+    }
+    const p = feature.properties, want = names && p.name && view.contains([p.lat, p.lon]);
+    if (want && !pin.getTooltip()) {
+      pin.bindTooltip(p.name, { permanent: true, direction: "bottom", offset: [0, pin.dot ? 6 : 14], className: "lake-name", interactive: false });
+    } else if (!want && pin.getTooltip()) {
+      pin.unbindTooltip();
+    }
+  }
 }
 
 // --- map tools: search (embedded map) and filter buttons under the zoom ---
 const FILTER_KEY = "wildice.mapFilter";
 let mapFilter = (() => { try { return clean(JSON.parse(localStorage.getItem(FILTER_KEY))); } catch { return defaults(); } })();
-let here = null; // {lat, lon} once the viewer shares their location for trip time
-let drive = null; // {lakeId: drive minutes} from there, once the router answers
-let lakesReady; // drive times wait for the lake list (a saved trip time asks before it has loaded)
-const lakesLoaded = new Promise((r) => { lakesReady = r; });
-let hereNote = "";
 
 function setFilter(f) {
   mapFilter = clean(f);
   try { localStorage.setItem(FILTER_KEY, JSON.stringify(mapFilter)); } catch { /* storage blocked */ }
-  if (mapFilter.maxMinutes && !drive) locate();
   applyFilter();
-  updateShade();
   paintFilterButton();
   if (!$("filter-sheet").hidden) drawFilterSheet();
-}
-
-function locate() {
-  if (!navigator.geolocation) { hereNote = "This browser can't share a location, so trip time isn't applied."; return; }
-  if (here) return; // already found you; drive times are on their way
-  hereNote = "Finding you…";
-  const redraw = () => { if (!$("filter-sheet").hidden) drawFilterSheet(); };
-  navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      here = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      hereNote = "Working out drive times…"; redraw();
-      try {
-        await lakesLoaded;
-        drive = await driveMinutes(here, features.map((f) => f.properties));
-        hereNote = "";
-      } catch {
-        here = null; hereNote = "Drive times aren't available right now, so trip time isn't applied.";
-      }
-      setFilter(mapFilter);
-    },
-    () => { hereNote = "Location is off, so trip time isn't applied."; redraw(); },
-    { maximumAge: 600000, timeout: 15000 });
 }
 
 const ICON = {
@@ -271,128 +391,6 @@ const HeatLines = L.Layer.extend({
     ctx.putImageData(img, 0, 0);
   },
 });
-// --- drive-time shading: when trip time is on, everything you can reach in time is
-// colored by how long it takes, in bands, like a delivery map. Each road point paints
-// a disc whose size is how far you could still walk from it in the time left. ---
-const DriveShade = L.Layer.extend({
-  initialize(shade, maxMinutes) { this.shade = shade; this.max = maxMinutes; },
-  onAdd(map) {
-    this.canvas = L.DomUtil.create("canvas", "drive-canvas");
-    this.canvas.style.pointerEvents = "none";
-    map.getPane("drive").appendChild(this.canvas);
-    map.on("moveend zoomend resize", this.draw, this);
-    map.on("zoomstart", this.hide, this);
-    this.legend = driveLegend(this.max).addTo(map);
-    this.draw();
-  },
-  onRemove(map) {
-    map.off("moveend zoomend resize", this.draw, this);
-    map.off("zoomstart", this.hide, this);
-    this.canvas.remove();
-    this.legend.remove();
-  },
-  hide() { this.canvas.style.visibility = "hidden"; },
-  draw() {
-    const map = this._map, size = map.getSize(), c = this.canvas, max = this.max;
-    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
-    c.width = size.x; c.height = size.y;
-    c.style.width = size.x + "px"; c.style.height = size.y + "px";
-    c.style.visibility = "";
-    // work on a smaller buffer (at most ~480 px across), then stretch it smooth over the map
-    const k = Math.max(1, Math.ceil(Math.max(size.x, size.y) / 480));
-    const w = Math.ceil(size.x / k), h = Math.ceil(size.y / k);
-    // per pixel: the quickest trip (drive + walk) and the drive part of it
-    const best = new Float32Array(w * h).fill(Infinity), byCar = new Float32Array(w * h);
-    const lat = map.getCenter().lat;
-    const miPerPx = (40075016.686 * Math.cos(lat * Math.PI / 180) / 2 ** (map.getZoom() + 8)) / 1609.34 * k;
-    const minPerPx = WALK_MIN_PER_MI * miPerPx;
-    const splat = (x, y, v) => {
-      const R = Math.min(Math.max(w, h), Math.max(2, (max - v) / minPerPx));
-      if (x < -R || y < -R || x > w + R || y > h + R) return;
-      const y0 = Math.max(0, Math.floor(y - R)), y1 = Math.min(h - 1, Math.ceil(y + R));
-      for (let yy = y0; yy <= y1; yy++) {
-        const dy = yy - y, span = Math.sqrt(Math.max(0, R * R - dy * dy));
-        const x0 = Math.max(0, Math.floor(x - span)), x1 = Math.min(w - 1, Math.ceil(x + span));
-        for (let xx = x0; xx <= x1; xx++) {
-          const t = v + Math.hypot(xx - x, dy) * minPerPx, i = yy * w + xx;
-          if (t < best[i]) { best[i] = t; byCar[i] = v; }
-        }
-      }
-    };
-    const pt = (la, lo) => { const p = map.latLngToContainerPoint([la, lo]); return [p.x / k, p.y / k]; };
-    for (const [la, lo, m] of this.shade.pts) { const [x, y] = pt(la, lo); splat(x, y, m); }
-    for (const s of this.shade.segs) {
-      const [x1, y1] = pt(s[0], s[1]), [x2, y2] = pt(s[3], s[4]);
-      const len = Math.hypot(x2 - x1, y2 - y1);
-      const R = Math.max(1.5, (max - Math.min(s[2], s[5])) / minPerPx);
-      const n = Math.max(1, Math.ceil(len / Math.max(1, R * 0.3)));
-      for (let i = 0; i <= n; i++) { const f = i / n; splat(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, s[2] + (s[5] - s[2]) * f); }
-    }
-    const buf = this.buf || (this.buf = document.createElement("canvas"));
-    buf.width = w; buf.height = h;
-    const bx = buf.getContext("2d"), img = bx.createImageData(w, h), d = img.data;
-    // color: the drive time; strength: strong on the road, fading over the walk in
-    const near = Math.max(2, 1.2 / miPerPx) * minPerPx; // the first mile or so on foot stays strong
-    let any = false;
-    for (let i = 0; i < best.length; i++) {
-      const t = best[i];
-      if (!(t <= max + minPerPx)) continue;
-      const v = byCar[i], walk = t - v, room = Math.max(near, max - v);
-      const f = walk <= near ? 1 : Math.max(0, 1 - (walk - near) / Math.max(1e-6, room - near));
-      const [r, g, b] = colorFor(v, max);
-      d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = Math.round(40 + 130 * f); any = true;
-    }
-    const ctx = c.getContext("2d");
-    ctx.clearRect(0, 0, size.x, size.y);
-    if (!any) return;
-    bx.putImageData(img, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.filter = `blur(${1.2 * k}px)`; // soft edges, no stair steps
-    ctx.drawImage(buf, 0, 0, w * k, h * k);
-    ctx.filter = "none";
-  },
-});
-function driveLegend(max) {
-  const ctl = L.control({ position: "bottomright" });
-  ctl.onAdd = () => {
-    const step = bandStep(max), box = el("div", { class: "drive-legend" }, el("b", { text: "Drive time" }));
-    for (let m = 0; m < max; m += step) {
-      const [r, g, b] = colorFor(m, max), sw = el("i");
-      sw.style.background = `rgb(${r},${g},${b})`;
-      const hi = Math.min(max, m + step), fmt = (x) => (x % 60 ? (x >= 60 ? `${Math.floor(x / 60)}h ${x % 60}m` : `${x} min`) : `${x / 60} hr`);
-      box.append(el("div", {}, sw, `${m ? fmt(m) : "0"} to ${fmt(hi)}`));
-    }
-    box.append(el("p", { text: "Fades with the walk in" }));
-    return box;
-  };
-  return ctl;
-}
-let shadeLayer = null, shadeFor = "", shadeBusy = "";
-async function updateShade() {
-  const max = mapFilter.maxMinutes, want = here && max ? `${here.lat},${here.lon}|${max}` : "";
-  if (want === shadeFor || (want && want === shadeBusy)) return; // already drawn, or on its way
-  if (shadeLayer) { map.removeLayer(shadeLayer); shadeLayer = null; }
-  shadeFor = ""; shadeBusy = "";
-  if (!want) return;
-  shadeBusy = want;
-  const redraw = () => { if (!$("filter-sheet").hidden) drawFilterSheet(); };
-  hereNote = "Drawing the drive-time map…"; redraw();
-  try {
-    if (!map.getPane("drive")) { map.createPane("drive"); map.getPane("drive").style.zIndex = 350; map.getPane("drive").style.pointerEvents = "none"; }
-    // draw what the router has so far: the map fills in road by road
-    const show = (shade) => {
-      if (shadeBusy !== want) return; // the filter changed while the router worked
-      if (shadeLayer) { shadeLayer.shade = shade; shadeLayer.draw(); } else shadeLayer = new DriveShade(shade, max).addTo(map);
-    };
-    show(await driveShade(here, max, { onStep: show }));
-    if (shadeBusy !== want) return;
-    shadeFor = want; hereNote = "";
-  } catch {
-    if (shadeBusy === want) hereNote = "The drive-time map isn't available right now; the lake list still uses trip time.";
-  }
-  if (shadeBusy === want) shadeBusy = "";
-  redraw();
-}
 async function showHeat() {
   const r = await fetch(`${WORKER_URL}/api/heat`).then((x) => x.json()).catch(() => null);
   if (!r || !layerState.overlays.includes("heat")) return null;
@@ -405,16 +403,20 @@ async function showHeat() {
 
 // --- map layers: base maps and overlays (Layers button) ---
 const LAYERS_KEY = "wildice.layers";
+// v2 (Dec 2026): the color map became the default. Dark was saved for everyone before
+// then, picked or not, so a saved Dark from before v2 moves to Streets once.
+const LAYERS_V = 2;
 const layerState = (() => {
   try {
     const v = JSON.parse(localStorage.getItem(LAYERS_KEY));
-    return { base: BASES.some((b) => b.id === v.base) ? v.base : "dark",
+    if (v.v !== LAYERS_V && v.base === "dark") v.base = "streets";
+    return { base: BASES.some((b) => b.id === v.base) ? v.base : "streets",
       overlays: (v.overlays || []).filter((o) => OVERLAYS.some((x) => x.id === o)), sunHour: null };
-  } catch { return { base: "dark", overlays: [], sunHour: null }; }
+  } catch { return { base: "streets", overlays: [], sunHour: null }; }
 })();
 const live = { base: null, overlays: new Map() };
 function saveLayers() {
-  try { localStorage.setItem(LAYERS_KEY, JSON.stringify({ base: layerState.base, overlays: layerState.overlays })); } catch { /* fine */ }
+  try { localStorage.setItem(LAYERS_KEY, JSON.stringify({ v: LAYERS_V, base: layerState.base, overlays: layerState.overlays })); } catch { /* fine */ }
 }
 function sunTime() {
   const d = new Date();
@@ -522,9 +524,6 @@ function drawFilterSheet() {
     conds,
     el("h4", { text: "Lake size" }), choice("Lake size", SIZES, f.minAcres, (v) => ({ ...f, minAcres: v })),
     el("h4", { text: "Access" }), choice("Access", ACCESS, f.access, (v) => ({ ...f, access: v })),
-    el("h4", { text: "Trip time" }), choice("Trip time from me", TRIPS, f.maxMinutes, (v) => ({ ...f, maxMinutes: v })),
-    el("p", { class: "meta", text: "Drive time to the nearest road, plus the walk in from there (about 30 min a mile)." }),
-    hereNote ? el("p", { class: "meta", text: hereNote }) : null,
     el("label", { class: "fcheck" }, justIn, " Just in (came in the last 3 days)"),
     activeCount(f) ? el("button", { type: "button", class: "act small", text: "Clear filters", onclick: () => setFilter(defaults()) }) : null,
   ].filter(Boolean));
@@ -569,13 +568,13 @@ function addMapTools() {
   map.on("click", (e) => { if (e.originalEvent?.target?.isConnected !== false) closeTool(); });
   map.on("contextmenu", (e) => { if (isOwner()) ownerAddSpot(e.latlng); });
   paintFilterButton();
-  if (mapFilter.maxMinutes) locate();
 }
 
 function applyFilter() {
   for (const [id, { group }] of layers) {
     if (visible(id)) group.addTo(map); else group.remove();
   }
+  if (map && map.hasLayer(lakeAreas)) lakeAreas.draw();
 }
 
 function zoomTo(id) {
@@ -695,7 +694,6 @@ function overlayReported() {
 }
 
 const ICELOG = { fetch: (...a) => fetch(...a), storage: store, base: WORKER_URL };
-const GRADED = new Set(["skated", "rough"]);
 
 function canLog() { return !VIEW_ONLY && WORKER_URL && getDevice(store); }
 
@@ -704,7 +702,7 @@ function reportSection(id) {
   const box = el("div", { class: "report" });
   const p = pendingReport && pendingReport.id === id ? pendingReport : null;
   if (p) {
-    const what = REPORT[p.rating].text;
+    const what = "Grade " + p.grade;
     if (p.timer) {
       box.append(el("p", { class: "report-msg", text: "Logging " + what + " for today" }),
         el("div", { class: "row" },
@@ -719,38 +717,64 @@ function reportSection(id) {
   }
   const mine = d.reported && d.reported.day === todayLocal() ? d.reported : null;
   box.append(el("p", { class: "report-head", text: mine
-    ? "You logged " + REPORT[mine.rating].text.toLowerCase() + " today. Changed?"
-    : "How's the ice?" }));
-  const grid = el("div", { class: "report-grid" });
-  for (const [r, c] of Object.entries(REPORT)) {
-    const sw = el("i", { class: "sw" });
-    const st = STYLE[c.label || (r === "rough" ? "rough_ice" : "unknown")];
-    sw.style.background = st.fill;
-    sw.style.borderColor = st.line;
-    grid.append(el("button", {
-      class: "act rep" + (mine && mine.rating === r ? " sel" : ""), type: "button",
-      onclick: () => startReport(id, r),
-    }, sw, c.text));
-  }
-  box.append(grid,
+    ? "You logged " + reportSummary(mine) + " today. Changed?"
+    : "How's the ice? Pick a grade." }),
+    gradeChips(mine && mine.grade, (g) => startReport(id, g)),
+    el("button", { type: "button", class: "linkish grade-help", text: "What do the grades mean?", onclick: showGradeGuide }),
         el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
 }
 
-// Grade (for Skateable / Rough), note, photo and location for the pending report.
+// A+ ... F-, one row per letter. Every report has a grade.
+function gradeChips(selected, onPick) {
+  const chips = el("div", { class: "grades by-letter", role: "radiogroup", "aria-label": "Ice grade" });
+  for (const g of GRADES) {
+    chips.append(el("button", {
+      type: "button", class: "grade" + (selected === g ? " sel" : ""), role: "radio",
+      "aria-checked": String(selected === g), text: g, onclick: () => onPick(g),
+    }));
+  }
+  return chips;
+}
+
+// Hazards seen on the ice, any number, alongside the grade.
+function hazardToggles(on, onToggle) {
+  const row = el("div", { class: "hazard-picks", role: "group", "aria-label": "Hazards" });
+  for (const [k, name] of HAZARDS) {
+    const sel = on.includes(k);
+    row.append(el("button", { type: "button", class: "grade" + (sel ? " sel" : ""), "aria-pressed": String(sel),
+      text: name, onclick: () => onToggle(k) }));
+  }
+  return row;
+}
+
+// What A to F mean (tap any grade letter, or "What do the grades mean?").
+function showGradeGuide() {
+  document.querySelector(".grade-guide")?.remove();
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const sheet = el("div", { class: "sheet" },
+    el("button", { type: "button", class: "close", "aria-label": "Close", text: "×", onclick: close }),
+    el("h3", { text: "Ice grades" }),
+    el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", { text: g }), el("dd", { text })])),
+    el("p", { class: "meta", text: "+ and − fine-tune within a letter. Hazards like cracks, pressure ridges or open water are flagged separately." }));
+  const box = el("div", { class: "grade-guide", role: "dialog", "aria-modal": "true", "aria-label": "Ice grades",
+    onclick: (e) => { if (e.target === box) close(); } }, sheet);
+  document.addEventListener("keydown", onKey);
+  document.body.append(box);
+  sheet.querySelector(".close").focus();
+}
+
+// Grade, hazards, note, photo and location for the pending report.
 function detailsForm(id, p) {
   const form = el("form", { class: "details" });
-  if (GRADED.has(p.rating)) {
-    const chips = el("div", { class: "grades", role: "radiogroup", "aria-label": "Ice quality grade" });
-    for (const g of GRADES) {
-      chips.append(el("button", {
-        type: "button", class: "grade" + (p.grade === g ? " sel" : ""), role: "radio",
-        "aria-checked": String(p.grade === g), text: g,
-        onclick: () => { p.grade = p.grade === g ? null : g; renderPanel(id); },
-      }));
-    }
-    form.append(el("p", { class: "meta", text: "Grade (optional)" }), chips);
-  }
+  form.append(gradeChips(p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
+    el("p", { class: "meta", text: "Hazards (optional)" }),
+    hazardToggles(p.hazards, (k) => {
+      p.hazards = p.hazards.includes(k) ? p.hazards.filter((h) => h !== k) : [...p.hazards, k];
+      applyPending(p);
+      renderPanel(id);
+    }));
   const note = el("textarea", { placeholder: "How was it?",
     "aria-label": "Trip report", maxlength: "1000", rows: "4" });
   note.value = p.story || "";
@@ -801,15 +825,26 @@ function loadScript(src) {
   return scripts.get(src);
 }
 
-function startReport(id, rating) {
+function startReport(id, grade) {
   if (pendingReport) commitReport();
   const d = info(id);
-  pendingReport = { id, rating, note: "", grade: null, photo: null, gps: null,
+  pendingReport = { id, grade, hazards: [], note: "", photo: null, gps: null,
     before: { label: d.label, reported: d.reported, thickness_cm: d.thickness_cm } };
-  applyReported(id, { day: todayLocal(), rating, note: "" });
+  applyPending(pendingReport);
   build();
   pendingReport.timer = setTimeout(commitReport, UNDO_MS);
   renderPanel(id);
+}
+
+// Show the pending report on the map; the grade and hazards decide the condition.
+function applyPending(p) {
+  const d = info(p.id);
+  const was = [d.label, d.thickness_cm];
+  d.label = p.before.label;
+  d.thickness_cm = p.before.thickness_cm;
+  p.rating = ratingFor(p.grade, p.hazards);
+  applyReported(p.id, { day: todayLocal(), rating: p.rating, grade: p.grade, hazards: p.hazards, note: "" });
+  if (d.label !== was[0] || d.thickness_cm !== was[1]) build(); // redraw the map only on a color change
 }
 
 function undoReport() {
@@ -832,12 +867,12 @@ function commitReport() {
   if (!p) return;
   clearTimeout(p.timer);
   pendingReport = null;
-  const rep = { day: todayLocal(), rating: p.rating, note: p.note };
+  const rep = { day: todayLocal(), rating: ratingFor(p.grade, p.hazards), grade: p.grade, hazards: p.hazards, note: p.note };
   const all = readReported();
   all[p.id] = rep;
   try { store.setItem(REPORTED_KEY, JSON.stringify(all)); } catch { /* storage blocked */ }
   applyReported(p.id, rep);
-  queueReport(store, makeReport({ lakeId: p.id, rating: p.rating, grade: p.grade, note: p.note, story: p.story,
+  queueReport(store, makeReport({ lakeId: p.id, rating: rep.rating, grade: p.grade, hazards: p.hazards, note: p.note, story: p.story,
     photo: p.photo, gps: p.gps, day: rep.day, measures: p.measures }));
   if (currentId === p.id && !$("panel").hidden) renderPanel(p.id, "Logging…");
   sendQueue();
@@ -931,7 +966,7 @@ function renderSpot(id, d) {
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
   chip.style.color = ["snow_covered", "unknown", "likely_black_ice"].includes(d.label) ? "#04090c" : "#fff";
-  const last = d.last_report ? `${REPORT[d.last_report.rating]?.text || d.last_report.rating}${d.last_report.grade ? " " + d.last_report.grade : ""} ${shortDay(d.last_report.day)}.` : "No recent reports.";
+  const last = d.last_report ? `${reportSummary(d.last_report)}, ${shortDay(d.last_report.day)}.` : "No recent reports.";
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
     heroSection({ d, photo: null, chip, art: null, badges: [SPOT_KIND[d.kind] || "Place"], saved: savedIds.has(id),
@@ -1174,6 +1209,7 @@ function tripOpts(withLake) {
     canKudos: !!getDevice(store),
     onKudos: (r) => giveKudos(r.id, ICELOG),
     openSkater: (who) => { location.hash = "#skater=" + who; },
+    onGrade: showGradeGuide,
     onDelete: isOwner() ? (r, node) => ownerDelete(`/api/review/reports/${encodeURIComponent(r.id)}`, "trip report", node) : null,
   };
 }
@@ -1567,6 +1603,8 @@ function addKey() {
       try { store.setItem(KEY_OPEN, box.open ? "1" : "0"); } catch { /* storage blocked */ }
     });
     box.append(el("summary", { text: "Key" }));
+    box.append(el("div", { class: "key-row" }, el("i", { class: "key-grade", text: "B" }), el("b", { text: "Grade, last 7 days" })),
+      el("button", { type: "button", class: "linkish key-grades", text: "What do A to F mean?", onclick: showGradeGuide }));
     for (const [label] of KEY) {
       const s = STYLE[label];
       const sw = el("i", { class: "sw" });
@@ -2036,7 +2074,7 @@ async function showReview() {
     const row = el("div", { class: "review-row" });
     row.append(el("p", {}, el("b", { text: rep.credit || "Someone" }),
         el("span", { class: "meta", text: ` · ${lakeName(rep.lake_id)} · ${shortDay(rep.day)}` })),
-      el("p", { text: (REPORT[rep.rating] ? REPORT[rep.rating].text : rep.rating) + (rep.grade ? " " + rep.grade : "") + (rep.note ? ": " + rep.note : "") }),
+      el("p", { text: reportSummary(rep) + (rep.note ? ": " + rep.note : "") }),
       el("button", { class: "act", text: "Remove", onclick: decide(`/api/review/reports/${rep.id}`, "remove", row) }));
     body.append(row);
   }
@@ -2096,6 +2134,7 @@ async function load() {
 
 async function main() {
   map = L.map("map").setView([61.2, -149.5], 8);
+  map.on("zoomend moveend", calmByZoom);
   map.attributionControl.addAttribution("lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)");
   setBase(layerState.base);
   for (const o of layerState.overlays) setOverlay(o, true);
@@ -2143,7 +2182,6 @@ async function main() {
   }
   if (WORKER_URL) await loadSpots(ICELOG).then(addSpots).catch(() => { /* spots are extra */ });
   if (WORKER_URL) await loadLakeEdits(ICELOG).then(applyEdits).catch(() => { /* catalog as is */ });
-  lakesReady();
   showBanner();
   $("msg").addEventListener("click", () => { $("msg").hidden = true; });
   if ("serviceWorker" in navigator && !VIEW_ONLY) navigator.serviceWorker.register("sw.js").catch(() => { /* still works as a site */ });

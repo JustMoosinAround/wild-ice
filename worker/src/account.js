@@ -46,7 +46,7 @@ export async function getAvatar(env, request, id) {
 export async function myReports(env, request) {
   const who = await requireDevice(env, request);
   const { results } = await env.DB.prepare(
-    `SELECT id, lake_id, day, created_at, rating, grade, note, track_minutes, photo_id IS NOT NULL AS has_photo
+    `SELECT id, lake_id, day, created_at, rating, grade, hazards, note, track_minutes, photo_id IS NOT NULL AS has_photo
      FROM reports WHERE friend_id = ? ORDER BY day DESC, created_at DESC LIMIT 200`,
   ).bind(who.id).all();
   return json({ reports: results });
@@ -100,7 +100,7 @@ export async function myExport(env, request) {
   const q = (sql) => env.DB.prepare(sql).bind(who.id).all().then((r) => r.results);
   return json({
     profile: { name: who.name, role: who.role },
-    reports: await q(`SELECT lake_id, day, created_at, rating, grade, note, lat, lon, track_minutes,
+    reports: await q(`SELECT lake_id, day, created_at, rating, grade, hazards, note, lat, lon, track_minutes,
                              ice_cm, white_ice_cm, snow_cm, water_c, stage
                       FROM reports WHERE friend_id = ? ORDER BY day`),
     comments: await q("SELECT lake_id, text, created_at, status FROM comments WHERE friend_id = ? ORDER BY created_at"),
