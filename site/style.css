@@ -892,3 +892,14 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .trip.post-hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .grade-pin.pin-hot, .spot-pin.pin-hot { transform-origin: center; filter: drop-shadow(0 0 6px #6cc3da); z-index: 2000 !important; }
 .grade-pin.pin-hot b { outline: 3px solid #6cc3da; }
+.replies { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+.reply-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reply-list:empty { display: none; }
+.reply-item { display: flex; gap: 8px; align-items: flex-start; }
+.reply-item .avatar, .reply-item img { width: 28px; height: 28px; font-size: 12px; flex: none; }
+.reply-bubble { background: var(--surface2); border-radius: 12px; padding: 6px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.reply-bubble .meta { display: block; font-size: 12px; margin: 2px 0 0; }
+.reply-all, .reply-join { align-self: flex-start; width: auto; text-align: left; font-size: 14px; }
+.reply-form-line { display: flex; flex-wrap: wrap; gap: 8px; }
+.reply-form-line input { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--bg); color: var(--fg); font: inherit; font-size: 15px; }
+.reply-form-line .warn { flex-basis: 100%; margin: 0; }

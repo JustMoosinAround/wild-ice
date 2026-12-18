@@ -22,7 +22,7 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
@@ -1917,6 +1917,8 @@ function renderTab() {
       onFollow: (id) => toggleSave(id),
       pickLake: (id) => { home.setLake(id); zoomTo(id); },
       onFocusPost: (id) => { highlightLake(id); home.focus(id); },
+      replies: WORKER_URL ? { list: (t) => replies.list(ICELOG, t), post: (t, text) => replies.post(ICELOG, t, text) } : null,
+      canReply: !!getDevice(store),
     });
     home.setArea(viewArea());
   } else if (tab === "forum") {

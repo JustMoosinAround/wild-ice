@@ -394,3 +394,26 @@ test("reportSummary leads with the grade; old reports show their condition", () 
   assert.equal(reportSummary({ rating: "snow" }), "Snow on ice");
   assert.equal(reportSummary({ rating: "skated", hazards: "lava" }), "Skateable");
 });
+
+import { replies } from "../../site/icelog.js";
+
+test("replies.list asks for one post's replies", async () => {
+  const fetch = fakeFetch(() => [200, { replies: [{ id: "a", text: "hi" }] }]);
+  const got = await replies.list({ fetch, storage: memStore(), base: BASE }, "report:r1");
+  assert.deepEqual(got, [{ id: "a", text: "hi" }]);
+  assert.equal(fetch.calls[0].url, `${BASE}/api/replies?target=report%3Ar1`);
+  assert.equal(await replies.list({ fetch: fakeFetch(() => [500, {}]), storage: memStore(), base: BASE }, "report:r1"), null);
+});
+
+test("replies.post sends the text with this phone's key, or says what went wrong", async () => {
+  const storage = memStore();
+  setDevice(storage, { key: "k1", name: "Pat" });
+  const fetch = fakeFetch(() => [200, { reply: { id: "a", text: "nice" } }]);
+  assert.deepEqual(await replies.post({ fetch, storage, base: BASE }, "comment:c1", "nice"), { reply: { id: "a", text: "nice" } });
+  assert.equal(fetch.calls[0].url, `${BASE}/api/replies`);
+  assert.equal(fetch.calls[0].init.method, "POST");
+  assert.deepEqual(fetch.calls[0].body, { target: "comment:c1", text: "nice" });
+  assert.equal(fetch.calls[0].init.headers.Authorization, "Bearer k1");
+  const bad = await replies.post({ fetch: fakeFetch(() => [400, { error: "Links aren't allowed in comments" }]), storage, base: BASE }, "comment:c1", "www.x.com/a");
+  assert.deepEqual(bad, { error: "Links aren't allowed in comments" });
+});

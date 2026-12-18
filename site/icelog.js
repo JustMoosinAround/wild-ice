@@ -340,6 +340,19 @@ export async function loadFeed({ fetch, storage, base }) {
   return { reports: res.data.reports, comments: res.data.comments || [], replies: res.data.replies || {} };
 }
 
+// Replies under Home feed posts. target: "report:<id>", "photo:<public id>" or "comment:<id>".
+export const replies = {
+  async list({ fetch, storage, base }, target) {
+    const r = await call(base, `/api/replies?target=${encodeURIComponent(target)}`, { fetch, token: getDevice(storage)?.key });
+    return r.status === 200 ? r.data.replies : null;
+  },
+  async post({ fetch, storage, base }, target, text) {
+    const r = await call(base, "/api/replies", { fetch, method: "POST", body: { target, text }, token: getDevice(storage)?.key })
+      .catch(() => ({ status: 0, data: {} }));
+    return r.status === 200 ? { reply: r.data.reply } : { error: r.data.error || "Couldn't send, try again" };
+  },
+};
+
 // Forum. Each returns the response data, or null / {error} on failure.
 export const forum = {
   async sections({ fetch, base }) {

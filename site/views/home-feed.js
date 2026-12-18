@@ -1,8 +1,8 @@
 // Home feed, beside the map (docs/superpowers/specs/2026-12-17-map-feed-home-design.md):
 // a post box, "Posts in this area" (or one lake's posts, like a subreddit), Hot · New,
 // the lakes in now within view, then posts, with the forum card and a report nudge mixed in.
-import { FEED_PAGE, buildFeed, inArea, lakeIdOf, sortFeed } from "../feed.js";
-import { evidenceLine, inLakes, isJustIn, snowComing, sortLakes } from "../explore.js";
+import { FEED_PAGE, buildFeed, dayInAlaska, inArea, lakeIdOf, sortFeed, targetOf } from "../feed.js";
+import { evidenceLine, inLakes, isJustIn, shortDate, snowComing, sortLakes } from "../explore.js";
 import { el, forumCard, lakeCard, post, reportNudge } from "./explore-view.js";
 
 const IN_ROW = 10;
@@ -11,7 +11,7 @@ const IN_ROW = 10;
 // bestAvailable, trip, openLake, openThread, openForum, onReport) plus
 // loadFeed() -> Promise<{reports, comments, photos, threads, replies}>, pointOf(lakeId) -> [lon, lat] | null,
 // onZoomOut(), onFollow(id), isFollowed(id), onFocusPost(lakeId | null), pickLake(id),
-// decorate(li, item, opts) (adds replies under a post; optional).
+// replies: {list(target), post(target, text)} (optional), canReply.
 export function renderHome(mount, opts) {
   const { status, props, ctx } = opts;
   const state = { area: null, lake: null, mode: "hot", items: null, replies: {}, threads: [], failed: false };
@@ -102,7 +102,7 @@ export function renderHome(mount, opts) {
       list.append(...sorted.slice(shown, shown + FEED_PAGE).map((it) => {
         const li = post(it, postOpts);
         li.dataset.lake = lakeIdOf(it);
-        if (opts.decorate) opts.decorate(li, it, state.replies);
+        if (opts.replies) li.append(replyBlock(it, state.replies, opts));
         li.addEventListener("mouseenter", () => opts.onFocusPost(li.dataset.lake));
         li.addEventListener("mouseleave", () => opts.onFocusPost(null));
         watch(li);
@@ -148,4 +148,41 @@ export function renderHome(mount, opts) {
     draw();
   });
   return api;
+}
+
+// Under a post: the first two replies, "View all N replies", then a reply box for members
+// or a way to join. A sent reply shows at once; no one gets notified.
+function replyBlock(it, summary, opts) {
+  const target = targetOf(it);
+  const s = summary[target] || { count: 0, first: [] };
+  const item = (r) => el("li", { class: "reply-item" }, opts.trip.avatar({ name: r.name, avatar: r.avatar }),
+    el("div", { class: "reply-bubble" }, el("b", { text: r.name || "A skater" }), el("span", { text: " " + r.text }),
+      el("span", { class: "meta", text: shortDate(dayInAlaska(r.created_at)) })));
+  const list = el("ol", { class: "reply-list" }, ...s.first.map(item));
+  const all = s.count > s.first.length ? el("button", { type: "button", class: "linkish reply-all", text: `View all ${s.count} replies` }) : null;
+  if (all) all.addEventListener("click", async () => {
+    all.textContent = "Loading…";
+    const got = await opts.replies.list(target);
+    if (got) { list.replaceChildren(...got.map(item)); all.remove(); } else all.textContent = "Couldn't load. Try again";
+  });
+  let form;
+  if (opts.canReply) {
+    const input = el("input", { type: "text", maxlength: "500", placeholder: "Write a reply…", "aria-label": "Write a reply", enterkeyhint: "send" });
+    const send = el("button", { type: "submit", class: "act small", text: "Send" });
+    const err = el("p", { class: "warn", hidden: true });
+    form = el("form", { class: "reply-form-line" }, input, send, err);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      send.disabled = true; err.hidden = true;
+      const r = await opts.replies.post(target, text);
+      send.disabled = false;
+      if (r.reply) { list.append(item(r.reply)); input.value = ""; s.count++; }
+      else { err.textContent = r.error; err.hidden = false; }
+    });
+  } else {
+    form = el("a", { class: "linkish reply-join", href: "#join", text: "Join to reply" });
+  }
+  return el("div", { class: "replies" }, list, all, form);
 }
