@@ -717,7 +717,7 @@ function asFullPage(hash) {
   panel.classList.toggle("side", side);
   document.body.classList.toggle("full-open", !side);
   document.body.classList.toggle("side-open", side);
-  if (side && tab !== "map") showTab("map");
+  if (side && tab !== "home") showTab("home");
   panel.scrollTop = 0;
   if (location.hash !== hash) history.pushState(null, "", hash);
 }
@@ -1717,7 +1717,7 @@ function routeHash() {
   if (th) { if (tab !== "forum") showTab("forum"); showThread(th[1]); return; }
   if (location.hash === "#forum-new") { showTab("forum"); showCompose(forumState.cat); return; }
   if (location.hash === "#forum") { closePanel(); showTab("forum"); return; }
-  if (location.hash === "#skateable") { showTab("explore"); return; }
+  if (location.hash === "#skateable") { showTab("home"); return; }
   const t = location.hash.match(/^#tab=(\w+)$/);
   if (t) { closePanel(); showTab(t[1]); return; }
   const m = location.hash.match(/^#lake=(.+)$/);
@@ -1732,8 +1732,9 @@ function propsById() {
   return out;
 }
 
-const TABS = ["explore", "map", "report", "forum", "mine"];
-let tab = "map"; // the app opens on the map (owner, Dec 2026)
+const TABS = ["home", "report", "forum", "mine"];
+const OLD_TABS = { explore: "home", map: "home", upload: "report" }; // old links and bookmarks
+let tab = "home"; // the app opens on the map with its feed (owner, Dec 2026)
 let skated = null; // Set of lake ids this phone's skater has skated, or null (not joined / not loaded)
 let skatedRows = null;
 let savedIds = new Set();
@@ -1882,10 +1883,10 @@ function showCompose(cat, lakeId) {
 }
 
 function renderTab() {
-  if (tab === "explore") {
-    renderExplore($("explore-view"), {
+  if (tab === "home") {
+    renderExplore($("feed-body"), {
       status, props: propsById(), ctx: { runDate: status.run_date, skated },
-      onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); showTab("map"); },
+      onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); },
       onReport: () => showTab("report"),
       trip: tripOpts(true),
       photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
@@ -1944,18 +1945,55 @@ function renderTab() {
   }
 }
 
+// Phone: the feed sheet has three stops. Tap the handle to step up (and back down from
+// the top); drag it to the nearest stop.
+const SHEET_STOPS = ["peek", "half", "full"];
+function setSheet(stop) {
+  document.body.dataset.sheet = stop;
+  setTimeout(() => map && map.invalidateSize(), 300);
+}
+function setupSheet() {
+  const panel = $("feed-panel"), handle = panel.querySelector(".sheet-handle");
+  setSheet("peek");
+  let startY = null, startH = 0, moved = false;
+  handle.addEventListener("pointerdown", (e) => {
+    startY = e.clientY; startH = panel.getBoundingClientRect().height; moved = false;
+    handle.setPointerCapture(e.pointerId); panel.classList.add("dragging");
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (startY == null) return;
+    const dy = startY - e.clientY;
+    if (Math.abs(dy) > 6) moved = true;
+    if (moved) panel.style.height = Math.max(60, Math.min($("views").clientHeight, startH + dy)) + "px";
+  });
+  handle.addEventListener("pointerup", () => {
+    if (startY == null) return;
+    panel.classList.remove("dragging");
+    const h = panel.getBoundingClientRect().height, full = $("views").clientHeight;
+    panel.style.height = "";
+    startY = null;
+    if (!moved) {
+      const i = SHEET_STOPS.indexOf(document.body.dataset.sheet);
+      setSheet(SHEET_STOPS[i === SHEET_STOPS.length - 1 ? 0 : i + 1]);
+      return;
+    }
+    const at = { peek: 96, half: full / 2, full };
+    setSheet(SHEET_STOPS.reduce((a, b) => (Math.abs(at[b] - h) < Math.abs(at[a] - h) ? b : a)));
+  });
+}
+
 function showTab(name) {
-  if (name === "upload") name = "report"; // old links and bookmarks
-  tab = TABS.includes(name) ? name : "map";
+  name = OLD_TABS[name] || name;
+  tab = TABS.includes(name) ? name : "home";
   if (tab !== "report") sharedLink = null;
-  $("explore-view").hidden = tab !== "explore";
   $("mine-view").hidden = tab !== "mine";
   $("upload-view").hidden = tab !== "report";
   $("forum-view").hidden = tab !== "forum";
-  $("map").classList.toggle("off", tab !== "map");
+  $("map").classList.toggle("off", tab !== "home");
+  $("feed-panel").hidden = tab !== "home";
   document.body.dataset.tab = tab;
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false");
-  if (tab === "map") map.invalidateSize();
+  if (tab === "home") map.invalidateSize();
   renderTab();
 }
 
@@ -2261,6 +2299,7 @@ async function main() {
   build();
   setupSearch();
   if (!VIEW_ONLY) {
+    setupSheet();
     for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => {
       closePanel();
       history.replaceState(null, "", "#tab=" + b.dataset.tab);
@@ -2269,7 +2308,7 @@ async function main() {
     if (sharedLink) history.replaceState(null, "", location.pathname + "#tab=report");
     const fromStrava = await stravaReturn();
     const asked = location.hash.match(/^#tab=(\w+)$/);
-    showTab(sharedLink || fromStrava ? "report" : asked && TABS.includes(asked[1]) ? asked[1] : "map");
+    showTab(sharedLink || fromStrava ? "report" : asked ? asked[1] : "home");
     loadMine();
     if (WORKER_URL) {
       const me = el("a", { id: "me-btn", href: "#account", class: "me-btn" });
