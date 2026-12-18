@@ -1,8 +1,9 @@
-// Explore (home): today's ice on top (lakes in, lakes coming in, a nudge to report),
-// then one Latest feed of trip reports, photos and forecast posts.
-import { FEED_PAGE, buildFeed } from "../feed.js";
+// Explore (home): the lakes that are in (six, then Show all), lakes coming in, a swipeable
+// strip of skaters' photos, then one "From the ice" feed of trip reports, videos and photos
+// with the latest forum talk in one card.
+import { FEED_PAGE, buildFeed, dayInAlaska } from "../feed.js";
 import { tripCard } from "./trips-view.js";
-import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, snowComing, sortLakes, todayCounts } from "../explore.js";
+import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, snowComing, sortLakes } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -87,28 +88,15 @@ function section(title, cls, more, ...kids) {
     el("div", { class: "row-head" }, el("h2", { text: title }), more || null), ...kids);
 }
 
-function dot(st) {
-  return el("i", { class: "dot", style: `background:${st.fill};border-color:${st.line}` });
-}
-
+const IN_FIRST = 6;
 // opts: {status, props, ctx: {runDate, skated}, openLake(id), photoUrl(d), styleOf(label),
 //        geometry(id), bestAvailable(d), onMap(), onReport(),
-//        loadFeed(), trip: tripCard opts, photoSrc(id)}
+//        loadFeed(), trip: tripCard opts, photoSrc(id), openThread(id), openForum()}
 export function renderExplore(mount, opts) {
   const { status, props, ctx } = opts;
   const lakes = status.lakes;
   const acres = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
-  const counts = todayCounts(lakes);
   const kids = [];
-
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Anchorage" });
-  kids.push(el("section", { class: "today" },
-    el("h1", { text: today }),
-    el("p", { class: "today-what", text: "Where the ice looks skateable in Southcentral Alaska, forecast from satellite and weather and checked by skaters." }),
-    el("div", { class: "today-pills" },
-      el("span", { class: "pill" }, dot(opts.styleOf("likely_black_ice")), `${counts.in} ${counts.in === 1 ? "lake" : "lakes"} in`),
-      counts.coming ? el("span", { class: "pill" }, dot(opts.styleOf("freezing")), `${counts.coming} coming in`) : null,
-      status.run_date ? el("span", { class: "pill quiet", text: `Forecast ${shortDate(status.run_date)}` }) : null)));
 
   const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
   const snow = (d) => snowComing(d, status.snow_warn_cm);
@@ -116,9 +104,15 @@ export function renderExplore(mount, opts) {
   const sub = (d) => el("span", { class: "card-sub" },
     isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
     acres(d) ? el("br") : null, acres(d), ...snowLine(d));
-  const inNow = section("In now", "sec-in", el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
-    inList.length ? el("ol", { class: "in-grid" }, ...inList.map((d) => lakeCard(d, opts, sub(d))))
-      : el("p", { class: "meta", text: "Nothing looks in today." }));
+  const grid = el("ol", { class: "in-grid" }, ...inList.slice(0, IN_FIRST).map((d) => lakeCard(d, opts, sub(d))));
+  const showAll = inList.length > IN_FIRST ? el("button", { type: "button", class: "act small in-more",
+    text: `Show all ${inList.length} lakes`, onclick: () => {
+      grid.append(...inList.slice(IN_FIRST).map((d) => lakeCard(d, opts, sub(d))));
+      showAll.remove();
+    } }) : null;
+  const inNow = section(inList.length ? `In now · ${inList.length}` : "In now", "sec-in",
+    el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
+    inList.length ? grid : el("p", { class: "meta", text: "Nothing looks in today." }), showAll);
 
   const soon = comingIn(lakes, 5);
   const coming = soon.length ? section("Coming in", "sec-coming", null,
@@ -130,15 +124,12 @@ export function renderExplore(mount, opts) {
   // Nothing in: what's coming in is the news, so it goes first.
   kids.push(...(inList.length ? [inNow, coming] : [coming, inNow]));
 
-  kids.push(el("div", { class: "report-prompt" },
-    el("p", {}, el("b", { text: "Been out on the ice?" }),
-      "A quick report, photo or GPS track tells everyone what it's really like and makes the forecast better."),
-    el("button", { type: "button", class: "act on", text: "Report a trip", onclick: opts.onReport })));
-
+  const strip = el("div", { class: "photo-strip-box" });
+  kids.push(strip);
   const feed = el("div", { class: "feed" });
-  kids.push(section("Latest", "sec-latest", null, feed));
+  kids.push(section("From the ice", "sec-latest", null, feed));
   mount.replaceChildren(...kids.filter(Boolean));
-  if (opts.loadFeed) renderFeed(feed, opts);
+  if (opts.loadFeed) renderFeed(feed, opts, strip);
 }
 
 const PULSE = "M3 12h4l3-8 4 16 3-8h4";
@@ -163,38 +154,53 @@ function photosPost(it, opts) {
     grid);
 }
 
-// The forecast says a lake came in. Until someone reports, say it's only the forecast.
-function forecastPost(it, opts) {
-  const d = opts.status.lakes[it.lake_id];
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(SVG, "path");
-  path.setAttribute("d", PULSE); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2");
-  svg.append(path);
-  const words = [it.thickness_cm != null ? `Est. ${Math.round(it.thickness_cm)} cm thick.` : "",
-    it.unreported ? "No one has reported since, so this is the forecast's best guess." : ""].filter(Boolean).join(" ");
-  return el("li", { class: "trip post forecast" },
-    el("div", { class: "trip-head" }, el("span", { class: "forecast-mark" }, svg),
-      el("span", { class: "trip-who" },
-        el("span", {}, lakeLink(it.lake_id, opts), " looks skateable"),
-        el("span", { class: "meta", text: `Forecast · ${shortDate(it.day)}` }))),
-    words ? el("div", { class: "forecast-box" }, outlineArt(opts.geometry(it.lake_id), opts.styleOf(d.label)), el("span", { text: words })) : null,
-    it.unreported ? el("button", { type: "button", class: "linkish", text: "Skated it? Be the first to report", onclick: () => opts.openLake(it.lake_id) }) : null);
+// The latest forum topics in one card: title, who started it, replies.
+function forumCard(threads, opts) {
+  return el("li", { class: "trip post talk" },
+    el("div", { class: "row-head" }, el("b", { text: "From the forum" }),
+      el("button", { type: "button", class: "linkish", text: "All topics", onclick: opts.openForum })),
+    el("ol", { class: "talk-list" }, ...threads.slice(0, 3).map((t) => {
+      const n = t.replies || 0;
+      return el("li", {}, el("button", { type: "button", class: "talk-body", onclick: () => opts.openThread(t.id) },
+        el("b", { class: "talk-title", text: t.title }),
+        t.excerpt ? el("span", { class: "talk-excerpt", text: t.excerpt }) : null,
+        el("span", { class: "meta", text: `${t.author || "A skater"} · ${shortDate(dayInAlaska(t.last_at || t.created_at))} · 💬 ${n ? `${n} ${n === 1 ? "reply" : "replies"}` : "Be the first to reply"}` })));
+    })));
+}
+
+// Skaters' featured photos, newest picked first, in a row to swipe through.
+function photoStrip(photos, opts) {
+  const tiles = photos.filter((p) => opts.status.lakes[p.lake_id] && !opts.status.lakes[p.lake_id].hidden).map((p) => {
+    const img = el("img", { src: opts.photoSrc(p.public_id), alt: "", loading: "lazy" });
+    const li = el("li", {}, el("button", { type: "button", onclick: () => opts.openLake(p.lake_id) }, img,
+      el("span", { class: "strip-cap" }, el("b", { text: opts.status.lakes[p.lake_id].name }), p.credit ? el("span", { text: p.credit }) : null)));
+    img.addEventListener("error", () => li.remove(), { once: true });
+    return li;
+  });
+  return tiles.length ? section("Photos from the ice", "sec-photos", null, el("ol", { class: "photo-strip" }, ...tiles)) : null;
+}
+
+// After a few posts, a nudge to add one of your own.
+function reportNudge(opts) {
+  return el("li", { class: "report-prompt" },
+    el("p", {}, el("b", { text: "Been out on the ice?" }),
+      "Post a photo, a clip or a quick report. It tells everyone what it's really like and makes the forecast better."),
+    el("button", { type: "button", class: "act on", text: "Report a trip", onclick: opts.onReport }));
 }
 
 function post(it, opts) {
   if (it.kind === "trip") return tripCard(it.report, opts.trip);
-  if (it.kind === "photos") return photosPost(it, opts);
-  return forecastPost(it, opts);
+  return photosPost(it, opts);
 }
 
-// opts.loadFeed() -> Promise<{reports: [] | null (failed), photos: []}>
-export async function renderFeed(mount, opts) {
+// opts.loadFeed() -> Promise<{reports: [] | null (failed), photos: [], threads: []}>
+export async function renderFeed(mount, opts, strip = null) {
   mount.replaceChildren(el("p", { class: "meta", text: "Loading…" }));
-  const { reports, photos } = await opts.loadFeed().catch(() => ({ reports: null, photos: [] }));
-  const items = buildFeed({ reports, photos, lakes: opts.status.lakes, runDate: opts.status.run_date });
+  const { reports, photos, threads } = await opts.loadFeed().catch(() => ({ reports: null, photos: [], threads: [] }));
+  if (strip && photos?.length) strip.replaceChildren(photoStrip(photos, opts) || "");
+  const items = buildFeed({ reports, photos, lakes: opts.status.lakes });
   if (!items.length) {
-    mount.replaceChildren(el("p", { class: "meta", text: reports === null ? "Couldn't load. Try again later." : "No trip reports yet." }));
+    mount.replaceChildren(el("p", { class: "meta", text: reports === null ? "Couldn't load. Try again later." : "No trip reports yet." }), reportNudge(opts));
     return;
   }
   const list = el("ol", { class: "trips feed-list" });
@@ -202,6 +208,10 @@ export async function renderFeed(mount, opts) {
   const more = el("button", { type: "button", class: "act small feed-more", text: "See more" });
   const page = () => {
     list.append(...items.slice(shown, shown + FEED_PAGE).map((it) => post(it, opts)));
+    if (!shown) {
+      if (threads?.length) list.insertBefore(forumCard(threads, opts), list.children[2] || null);
+      list.insertBefore(reportNudge(opts), list.children[5] || null);
+    }
     shown += FEED_PAGE;
     more.hidden = shown >= items.length;
   };
