@@ -351,6 +351,12 @@ export const replies = {
       .catch(() => ({ status: 0, data: {} }));
     return r.status === 200 ? { reply: r.data.reply } : { error: r.data.error || "Couldn't send, try again" };
   },
+  // Owner only.
+  async hide({ fetch, storage, base }, id) {
+    const r = await call(base, `/api/replies/${encodeURIComponent(id)}/hide`, { fetch, method: "POST", token: getDevice(storage)?.key })
+      .catch(() => ({ status: 0 }));
+    return r.status === 200;
+  },
 };
 
 // Forum. Each returns the response data, or null / {error} on failure.

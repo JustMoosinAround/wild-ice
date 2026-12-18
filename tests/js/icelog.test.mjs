@@ -417,3 +417,14 @@ test("replies.post sends the text with this phone's key, or says what went wrong
   const bad = await replies.post({ fetch: fakeFetch(() => [400, { error: "Links aren't allowed in comments" }]), storage, base: BASE }, "comment:c1", "www.x.com/a");
   assert.deepEqual(bad, { error: "Links aren't allowed in comments" });
 });
+
+test("replies.hide (owner) posts to the hide route and reports success", async () => {
+  const storage = memStore();
+  setDevice(storage, { key: "own", name: "Owner", role: "owner" });
+  const fetch = fakeFetch(() => [200, { ok: true }]);
+  assert.equal(await replies.hide({ fetch, storage, base: BASE }, "rep-1"), true);
+  assert.equal(fetch.calls[0].url, `${BASE}/api/replies/rep-1/hide`);
+  assert.equal(fetch.calls[0].init.method, "POST");
+  assert.equal(fetch.calls[0].init.headers.Authorization, "Bearer own");
+  assert.equal(await replies.hide({ fetch: fakeFetch(() => [403, {}]), storage, base: BASE }, "rep-1"), false);
+});

@@ -164,7 +164,8 @@ function build() {
     }
     // On Home a tap narrows the feed to this lake (its name there opens the lake page).
     group.eachLayer((l) => l.on("click", () => {
-      if (home && tab === "home" && !VIEW_ONLY) {
+      // With a lake page open (desktop) the feed is hidden, so a tap switches the page instead.
+      if (home && tab === "home" && !VIEW_ONLY && !document.body.classList.contains("side-open")) {
         home.setLake(id);
         if (document.body.dataset.sheet === "peek") setSheet("half");
       } else openLake(id, false);
@@ -706,7 +707,9 @@ function closePanel() {
   panel.hidden = true;
   panel.classList.remove("full", "side");
   document.body.classList.remove("full-open");
+  const wasSide = document.body.classList.contains("side-open");
   document.body.classList.remove("side-open"); // like Google Maps: the map stays
+  if (wasSide) mapResized(); // the feed column is back beside the map
   if (/^#(lake|skater|forum)[=-]/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   if (tab === "forum") renderTab(); // replies and votes from the topic show in the list
 }
@@ -723,7 +726,9 @@ function asFullPage(hash) {
   panel.classList.toggle("full", !side);
   panel.classList.toggle("side", side);
   document.body.classList.toggle("full-open", !side);
+  const wasSide = document.body.classList.contains("side-open");
   document.body.classList.toggle("side-open", side);
+  if (side !== wasSide) mapResized(); // the feed column hid or came back: the map changed width
   if (side && tab !== "home") showTab("home");
   panel.scrollTop = 0;
   if (location.hash !== hash) history.pushState(null, "", hash);
@@ -1917,8 +1922,9 @@ function renderTab() {
       onFollow: (id) => toggleSave(id),
       pickLake: (id) => { home.setLake(id); zoomTo(id); },
       onFocusPost: (id) => { highlightLake(id); home.focus(id); },
-      replies: WORKER_URL ? { list: (t) => replies.list(ICELOG, t), post: (t, text) => replies.post(ICELOG, t, text) } : null,
-      canReply: !!getDevice(store),
+      replies: WORKER_URL ? { list: (t) => replies.list(ICELOG, t), post: (t, text) => replies.post(ICELOG, t, text),
+        hide: (id) => replies.hide(ICELOG, id) } : null,
+      canReply: !!getDevice(store), canHide: isOwner(),
     });
     home.setArea(viewArea());
   } else if (tab === "forum") {
@@ -1985,6 +1991,12 @@ function setupSheet() {
     if (Math.abs(dy) > 6) moved = true;
     if (moved) panel.style.height = Math.max(60, Math.min($("views").clientHeight, startH + dy)) + "px";
   });
+  // Keyboard (Enter/Space) sends a click with no pointer: step up a stop like a tap.
+  handle.addEventListener("click", (e) => {
+    if (e.detail !== 0) return; // a pointer tap, handled on pointerup
+    const i = SHEET_STOPS.indexOf(document.body.dataset.sheet);
+    setSheet(SHEET_STOPS[i === SHEET_STOPS.length - 1 ? 0 : i + 1]);
+  });
   handle.addEventListener("pointerup", () => {
     if (startY == null) return;
     panel.classList.remove("dragging");
@@ -1999,6 +2011,16 @@ function setupSheet() {
     const at = { peek: 96, half: full / 2, full };
     setSheet(SHEET_STOPS.reduce((a, b) => (Math.abs(at[b] - h) < Math.abs(at[a] - h) ? b : a)));
   });
+}
+
+// The map's box changed (the feed column hid or came back): keep the same center, then
+// let the feed count what's really on screen.
+function mapResized() {
+  if (!map) return;
+  const c = map.getCenter();
+  map.invalidateSize({ pan: false });
+  map.setView(c, map.getZoom(), { animate: false });
+  if (home && tab === "home") home.setArea(viewArea());
 }
 
 // Home feed: the map's view as {west, south, east, north}, a little padded.

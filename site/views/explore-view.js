@@ -124,7 +124,7 @@ export function reportNudge(opts) {
     el("button", { type: "button", class: "act on", text: "Report a trip", onclick: opts.onReport }));
 }
 
-// Something someone said on a lake's page: their words, a way to the lake to answer.
+// Something someone said on a lake's page. Answers go in the reply box under it.
 export function commentPost(it, opts) {
   const c = it.comment;
   const name = c.name || "A skater";
@@ -133,8 +133,7 @@ export function commentPost(it, opts) {
       el("span", { class: "trip-who" },
         el("span", {}, el("b", { text: name }), " on ", lakeLink(c.lake_id, opts)),
         el("span", { class: "meta", text: shortDate(it.day) }))),
-    el("p", { class: "comment-text", text: c.text }),
-    el("button", { type: "button", class: "linkish comment-reply", text: "💬 Add yours on the lake page", onclick: () => opts.openLake(c.lake_id) }));
+    el("p", { class: "comment-text", text: c.text }));
 }
 
 export function post(it, opts) {
