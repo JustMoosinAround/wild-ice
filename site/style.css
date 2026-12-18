@@ -862,3 +862,27 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .zone-pop .linkish { margin-top: 8px; font-size: 14px; }
 .town { white-space: nowrap; font: 600 12px system-ui, sans-serif; color: #1f2a2e; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 .town i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #1f2a2e; background: #fff; margin-right: 4px; }
+
+/* Home: the map with its feed (docs/superpowers/specs/2026-12-17-map-feed-home-design.md).
+   Phone: a sheet over the map with three stops. Wide screens: a column beside the map. */
+:root { --peek: 96px; }
+.feed-panel { display: flex; flex-direction: column; background: var(--bg); z-index: 1050; min-height: 0; }
+.feed-panel[hidden], body.embed .feed-panel { display: none; }
+#feed-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--gutter) 24px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sheet-handle { flex: none; height: 28px; border: 0; background: none; cursor: grab; display: grid; place-items: center; touch-action: none; }
+.sheet-handle span { width: 40px; height: 5px; border-radius: 3px; background: var(--line2); }
+@media (max-width: 899px) {
+  .feed-panel { position: absolute; left: 0; right: 0; bottom: 0; height: var(--peek); border-radius: 16px 16px 0 0;
+    border-top: 1px solid var(--edge); box-shadow: 0 -6px 24px rgba(0,0,0,.45); transition: height .25s ease; }
+  body[data-sheet="half"] .feed-panel { height: 50%; }
+  body[data-sheet="full"] .feed-panel { height: 100%; border-radius: 0; }
+  .feed-panel.dragging { transition: none; }
+  body[data-tab="home"] #map .leaflet-bottom { bottom: var(--peek); }
+}
+@media (min-width: 900px) {
+  #views { flex-direction: row; }
+  .feed-panel { width: 420px; flex: none; border-left: 1px solid var(--edge); }
+  .sheet-handle { display: none; }
+  #feed-body { padding-top: 12px; }
+  body.side-open .feed-panel { display: none; } /* the lake page takes its place */
+}
