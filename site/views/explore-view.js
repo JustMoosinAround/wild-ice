@@ -1,13 +1,12 @@
-// Explore (home): the lakes that are in (six, then Show all), lakes coming in, a swipeable
-// strip of skaters' photos, then one "From the ice" feed of trip reports, videos, photos and
-// lake comments, with the latest forum talk in one card.
-import { FEED_PAGE, buildFeed, dayInAlaska } from "../feed.js";
+// Pieces of the Home feed (views/home-feed.js): lake cards and art, and one renderer per
+// kind of post (trip report, photo post, lake comment), the forum card and the report nudge.
+import { dayInAlaska } from "../feed.js";
 import { tripCard } from "./trips-view.js";
-import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, snowComing, sortLakes } from "../explore.js";
+import { outlinePath, shortDate } from "../explore.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-function el(tag, props = {}, ...kids) {
+export function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === "text") n.textContent = v;
@@ -83,63 +82,12 @@ export function lakeCard(d, opts, sub) {
       sub == null ? null : typeof sub === "string" ? el("span", { class: "card-sub", text: sub }) : sub)));
 }
 
-function section(title, cls, more, ...kids) {
-  return el("section", { class: "home-sec " + cls },
-    el("div", { class: "row-head" }, el("h2", { text: title }), more || null), ...kids);
-}
-
-const IN_FIRST = 6;
-// opts: {status, props, ctx: {runDate, skated}, openLake(id), photoUrl(d), styleOf(label),
-//        geometry(id), bestAvailable(d), onMap(), onReport(),
-//        loadFeed(), trip: tripCard opts, photoSrc(id), openThread(id), openForum()}
-export function renderExplore(mount, opts) {
-  const { status, props, ctx } = opts;
-  const lakes = status.lakes;
-  const acres = (d) => (props[d.id]?.area_acres ? Math.round(props[d.id].area_acres).toLocaleString("en-US") + " ac" : "");
-  const kids = [];
-
-  const inList = sortLakes(inLakes(lakes), "just_in", props, ctx);
-  const snow = (d) => snowComing(d, status.snow_warn_cm);
-  const snowLine = (d) => (snow(d) ? [el("br"), el("span", { class: "snow-warn", text: "❄ " + snow(d) })] : []);
-  const sub = (d) => el("span", { class: "card-sub" },
-    isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
-    acres(d) ? el("br") : null, acres(d), ...snowLine(d));
-  const grid = el("ol", { class: "in-grid" }, ...inList.slice(0, IN_FIRST).map((d) => lakeCard(d, opts, sub(d))));
-  const showAll = inList.length > IN_FIRST ? el("button", { type: "button", class: "act small in-more",
-    text: `Show all ${inList.length} lakes`, onclick: () => {
-      grid.append(...inList.slice(IN_FIRST).map((d) => lakeCard(d, opts, sub(d))));
-      showAll.remove();
-    } }) : null;
-  const inNow = section(inList.length ? `In now · ${inList.length}` : "In now", "sec-in",
-    el("button", { type: "button", class: "linkish", text: "Map", onclick: opts.onMap }),
-    inList.length ? grid : el("p", { class: "meta", text: "Nothing looks in today." }), showAll);
-
-  const soon = comingIn(lakes, 5);
-  const coming = soon.length ? section("Coming in", "sec-coming", null,
-    el("ol", { class: "coming-list" }, ...soon.map((d) => el("li", {}, el("button", { type: "button", onclick: () => opts.openLake(d.id) },
-      outlineArt(opts.geometry(d.id), opts.styleOf(d.label)),
-      el("span", { class: "coming-name" }, el("b", { text: d.name }), el("span", { class: "card-sub" }, evidenceLine(d, ctx.runDate).text, ...snowLine(d))),
-      d.thickness_cm ? el("span", { class: "cm", text: `~${Math.round(d.thickness_cm)} cm` }) : null))))) : null;
-
-  // Nothing in: what's coming in is the news, so it goes first.
-  kids.push(...(inList.length ? [inNow, coming] : [coming, inNow]));
-
-  const strip = el("div", { class: "photo-strip-box" });
-  kids.push(strip);
-  const feed = el("div", { class: "feed" });
-  kids.push(section("From the ice", "sec-latest", null, feed));
-  mount.replaceChildren(...kids.filter(Boolean));
-  if (opts.loadFeed) renderFeed(feed, opts, strip);
-}
-
-const PULSE = "M3 12h4l3-8 4 16 3-8h4";
-
-function lakeLink(id, opts) {
+export function lakeLink(id, opts) {
   return el("button", { type: "button", class: "linkish", text: opts.status.lakes[id]?.name || "A lake", onclick: () => opts.openLake(id) });
 }
 
 // Featured photos one person added at a lake on one day.
-function photosPost(it, opts) {
+export function photosPost(it, opts) {
   const n = it.ids.length;
   const grid = el("div", { class: "post-photos" }, ...it.ids.map((id) => {
     const img = el("img", { src: opts.photoSrc(id), alt: "", loading: "lazy" });
@@ -155,7 +103,7 @@ function photosPost(it, opts) {
 }
 
 // The latest forum topics in one card: title, who started it, replies.
-function forumCard(threads, opts) {
+export function forumCard(threads, opts) {
   return el("li", { class: "trip post talk" },
     el("div", { class: "row-head" }, el("b", { text: "From the forum" }),
       el("button", { type: "button", class: "linkish", text: "All topics", onclick: opts.openForum })),
@@ -168,20 +116,8 @@ function forumCard(threads, opts) {
     })));
 }
 
-// Skaters' featured photos, newest picked first, in a row to swipe through.
-function photoStrip(photos, opts) {
-  const tiles = photos.filter((p) => opts.status.lakes[p.lake_id] && !opts.status.lakes[p.lake_id].hidden).map((p) => {
-    const img = el("img", { src: opts.photoSrc(p.public_id), alt: "", loading: "lazy" });
-    const li = el("li", {}, el("button", { type: "button", onclick: () => opts.openLake(p.lake_id) }, img,
-      el("span", { class: "strip-cap" }, el("b", { text: opts.status.lakes[p.lake_id].name }), p.credit ? el("span", { text: p.credit }) : null)));
-    img.addEventListener("error", () => li.remove(), { once: true });
-    return li;
-  });
-  return tiles.length ? section("Photos from the ice", "sec-photos", null, el("ol", { class: "photo-strip" }, ...tiles)) : null;
-}
-
 // After a few posts, a nudge to add one of your own.
-function reportNudge(opts) {
+export function reportNudge(opts) {
   return el("li", { class: "report-prompt" },
     el("p", {}, el("b", { text: "Been out on the ice?" }),
       "Post a photo, a clip or a quick report. It tells everyone what it's really like and makes the forecast better."),
@@ -189,7 +125,7 @@ function reportNudge(opts) {
 }
 
 // Something someone said on a lake's page: their words, a way to the lake to answer.
-function commentPost(it, opts) {
+export function commentPost(it, opts) {
   const c = it.comment;
   const name = c.name || "A skater";
   return el("li", { class: "trip post comment-post" },
@@ -201,37 +137,8 @@ function commentPost(it, opts) {
     el("button", { type: "button", class: "linkish comment-reply", text: "💬 Add yours on the lake page", onclick: () => opts.openLake(c.lake_id) }));
 }
 
-function post(it, opts) {
+export function post(it, opts) {
   if (it.kind === "trip") return tripCard(it.report, opts.trip);
   if (it.kind === "comment") return commentPost(it, opts);
   return photosPost(it, opts);
-}
-
-// opts.loadFeed() -> Promise<{reports: [] | null (failed), comments: [], photos: [], threads: []}>
-export async function renderFeed(mount, opts, strip = null) {
-  mount.replaceChildren(el("p", { class: "meta", text: "Loading…" }));
-  const { reports, comments, photos, threads } = await opts.loadFeed().catch(() => ({ reports: null, comments: [], photos: [], threads: [] }));
-  if (strip && photos?.length) strip.replaceChildren(photoStrip(photos, opts) || "");
-  const items = buildFeed({ reports, photos, comments, lakes: opts.status.lakes });
-  if (!items.length) {
-    mount.replaceChildren(el("p", { class: "meta", text: reports === null ? "Couldn't load. Try again later." : "No trip reports yet." }), reportNudge(opts));
-    return;
-  }
-  const list = el("ol", { class: "trips feed-list" });
-  let shown = 0;
-  const more = el("button", { type: "button", class: "act small feed-more", text: "See more" });
-  const page = () => {
-    list.append(...items.slice(shown, shown + FEED_PAGE).map((it) => post(it, opts)));
-    if (!shown) {
-      if (threads?.length) list.insertBefore(forumCard(threads, opts), list.children[2] || null);
-      list.insertBefore(reportNudge(opts), list.children[5] || null);
-    }
-    shown += FEED_PAGE;
-    more.hidden = shown >= items.length;
-  };
-  more.addEventListener("click", page);
-  page();
-  const kids = [list, more];
-  if (reports === null) kids.push(el("p", { class: "meta", text: "Couldn't load trip reports. Try again later." }));
-  mount.replaceChildren(...kids);
 }

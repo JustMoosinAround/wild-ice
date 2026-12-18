@@ -672,7 +672,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .act, button.save, .fchip, .vote, .owner-btn, .kudos { border-color: var(--edge); }
 .act.on { box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
 /* section dividers on the home page and in lists use the stronger edge too */
-#explore-view > .home-sec, .topic, .section, .post, .reply, .comment { border-top-color: var(--edge); }
+.topic, .section, .post, .reply, .comment { border-top-color: var(--edge); }
 .search input, #q { border-color: var(--edge) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 
 /* ===== One design language across the app =====
@@ -681,7 +681,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 :root { --r-card: 14px; --r-ctl: 10px; --bar-accent: var(--accent); }
 
 /* page titles at the top of each tab and full page */
-#explore-view > h2, #mine-view > h2, #upload-view h2:first-child, .forum-head h2, .skater-head h2, #panel:not(.page) > h2 {
+#mine-view > h2, #upload-view h2:first-child, .forum-head h2, .skater-head h2, #panel:not(.page) > h2 {
   font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 12px; }
 
 /* section headings: same look everywhere, with the colored bar the home page uses */
@@ -727,12 +727,7 @@ a { color: var(--accent); }
 .meta { color: var(--muted); }
 #views > .view { padding-top: 14px; }
 
-/* Home: lakes in now, then one feed (docs/superpowers/specs/2026-12-04-explore-feed-design.md) */
-#explore-view > * { max-width: 720px; margin-left: auto; margin-right: auto; }
-.home-sec { padding: 18px 0 4px; }
-#explore-view > .home-sec:first-child { padding-top: 4px; }
-.in-more { width: 100%; margin-top: 12px; }
-@media (max-width: 560px) { .in-more { display: none; } } /* phones swipe the row instead */
+/* Lake cards (Home's in-now row, My lakes) */
 .home-sec .row-head h2 { margin-bottom: 12px; }
 .in-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .in-grid .card { height: 100%; }
@@ -773,15 +768,6 @@ a { color: var(--accent); }
 .trip.post { display: flex; flex-direction: column; border-top: 1px solid var(--line); } /* feed posts, not forum .post rows */
 .talk .row-head { display: flex; align-items: center; justify-content: space-between; }
 .talk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.photo-strip { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 6px; display: flex; gap: 8px;
-  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
-.photo-strip::-webkit-scrollbar { display: none; }
-.photo-strip > li { flex: 0 0 min(44%, 220px); scroll-snap-align: start; }
-.photo-strip button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; text-align: left; }
-.photo-strip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; display: block; }
-.strip-cap { position: absolute; inset: auto 0 0 0; padding: 22px 10px 8px; border-radius: 0 0 12px 12px; display: flex; flex-direction: column;
-  font-size: 12px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
-.strip-cap b { font-size: 14px; overflow-wrap: anywhere; }
 .talk-body { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px; border: 0; border-left: 3px solid var(--ice);
   border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .talk-body:hover { background: var(--surface2); }
@@ -886,3 +872,21 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
   #feed-body { padding-top: 12px; }
   body.side-open .feed-panel { display: none; } /* the lake page takes its place */
 }
+.post-box { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 4px 0 12px;
+  padding: 0 6px 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; cursor: pointer; }
+.post-box b { padding: 8px 16px; border-radius: 999px; background: var(--teal); color: #fff; }
+.home-head .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-head h2 { font-size: 17px; margin: 0; }
+.sort-toggle { display: flex; gap: 8px; margin: 8px 0 12px; }
+.sort-toggle .chip-btn { min-height: 34px; }
+.lake-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lake-head-name { font-size: 20px; font-weight: 700; text-decoration: none; color: var(--fg); }
+.lake-head .follow { margin-left: auto; }
+.lake-head .follow.on { color: var(--accent); border-color: var(--accent); }
+.home-sub { font-size: 14px; color: var(--muted); margin: 4px 0 8px; font-weight: 600; }
+.in-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) 16px; padding: 0 var(--gutter) 4px; }
+.in-row::-webkit-scrollbar { display: none; }
+.in-row > li { flex: 0 0 min(70%, 240px); scroll-snap-align: start; }
+.home-empty { display: grid; gap: 10px; justify-items: start; }
+.home-empty:empty { display: none; }
+.trip.post-hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
