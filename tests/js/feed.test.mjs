@@ -32,6 +32,15 @@ test("feed merges, dedupes and orders newest first, with no forecast posts", () 
   assert.deepEqual(f[1].ids, ["p2", "p3"]);
 });
 
+test("lake comments join the feed by their day in Alaska; unknown lakes are left out", () => {
+  const comments = [
+    { id: "c1", lake_id: "cl", name: "Sam", text: "Plowed lot", created_at: "2026-12-03T05:00:00Z" },
+    { id: "c2", lake_id: "gone", name: "Sam", text: "?", created_at: "2026-12-03T06:00:00Z" },
+  ];
+  const f = buildFeed({ reports, photos, comments, lakes });
+  assert.deepEqual(f.map((i) => [i.kind, i.day]), [["comment", "2026-12-02"], ["trip", "2026-12-01"], ["photos", "2026-11-12"]]);
+});
+
 test("empty inputs give an empty feed, with no forecast posts", () => {
   assert.deepEqual(buildFeed({ reports: [], photos: [], lakes: {} }), []);
   assert.deepEqual(buildFeed({ reports: null, photos: null, lakes }), []);
