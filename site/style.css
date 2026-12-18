@@ -890,3 +890,5 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .home-empty { display: grid; gap: 10px; justify-items: start; }
 .home-empty:empty { display: none; }
 .trip.post-hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.grade-pin.pin-hot, .spot-pin.pin-hot { transform-origin: center; filter: drop-shadow(0 0 6px #6cc3da); z-index: 2000 !important; }
+.grade-pin.pin-hot b { outline: 3px solid #6cc3da; }

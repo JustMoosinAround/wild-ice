@@ -162,7 +162,13 @@ function build() {
       pin.dot = { label: d ? d.label : "unknown", opacity: st.opacity, fillOpacity: st.fillOpacity };
       group.addLayer(pin);
     }
-    group.eachLayer((l) => l.on("click", () => openLake(id, false)));
+    // On Home a tap narrows the feed to this lake (its name there opens the lake page).
+    group.eachLayer((l) => l.on("click", () => {
+      if (home && tab === "home" && !VIEW_ONLY) {
+        home.setLake(id);
+        if (document.body.dataset.sheet === "peek") setSheet("half");
+      } else openLake(id, false);
+    }));
     layers.set(id, { group, feature: f, pin, outlines, st });
   }
   applyFilter();
@@ -1903,16 +1909,14 @@ function renderTab() {
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
       pointOf: (id) => {
-        const f = layers.get(id)?.feature;
-        if (f?.geometry) { const c = L.geoJSON(f).getBounds().getCenter(); return [c.lng, c.lat]; }
-        const p = props[id] || status.lakes[id];
+        const p = layers.get(id)?.feature.properties || props[id] || status.lakes[id];
         return p && p.lon != null ? [p.lon, p.lat] : null;
       },
       onZoomOut: () => map.zoomOut(2),
       isFollowed: (id) => savedIds.has(id),
       onFollow: (id) => toggleSave(id),
       pickLake: (id) => { home.setLake(id); zoomTo(id); },
-      onFocusPost: () => {},
+      onFocusPost: (id) => { highlightLake(id); home.focus(id); },
     });
     home.setArea(viewArea());
   } else if (tab === "forum") {
@@ -1996,7 +2000,23 @@ function setupSheet() {
 }
 
 // Home feed: the map's view as {west, south, east, north}, a little padded.
-let home = null;
+let home = null, hotLake = null;
+// The lake a post is about lights up on the map: thicker outline in the accent color.
+function highlightLake(id) {
+  if (id === hotLake) return;
+  const paint = (lakeId, on) => {
+    const l = layers.get(lakeId);
+    if (!l) return;
+    for (const o of [...l.outlines, ...(l.pin && l.pin.setStyle ? [l.pin] : [])]) {
+      if (on) { o._wasStyle = { color: o.options.color, weight: o.options.weight }; o.setStyle({ color: "#6cc3da", weight: 4 }); o.bringToFront?.(); }
+      else if (o._wasStyle) { o.setStyle(o._wasStyle); o._wasStyle = null; }
+    }
+    l.pin?.getElement?.()?.classList.toggle("pin-hot", on);
+  };
+  if (hotLake) paint(hotLake, false);
+  hotLake = id;
+  if (id) paint(id, true);
+}
 function viewArea() {
   const b = map.getBounds().pad(0.1);
   return { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
@@ -2263,6 +2283,7 @@ async function load() {
 
 async function main() {
   map = L.map("map").setView([61.2, -149.5], 8);
+  map.on("moveend", () => { if (home && tab === "home") home.setArea(viewArea()); });
   map.on("zoomend moveend", calmByZoom);
   map.attributionControl.addAttribution("lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)");
   setBase(layerState.base);
