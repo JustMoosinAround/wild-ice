@@ -45,3 +45,40 @@ test("empty inputs give an empty feed, with no forecast posts", () => {
   assert.deepEqual(buildFeed({ reports: [], photos: [], lakes: {} }), []);
   assert.deepEqual(buildFeed({ reports: null, photos: null, lakes }), []);
 });
+
+import { hotScore, inArea, lakeIdOf, sortFeed, targetOf } from "../../site/feed.js";
+
+const trip = (id, lake, iso, kudos = 0) => ({ kind: "trip", day: iso.slice(0, 10), report: { id, lake_id: lake, created_at: iso, kudos } });
+const NOW = Date.parse("2026-12-17T20:00:00Z");
+
+test("targetOf and lakeIdOf name each kind of post", () => {
+  assert.equal(targetOf(trip("r1", "pm", "2026-12-17T19:00:00Z")), "report:r1");
+  assert.equal(targetOf({ kind: "photos", lake_id: "cl", ids: ["p2", "p3"] }), "photo:p2");
+  assert.equal(targetOf({ kind: "comment", comment: { id: "c1", lake_id: "gt" } }), "comment:c1");
+  assert.equal(lakeIdOf(trip("r1", "pm", "2026-12-17T19:00:00Z")), "pm");
+  assert.equal(lakeIdOf({ kind: "photos", lake_id: "cl", ids: [] }), "cl");
+  assert.equal(lakeIdOf({ kind: "comment", comment: { id: "c1", lake_id: "gt" } }), "gt");
+});
+
+test("hot: a fresh post with a few kudos beats an old one with many", () => {
+  const fresh = trip("a", "pm", "2026-12-17T19:00:00Z", 5);
+  const old = trip("b", "pm", "2026-12-15T20:00:00Z", 20);
+  assert.ok(hotScore(fresh, 0, NOW) > hotScore(old, 0, NOW));
+  assert.ok(Math.abs(hotScore(fresh, 2, NOW) - 8 / 3 ** 1.5) < 1e-9); // (5+2+1)/(1+2)^1.5
+});
+
+test("sortFeed: hot reorders, new keeps the order given", () => {
+  const items = [trip("b", "pm", "2026-12-15T20:00:00Z", 20), trip("a", "pm", "2026-12-17T19:00:00Z", 5)];
+  assert.deepEqual(sortFeed(items, "new", {}, NOW).map((i) => i.report.id), ["b", "a"]);
+  assert.deepEqual(sortFeed(items, "hot", {}, NOW).map((i) => i.report.id), ["a", "b"]);
+  // replies count toward hot
+  const tie = [trip("x", "pm", "2026-12-17T19:00:00Z"), trip("y", "pm", "2026-12-17T19:00:00Z")];
+  assert.deepEqual(sortFeed(tie, "hot", { "report:y": { count: 3 } }, NOW).map((i) => i.report.id), ["y", "x"]);
+});
+
+test("inArea keeps posts whose lake is in view and drops ones with no point", () => {
+  const pts = { in: [-149.9, 61.2], out: [-151, 60.5] };
+  const items = [trip("1", "in", "2026-12-17T19:00:00Z"), trip("2", "out", "2026-12-17T19:00:00Z"), trip("3", "none", "2026-12-17T19:00:00Z")];
+  const kept = inArea(items, { west: -150.5, south: 61, east: -149.5, north: 61.5 }, (id) => pts[id] || null);
+  assert.deepEqual(kept.map((i) => i.report.id), ["1"]);
+});
