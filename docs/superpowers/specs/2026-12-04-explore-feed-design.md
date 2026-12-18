@@ -1,3 +1,5 @@
+> Superseded on 2026-12-17 by the map + feed home: docs/superpowers/specs/2026-12-17-map-feed-home-design.md
+
 # Explore home: today's ice on top, one feed below
 
 Status: approved layout (mockup A), 2026-12-04. Replaces the "Explore (home)" section of

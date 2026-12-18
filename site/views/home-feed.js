@@ -20,10 +20,11 @@ export function renderHome(mount, opts) {
   const list = el("ol", { class: "trips feed-list" });
   const more = el("button", { type: "button", class: "act small feed-more", text: "See more" });
   const empty = el("div", { class: "home-empty" });
-  mount.replaceChildren(
+  // The count comes first so the phone sheet's peek shows "Posts in this area · N".
+  mount.replaceChildren(head,
     el("button", { type: "button", class: "post-box", onclick: opts.onReport },
       el("span", { text: "What's the ice like at…?" }), el("b", { text: "Post" })),
-    head, inRow, list, empty, more);
+    inRow, list, empty, more);
 
   const postOpts = { ...opts, openLake: (id) => opts.pickLake(id),
     trip: { ...opts.trip, openLake: (id) => opts.pickLake(id) } };
@@ -93,10 +94,11 @@ export function renderHome(mount, opts) {
     const sorted = sortFeed(visible, state.mode, state.replies, Date.now());
     drawHead(sorted.length);
     list.replaceChildren();
-    empty.replaceChildren(...(sorted.length ? [] : state.failed ? [el("p", { class: "meta", text: "Couldn't load posts. Try again later." })] : [
-      el("p", { class: "meta", text: "Nothing posted here yet. Zoom out to see more." }),
-      el("button", { type: "button", class: "act small", text: "Zoom out", onclick: () => (state.lake ? api.setLake(null) : opts.onZoomOut()) }),
-      reportNudge(opts)]));
+    empty.replaceChildren(...(sorted.length ? [] : state.failed ? [el("p", { class: "meta", text: "Couldn't load posts. Try again later." })]
+      : state.lake ? [el("p", { class: "meta", text: "No posts about this lake yet." }), reportNudge(opts)] : [
+        el("p", { class: "meta", text: "Nothing posted here yet. Zoom out to see more." }),
+        el("button", { type: "button", class: "act small", text: "Zoom out", onclick: () => opts.onZoomOut() }),
+        reportNudge(opts)]));
     let shown = 0;
     const page = () => {
       list.append(...sorted.slice(shown, shown + FEED_PAGE).map((it) => {
