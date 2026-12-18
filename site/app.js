@@ -1,6 +1,7 @@
 import { chartMarkers, renderWeatherChart } from "./chart.js";
 import { searchLakes } from "./search.js";
-import { hybridArt, outlineArt, renderExplore } from "./views/explore-view.js";
+import { hybridArt, outlineArt } from "./views/explore-view.js";
+import { renderHome } from "./views/home-feed.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import {
@@ -1121,7 +1122,7 @@ function photoDay(iso) {
 }
 
 // --- photo viewer: tap a photo to see it full screen; step through the row it's in ---
-const VIEWABLE = "#panel .featured img, #panel img.hero-photo, #panel .trip-photo, #explore-view .trip-photo";
+const VIEWABLE = "#panel .featured img, #panel img.hero-photo, #panel .trip-photo, #feed-body .trip-photo";
 
 function openViewer(items, start) {
   let i = start;
@@ -1884,9 +1885,9 @@ function showCompose(cat, lakeId) {
 
 function renderTab() {
   if (tab === "home") {
-    renderExplore($("feed-body"), {
-      status, props: propsById(), ctx: { runDate: status.run_date, skated },
-      onMap: () => { setFilter({ ...mapFilter, labels: [...SKATE] }); },
+    const props = propsById();
+    home = renderHome($("feed-body"), {
+      status, props, ctx: { runDate: status.run_date, skated },
       onReport: () => showTab("report"),
       trip: tripOpts(true),
       photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
@@ -1895,13 +1896,25 @@ function renderTab() {
         fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
         forum.list(ICELOG, { sort: "active" }).then((d) => d?.threads || []).catch(() => []),
       ]) : Promise.resolve([null, [], []])).then(([feed, photos, threads]) =>
-        ({ reports: feed ? feed.reports : null, comments: feed ? feed.comments : [], photos, threads })),
+        ({ reports: feed ? feed.reports : null, comments: feed ? feed.comments : [], replies: feed ? feed.replies : {}, photos, threads })),
       openThread: (id) => { location.hash = "#forum=" + id; },
       openForum: () => showTab("forum"),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null,
+      pointOf: (id) => {
+        const f = layers.get(id)?.feature;
+        if (f?.geometry) { const c = L.geoJSON(f).getBounds().getCenter(); return [c.lng, c.lat]; }
+        const p = props[id] || status.lakes[id];
+        return p && p.lon != null ? [p.lon, p.lat] : null;
+      },
+      onZoomOut: () => map.zoomOut(2),
+      isFollowed: (id) => savedIds.has(id),
+      onFollow: (id) => toggleSave(id),
+      pickLake: (id) => { home.setLake(id); zoomTo(id); },
+      onFocusPost: () => {},
     });
+    home.setArea(viewArea());
   } else if (tab === "forum") {
     if (WORKER_URL) renderForum($("forum-view"), forumOpts());
   } else if (tab === "mine") {
@@ -1980,6 +1993,13 @@ function setupSheet() {
     const at = { peek: 96, half: full / 2, full };
     setSheet(SHEET_STOPS.reduce((a, b) => (Math.abs(at[b] - h) < Math.abs(at[a] - h) ? b : a)));
   });
+}
+
+// Home feed: the map's view as {west, south, east, north}, a little padded.
+let home = null;
+function viewArea() {
+  const b = map.getBounds().pad(0.1);
+  return { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
 }
 
 function showTab(name) {

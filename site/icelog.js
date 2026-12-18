@@ -333,11 +333,11 @@ export const strava = {
   disconnect: (o) => call(o.base, "/api/strava", { fetch: o.fetch, method: "DELETE", token: getDevice(o.storage)?.key }),
 };
 
-// Recent public trip reports and lake comments (all lakes): {reports, comments}.
+// Recent public trip reports, lake comments and reply summaries (all lakes).
 export async function loadFeed({ fetch, storage, base }) {
   const res = await call(base, "/api/feed", { fetch, token: getDevice(storage)?.key });
   if (res.status !== 200) throw new Error("feed");
-  return { reports: res.data.reports, comments: res.data.comments || [] };
+  return { reports: res.data.reports, comments: res.data.comments || [], replies: res.data.replies || {} };
 }
 
 // Forum. Each returns the response data, or null / {error} on failure.
