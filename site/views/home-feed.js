@@ -73,7 +73,19 @@ export function renderHome(mount, opts) {
       el("ol", { class: "in-grid in-row" }, ...lakes.map((d) => lakeCard(d, opts, sub(d))))] : []));
   }
 
-  function draw() {
+  let lastSig = null;
+  const sigOf = () => {
+    const vis = !state.items ? "loading" : (state.lake ? state.items.filter((it) => lakeIdOf(it) === state.lake)
+      : state.area ? inArea(state.items, state.area, opts.pointOf) : state.items).map(lakeIdOf).join();
+    const row = inLakes(status.lakes).filter((d) => inView(d.id)).map((d) => d.id).join();
+    return `${state.mode}|${state.lake}|${vis}|${row}`;
+  };
+
+  // Redraw only when what's shown changes, so small pans don't jump the scroll.
+  function draw(force = true) {
+    const sig = sigOf();
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
     drawInRow();
     if (!state.items) { drawHead(0); list.replaceChildren(el("li", { class: "meta", text: "Loading…" })); more.hidden = true; empty.replaceChildren(); return; }
     const visible = state.lake ? state.items.filter((it) => lakeIdOf(it) === state.lake)
@@ -121,7 +133,7 @@ export function renderHome(mount, opts) {
   function watch(li) { if (io) io.observe(li); }
 
   const api = {
-    setArea(bounds) { state.area = bounds; if (!state.lake) draw(); },
+    setArea(bounds) { state.area = bounds; if (!state.lake) draw(false); },
     setLake(id) { state.lake = id; mount.scrollTop = 0; draw(); },
     focus(lakeId) { for (const li of list.children) li.classList.toggle("post-hot", !!lakeId && li.dataset.lake === lakeId); },
     get lake() { return state.lake; },
