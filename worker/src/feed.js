@@ -1,6 +1,7 @@
 // Public trip reports: what members skated, their story, photo and track time, with kudos.
 import { deviceFriend, requireDevice } from "./auth.js";
 import { HttpError, json, now } from "./http.js";
+import { recentComments } from "./comments.js";
 
 const FEED_DAYS = 60;
 const FEED_MAX = 50;
@@ -45,7 +46,7 @@ export async function getSkater(env, request, publicId) {
 }
 
 export async function getFeed(env, request) {
-  return json({ reports: await tripReports(env, request) });
+  return json({ reports: await tripReports(env, request), comments: await recentComments(env) });
 }
 
 // Members give (or take back) kudos on a trip report.

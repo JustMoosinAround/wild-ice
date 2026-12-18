@@ -89,3 +89,21 @@ describe("comments", () => {
     expect(got.some((c) => c.text === "pending one")).toBe(false);
   });
 });
+
+describe("comments in the Explore feed", () => {
+  it("published comments from every lake show, newest first; pending ones don't", async () => {
+    stubTurnstile();
+    const fk = await friend(await owner(), "Pat");
+    await call("POST", "/api/comments", { body: comment({ text: "Parked at the boat launch" }), token: fk });
+    await call("POST", "/api/comments", { body: comment({ lake_id: "w456", text: "Thin near the inlet" }), token: fk });
+    await stranger(comment({ text: "waiting for review" }));
+    const feed = await (await call("GET", "/api/feed")).json();
+    expect(feed.comments.map((c) => [c.lake_id, c.text, c.name])).toEqual([
+      ["w456", "Thin near the inlet", "Pat"],
+      ["w123", "Parked at the boat launch", "Pat"],
+    ]);
+    expect(feed.comments[0].who).toMatch(/^[0-9a-f]{10}$/);
+    expect(feed.comments[0].friend_id).toBeUndefined();
+    expect(feed.comments[0].sender_hash).toBeUndefined();
+  });
+});

@@ -1,6 +1,6 @@
 // Explore (home): the lakes that are in (six, then Show all), lakes coming in, a swipeable
-// strip of skaters' photos, then one "From the ice" feed of trip reports, videos and photos
-// with the latest forum talk in one card.
+// strip of skaters' photos, then one "From the ice" feed of trip reports, videos, photos and
+// lake comments, with the latest forum talk in one card.
 import { FEED_PAGE, buildFeed, dayInAlaska } from "../feed.js";
 import { tripCard } from "./trips-view.js";
 import { comingIn, evidenceLine, inLakes, isJustIn, outlinePath, shortDate, snowComing, sortLakes } from "../explore.js";
@@ -188,17 +188,31 @@ function reportNudge(opts) {
     el("button", { type: "button", class: "act on", text: "Report a trip", onclick: opts.onReport }));
 }
 
+// Something someone said on a lake's page: their words, a way to the lake to answer.
+function commentPost(it, opts) {
+  const c = it.comment;
+  const name = c.name || "A skater";
+  return el("li", { class: "trip post comment-post" },
+    el("div", { class: "trip-head" }, opts.trip.avatar({ name, avatar: c.avatar }),
+      el("span", { class: "trip-who" },
+        el("span", {}, el("b", { text: name }), " on ", lakeLink(c.lake_id, opts)),
+        el("span", { class: "meta", text: shortDate(it.day) }))),
+    el("p", { class: "comment-text", text: c.text }),
+    el("button", { type: "button", class: "linkish comment-reply", text: "💬 Add yours on the lake page", onclick: () => opts.openLake(c.lake_id) }));
+}
+
 function post(it, opts) {
   if (it.kind === "trip") return tripCard(it.report, opts.trip);
+  if (it.kind === "comment") return commentPost(it, opts);
   return photosPost(it, opts);
 }
 
-// opts.loadFeed() -> Promise<{reports: [] | null (failed), photos: [], threads: []}>
+// opts.loadFeed() -> Promise<{reports: [] | null (failed), comments: [], photos: [], threads: []}>
 export async function renderFeed(mount, opts, strip = null) {
   mount.replaceChildren(el("p", { class: "meta", text: "Loading…" }));
-  const { reports, photos, threads } = await opts.loadFeed().catch(() => ({ reports: null, photos: [], threads: [] }));
+  const { reports, comments, photos, threads } = await opts.loadFeed().catch(() => ({ reports: null, comments: [], photos: [], threads: [] }));
   if (strip && photos?.length) strip.replaceChildren(photoStrip(photos, opts) || "");
-  const items = buildFeed({ reports, photos, lakes: opts.status.lakes });
+  const items = buildFeed({ reports, photos, comments, lakes: opts.status.lakes });
   if (!items.length) {
     mount.replaceChildren(el("p", { class: "meta", text: reports === null ? "Couldn't load. Try again later." : "No trip reports yet." }), reportNudge(opts));
     return;

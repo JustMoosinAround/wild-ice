@@ -65,6 +65,18 @@ export async function postComment(env, request) {
   return json({ status });
 }
 
+// Published comments from every lake, newest first, for the Explore feed.
+export async function recentComments(env, days = 60, max = 30) {
+  const since = new Date(Date.now() - days * 86400_000).toISOString();
+  const { results } = await env.DB.prepare(
+    `SELECT c.id, c.lake_id, c.name, c.text, c.created_at, f.avatar_id AS avatar, f.public_id AS who
+     FROM comments c LEFT JOIN friends f ON f.id = c.friend_id
+     WHERE c.status = 'published' AND c.created_at >= ? AND (f.id IS NULL OR f.revoked_at IS NULL)
+     ORDER BY c.created_at DESC, c.rowid DESC LIMIT ?`,
+  ).bind(since, max).all();
+  return results;
+}
+
 export async function lakeComments(env, lakeId) {
   const { results } = await env.DB.prepare(
     `SELECT c.id, c.name, c.text, c.created_at, f.avatar_id AS avatar

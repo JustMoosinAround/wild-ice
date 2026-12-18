@@ -1893,7 +1893,8 @@ function renderTab() {
         loadFeed(ICELOG).catch(() => null),
         fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
         forum.list(ICELOG, { sort: "active" }).then((d) => d?.threads || []).catch(() => []),
-      ]) : Promise.resolve([null, [], []])).then(([reports, photos, threads]) => ({ reports, photos, threads })),
+      ]) : Promise.resolve([null, [], []])).then(([feed, photos, threads]) =>
+        ({ reports: feed ? feed.reports : null, comments: feed ? feed.comments : [], photos, threads })),
       openThread: (id) => { location.hash = "#forum=" + id; },
       openForum: () => showTab("forum"),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
