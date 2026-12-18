@@ -11,7 +11,7 @@ const IN_ROW = 10;
 // bestAvailable, trip, openLake, openThread, openForum, onReport) plus
 // loadFeed() -> Promise<{reports, comments, photos, threads, replies}>, pointOf(lakeId) -> [lon, lat] | null,
 // onZoomOut(), onFollow(id), isFollowed(id), onFocusPost(lakeId | null), pickLake(id),
-// replies: {list(target), post(target, text)} (optional), canReply.
+// replies: {list(target), post(target, text), hide(id)} (optional), canReply, canHide (owner).
 export function renderHome(mount, opts) {
   const { status, props, ctx } = opts;
   const state = { area: null, lake: null, mode: "hot", items: null, replies: {}, threads: [], failed: false };
@@ -157,9 +157,15 @@ export function renderHome(mount, opts) {
 function replyBlock(it, summary, opts) {
   const target = targetOf(it);
   const s = summary[target] || { count: 0, first: [] };
-  const item = (r) => el("li", { class: "reply-item" }, opts.trip.avatar({ name: r.name, avatar: r.avatar }),
-    el("div", { class: "reply-bubble" }, el("b", { text: r.name || "A skater" }), el("span", { text: " " + r.text }),
-      el("span", { class: "meta", text: shortDate(dayInAlaska(r.created_at)) })));
+  const item = (r) => {
+    const li = el("li", { class: "reply-item" }, opts.trip.avatar({ name: r.name, avatar: r.avatar }),
+      el("div", { class: "reply-bubble" }, el("b", { text: r.name || "A skater" }), el("span", { text: " " + r.text }),
+        el("span", { class: "meta", text: shortDate(dayInAlaska(r.created_at)) })));
+    if (opts.canHide) li.append(el("button", { type: "button", class: "owner-btn", text: "Hide", onclick: async () => {
+      if (await opts.replies.hide(r.id)) li.remove();
+    } }));
+    return li;
+  };
   const list = el("ol", { class: "reply-list" }, ...s.first.map(item));
   const all = s.count > s.first.length ? el("button", { type: "button", class: "linkish reply-all", text: `View all ${s.count} replies` }) : null;
   if (all) all.addEventListener("click", async () => {
