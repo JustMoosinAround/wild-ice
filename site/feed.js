@@ -35,3 +35,40 @@ export function buildFeed({ reports, photos, comments, lakes }) {
   }
   return items.sort((a, b) => b.day.localeCompare(a.day) || ORDER[a.kind] - ORDER[b.kind]);
 }
+
+// Home: which post a reply belongs to, which lake a post is about.
+export function targetOf(it) {
+  if (it.kind === "trip") return "report:" + it.report.id;
+  if (it.kind === "photos") return "photo:" + it.ids[0];
+  return "comment:" + it.comment.id;
+}
+
+export function lakeIdOf(it) {
+  return it.kind === "trip" ? it.report.lake_id : it.kind === "comment" ? it.comment.lake_id : it.lake_id;
+}
+
+function postedAt(it) {
+  const iso = it.kind === "trip" ? it.report.created_at : it.kind === "comment" ? it.comment.created_at : null;
+  return Date.parse(iso || `${it.day}T21:00:00Z`); // photo posts: noon in Alaska that day
+}
+
+// Hot, Reddit/Hacker News style: (kudos + replies + 1) / (age in hours + 2)^1.5.
+export function hotScore(it, replyCount, nowMs) {
+  const hours = Math.max(0, (nowMs - postedAt(it)) / 3600_000);
+  return ((it.report?.kudos || 0) + replyCount + 1) / (hours + 2) ** 1.5;
+}
+
+// "new" keeps buildFeed's newest-first order; "hot" ranks by hotScore.
+export function sortFeed(items, mode, replies, nowMs) {
+  if (mode !== "hot") return items.slice();
+  const score = new Map(items.map((it) => [it, hotScore(it, replies?.[targetOf(it)]?.count || 0, nowMs)]));
+  return items.slice().sort((a, b) => score.get(b) - score.get(a));
+}
+
+// Posts whose lake is inside bounds {west, south, east, north}; pointOf(lakeId) -> [lon, lat] | null.
+export function inArea(items, bounds, pointOf) {
+  return items.filter((it) => {
+    const p = pointOf(lakeIdOf(it));
+    return p && p[0] >= bounds.west && p[0] <= bounds.east && p[1] >= bounds.south && p[1] <= bounds.north;
+  });
+}
