@@ -9,6 +9,7 @@ import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewRe
 import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
 import { getFeed, getSkater, postKudos } from "./feed.js";
+import { hideReply, listReplies, postFeedReply } from "./replies.js";
 import { getCalibration, postCalibration } from "./calibration.js";
 import { getHeat } from "./tracks.js";
 import { flag, getThread, hidePost, listFlags, listSections, listThreads, modThread, postReply, postThread, vote } from "./forum.js";
@@ -36,6 +37,9 @@ const ROUTES = [
   ["POST", /^\/api\/tally$/, tally],
   ["GET", /^\/api\/stats$/, getStats],
   ["GET", /^\/api\/feed$/, getFeed],
+  ["GET", /^\/api\/replies$/, listReplies],
+  ["POST", /^\/api\/replies$/, postFeedReply],
+  ["POST", /^\/api\/replies\/([\w-]{1,80})\/hide$/, hideReply],
   ["GET", /^\/api\/skaters\/([0-9a-f]{10})$/, getSkater],
   ["GET", /^\/api\/lake-edits$/, getLakeEdits],
   ["GET", /^\/api\/heat$/, getHeat],
