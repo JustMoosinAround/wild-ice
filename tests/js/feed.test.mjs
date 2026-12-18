@@ -23,26 +23,16 @@ test("day in Alaska", () => {
   assert.equal(dayInAlaska("2026-12-02T05:00:00Z"), "2026-12-01");
 });
 
-test("feed merges, dedupes and orders newest first", () => {
-  const f = buildFeed({ reports, photos, lakes, runDate: "2026-12-04" });
+test("feed merges, dedupes and orders newest first, with no forecast posts", () => {
+  const f = buildFeed({ reports, photos, lakes });
   assert.deepEqual(f.map((i) => [i.kind, i.day, i.lake_id ?? i.report.lake_id]), [
-    ["forecast", "2026-12-02", "gt"],
     ["trip", "2026-12-01", "pm"],
-    ["forecast", "2026-11-30", "pm"],
     ["photos", "2026-11-12", "cl"],
   ]);
-  assert.equal(f[0].unreported, true);
-  assert.equal(f[0].thickness_cm, 50);
-  assert.equal(f[2].unreported, false);
-  assert.deepEqual(f[3].ids, ["p2", "p3"]);
+  assert.deepEqual(f[1].ids, ["p2", "p3"]);
 });
 
-test("empty inputs give an empty feed", () => {
-  assert.deepEqual(buildFeed({ reports: [], photos: [], lakes: {}, runDate: "2026-12-04" }), []);
-  assert.deepEqual(buildFeed({ reports: null, photos: null, lakes, runDate: "2026-12-04" }).map((i) => i.kind), ["forecast", "forecast"]);
-});
-
-test("no thickness estimate is null, not 0 cm", () => {
-  const f = buildFeed({ reports: [], photos: [], lakes: { m: { name: "Marsh", label: "likely_black_ice", came_in: "2026-11-29", thickness_cm: 0 } }, runDate: "2026-12-04" });
-  assert.equal(f[0].thickness_cm, null);
+test("empty inputs give an empty feed, with no forecast posts", () => {
+  assert.deepEqual(buildFeed({ reports: [], photos: [], lakes: {} }), []);
+  assert.deepEqual(buildFeed({ reports: null, photos: null, lakes }), []);
 });
