@@ -31,6 +31,6 @@ export function renderMine(mount, opts) {
       .map(([d, s]) => [d, `You skated ${shortDate(s.day)} · ${evidenceLine(d, status.run_date).text}`]);
     kids.push(sk.length ? grid(sk) : el("p", { class: "meta", text: "None yet." }));
   }
-  kids.push(el("p", { class: "meta foot" }, el("a", { href: opts.glossaryHref || "#glossary", text: "Glossary" })));
+  kids.push(el("p", { class: "meta foot" }, el("a", { href: opts.glossaryHref || "#glossary", text: "Learn more" })));
   mount.replaceChildren(...kids);
 }

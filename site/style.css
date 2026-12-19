@@ -819,7 +819,7 @@ a { color: var(--accent); }
 body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .leaflet-tooltip.lake-name { background: rgba(4, 9, 12, .75); color: var(--fg); }
 .key-grade { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #fff;
   background: var(--teal); color: #fff; font: 800 10px/1 system-ui, sans-serif; font-style: normal; }
-.key-grades { display: block; margin: 2px 0 6px; font-size: 12px; }
+
 
 /* Zoomed out: zones like an avalanche forecast map (calmmap.js), on a muted base map */
 .zoned .tiles-plain { filter: saturate(.25) contrast(.95) brightness(1.04); }
@@ -902,3 +902,10 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .reply-form-line { display: flex; flex-wrap: wrap; gap: 8px; }
 .reply-form-line input { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--bg); color: var(--fg); font: inherit; font-size: 15px; }
 .reply-form-line .warn { flex-basis: 100%; margin: 0; }
+
+/* Learn more: one collapsible section per topic */
+.learn-sec { border-top: 1px solid #1c2b31; padding: 4px 0; }
+.learn-sec > summary { cursor: pointer; font-size: 16px; font-weight: 600; padding: 10px 0; }
+.learn-sec p, .learn-sec li { font-size: 14px; color: #b9ced5; }
+.learn-sec ul, .learn-sec ol { padding-left: 20px; margin: 6px 0; }
+.learn-prints a { font-weight: 600; }

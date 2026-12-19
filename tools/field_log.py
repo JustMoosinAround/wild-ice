@@ -2,7 +2,7 @@
 
     python tools/field_log.py [out_dir]
 
-Writes two PDFs of the same 20-page log (default out_dir: docs/field-log/):
+Writes two PDFs of the same 20-page log (default out_dir: site/field-log/, served with the app):
   field-log-half-letter.pdf  5.5 x 8.5 in pages: a print shop's booklet, or Acrobat's
                              "Booklet" print, folds into a pocket book
   field-log-letter-2up.pdf   two pages per letter sheet (landscape): print at home,
@@ -661,7 +661,7 @@ def letter_2up(path: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    out = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent / "docs" / "field-log"
+    out = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent / "site" / "field-log"
     out.mkdir(parents=True, exist_ok=True)
     half_letter(out / "field-log-half-letter.pdf")
     letter_2up(out / "field-log-letter-2up.pdf")

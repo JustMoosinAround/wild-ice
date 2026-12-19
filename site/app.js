@@ -4,6 +4,7 @@ import { hybridArt, outlineArt } from "./views/explore-view.js";
 import { renderHome } from "./views/home-feed.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
+import { FIELD_LOG, METHOD, METHOD_LIMITS, SAFETY, SOURCES } from "./learn.js";
 import {
   AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, inZone, mapGrade, nameLines, popularLakes, zoneLabel, zoneLakes,
 } from "./calmmap.js";
@@ -956,12 +957,19 @@ function commitReport() {
   sendQueue();
 }
 
+// After the server stops taking this phone's login. Unsent reports stay queued.
+function loggedOutMsg() {
+  const n = queuedReports(store).length;
+  return n ? `You've been logged out. Log in again to send your ${n === 1 ? "unsent report" : `${n} unsent reports`}.`
+    : "You've been logged out. Log in again to post.";
+}
+
 async function sendQueue() {
   if (!WORKER_URL) return;
   const r = await flushReports(ICELOG).catch(() => null);
   if (!r) return;
   if (r.revoked) {
-    showMsg("This invite was switched off.");
+    showMsg(loggedOutMsg());
     if (currentId && !$("panel").hidden) renderPanel(currentId);
     return;
   }
@@ -1373,7 +1381,7 @@ function showJoin(mode = "signup") {
   const msg = el("p", { class: "status" });
   const input = (type, label, auto, extra = {}) => el("input", { type, placeholder: label, "aria-label": label, autocomplete: auto, ...extra });
   const welcome = (r) => {
-    savedIds = new Set(); markSaved(); loadMine(); paintMe();
+    savedIds = new Set(); markSaved(); loadMine(); paintMe(); sendQueue();
     if (canOfferInstall()) openPage(`Welcome, ${r.name}`, el("button", { type: "button", class: "act on", text: "⤓ Install app", onclick: doInstall }));
     else { closePanel(); showMsg(`Welcome, ${r.name}`); }
   };
@@ -1382,9 +1390,10 @@ function showJoin(mode = "signup") {
     el("button", { type: "button", class: "fchip" + (mode === "login" ? " on" : ""), text: "Log in", onclick: () => showJoin("login") }));
   let form;
   if (mode === "signup") {
-    const user = input("text", "Username", "username", { maxlength: "30", autocapitalize: "off" });
-    const email = input("email", "Email", "email");
-    const pass = input("password", "Password (8+ characters)", "new-password");
+    const user = input("text", "Username", "username", { maxlength: "30", autocapitalize: "off", required: "",
+      minlength: "3", pattern: "[A-Za-z0-9_.\\-]{3,30}", title: "3-30 letters, numbers, . _ or -" });
+    const email = input("email", "Email", "email", { required: "" });
+    const pass = input("password", "Password (8+ characters)", "new-password", { required: "", minlength: "8", maxlength: "200" });
     const human = el("div", { class: "turnstile" });
     let token = null;
     form = el("form", { class: "comment-form" }, user, email, pass, human,
@@ -1397,6 +1406,7 @@ function showJoin(mode = "signup") {
     }
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (TURNSTILE_SITEKEY && !token) { msg.textContent = "One moment: the human check is still running."; return; }
       msg.textContent = "Creating…";
       const r = await signup({ username: user.value.trim(), email: email.value.trim(), password: pass.value, turnstile_token: token }, ICELOG);
       if (!r.ok) { msg.textContent = r.error; if (window.turnstile) { window.turnstile.reset(human); token = null; } return; }
@@ -1405,8 +1415,8 @@ function showJoin(mode = "signup") {
     openPage("Join Wild Ice", tabs, form);
     user.focus();
   } else {
-    const who = input("text", "Username or email", "username", { autocapitalize: "off" });
-    const pass = input("password", "Password", "current-password");
+    const who = input("text", "Username or email", "username", { autocapitalize: "off", required: "" });
+    const pass = input("password", "Password", "current-password", { required: "" });
     form = el("form", { class: "comment-form" }, who, pass, el("button", { class: "act on", type: "submit", text: "Log in" }), msg,
       el("button", { type: "button", class: "linkish", text: "Forgot password?", onclick: () => showForgot() }));
     form.addEventListener("submit", async (e) => {
@@ -1682,8 +1692,6 @@ function addKey() {
       try { store.setItem(KEY_OPEN, box.open ? "1" : "0"); } catch { /* storage blocked */ }
     });
     box.append(el("summary", { text: "Key" }));
-    box.append(el("div", { class: "key-row" }, el("i", { class: "key-grade", text: "B" }), el("b", { text: "Grade, last 7 days" })),
-      el("button", { type: "button", class: "linkish key-grades", text: "What do A to F mean?", onclick: showGradeGuide }));
     for (const [label] of KEY) {
       const s = STYLE[label];
       const sw = el("i", { class: "sw" });
@@ -1694,14 +1702,7 @@ function addKey() {
       row.append(sw, el("b", { text: s.text })); // names only; the glossary explains each
       box.append(row);
     }
-    if (!VIEW_ONLY) {
-      const faded = el("div", { class: "key-row" });
-      const fsw = el("i", { class: "sw" });
-      fsw.style.cssText = "background:#3b82f6;border-color:#1d4ed8;opacity:.3";
-      faded.append(fsw, el("span", { text: "Faded: hidden lake" }));
-      box.append(faded);
-      box.append(el("a", { class: "key-more", href: "#glossary", text: "Glossary" }));
-    }
+    if (!VIEW_ONLY) box.append(el("a", { class: "key-more", href: "#learn", text: "Learn more" }));
     L.DomEvent.disableClickPropagation(box);
     L.DomEvent.disableScrollPropagation(box);
     return box;
@@ -1718,7 +1719,7 @@ function routeHash() {
     return;
   }
   if (location.hash === "#review") { showReview(); return; }
-  if (location.hash === "#glossary") { showGlossary(); return; }
+  if (location.hash === "#learn" || location.hash === "#glossary") { showLearn(); return; }
   if (location.hash === "#account") { showAccount(); return; }
   if (location.hash === "#join") { showJoin(); return; }
   if (location.hash === "#login") { showJoin("login"); return; }
@@ -1930,7 +1931,7 @@ function renderTab() {
   } else if (tab === "forum") {
     if (WORKER_URL) renderForum($("forum-view"), forumOpts());
   } else if (tab === "mine") {
-    renderMine($("mine-view"), { glossaryHref: "#glossary", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
+    renderMine($("mine-view"), { glossaryHref: "#learn", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
       geometry: (id) => layers.get(id)?.feature.geometry || null });
   } else if (tab === "report") {
@@ -2105,9 +2106,33 @@ async function paintMe() {
   btn.setAttribute("aria-label", d ? `Account: ${d.name}` : "Account and invites");
 }
 
-function showGlossary() {
-  openPage("Glossary", ...GLOSSARY.map((sec) => el("section", { class: "glossary" }, el("h3", { text: sec.title }),
-    el("dl", {}, ...sec.items.flatMap((i) => [el("dt", { text: i.term }), el("dd", { text: i.text })])))));
+// Learn more: the grade scale, how the forecast works, field logs, the glossary and
+// where the data comes from. One collapsible section per topic; the first starts open.
+function showLearn() {
+  const terms = (items) => el("dl", {}, ...items.flatMap((i) => [el("dt", { text: i.term }), el("dd", { text: i.text })]));
+  const sec = (title, open, ...kids) => {
+    const d = el("details", { class: "learn-sec glossary" }, el("summary", { text: title }), ...kids);
+    d.open = open;
+    return d;
+  };
+  openPage("Learn more",
+    el("p", { class: "disc", text: SAFETY }),
+    sec("Ice grades", true,
+      el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", { text: g }), el("dd", { text })])),
+      el("p", { class: "meta", text: "+ and − fine-tune within a letter. Lakes show the latest skater grade from the last 7 days." }),
+      el("h3", { text: "Hazards" }),
+      el("p", { class: "meta", text: "Flagged on their own, next to the grade: " + HAZARDS.map(([, n]) => n.toLowerCase()).join(", ") + "." })),
+    sec("How the forecast works", false, terms(METHOD),
+      el("h3", { text: "What it can't see" }), el("ul", {}, ...METHOD_LIMITS.map((t) => el("li", { text: t })))),
+    sec("Field logs", false,
+      el("p", { text: FIELD_LOG.intro }),
+      el("ul", { class: "learn-prints" }, ...FIELD_LOG.prints.map((p) =>
+        el("li", {}, el("a", { href: p.href, target: "_blank", rel: "noopener", text: p.label }), " ", p.text))),
+      el("h3", { text: "Post a page" }),
+      el("ol", {}, ...FIELD_LOG.steps.map((t) => el("li", { text: t }))),
+      el("p", { class: "meta", text: FIELD_LOG.note })),
+    sec("Glossary", false, ...GLOSSARY.map((g) => el("section", {}, el("h3", { text: g.title }), terms(g.items)))),
+    sec("Data sources", false, terms(SOURCES)));
 }
 
 function openPage(title, ...kids) {
@@ -2339,7 +2364,7 @@ async function main() {
   if (WORKER_URL) {
     checkDevice(ICELOG).then((state) => {
       if (state === "revoked") {
-        showMsg("This invite was switched off.");
+        showMsg(loggedOutMsg());
         build();
         if (currentId && !$("panel").hidden) renderPanel(currentId);
       } else {
