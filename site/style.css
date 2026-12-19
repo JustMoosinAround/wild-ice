@@ -967,3 +967,6 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .learn-more-p { margin: 8px 0 0; }
 .learn-jump { font-weight: 600; }
 .learn-sources dd a { font-weight: 500; }
+/* Layers sheet: the colored-areas toggle tile, drawn like the zoomed-out map */
+.base-areas .swatch { background: #c9ced2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 52'%3E%3Cg stroke='%232c3236' stroke-width='1.5' fill-opacity='.85'%3E%3Cpath d='M-2 30 L30 18 L52 34 L40 54 L-2 54Z' fill='%232fb3cf'/%3E%3Cpath d='M30 18 L62 -2 L86 10 L70 30 L52 34Z' fill='%2394a3b8'/%3E%3Cpath d='M52 34 L70 30 L86 10 L122 14 L122 54 L40 54Z' fill='%233b82f6'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+.base-areas:not(.on) .swatch { opacity: .3; filter: grayscale(1); }
