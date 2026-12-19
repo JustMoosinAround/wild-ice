@@ -184,9 +184,12 @@ function build() {
 const zones = { data: null, lakes: null, layer: null, key: "", shown: [], names: null };
 fetch("data/zones.geojson").then((r) => r.json()).then((fc) => { zones.data = fc.features; drawZones(); placeZoneNames(); }).catch(() => {});
 
+// Zoomed out with the colored areas on (Layers sheet): areas stand in for dots and outlines.
+function zoned() { return map.getZoom() < AREAS_ZOOM && layerState.areas; }
+
 function drawZones() {
   if (!map || !zones.data || !features.length) return;
-  const out = map.getZoom() < AREAS_ZOOM;
+  const out = zoned();
   if (!zones.lakes) {
     zones.lakes = zoneLakes(zones.data, features.map((f) => ({ id: f.properties.id, lon: f.properties.lon, lat: f.properties.lat })));
   }
@@ -259,7 +262,7 @@ function placeZoneNames() {
     zones.names = L.layerGroup().addTo(map);
   }
   zones.names.clearLayers();
-  if (map.getZoom() >= AREAS_ZOOM || !zones.shown.length) return;
+  if (!zoned() || !zones.shown.length) return;
   const size = map.getSize(), frame = map.getContainer().getBoundingClientRect();
   // town names and the map's own controls (buttons, key, legend) count as taken
   const taken = [...map.getContainer().querySelectorAll(".town, .leaflet-control, .zone-legend")].map((t) => {
@@ -381,14 +384,14 @@ function zoneLegend() {
 function calmByZoom() {
   if (!map) return;
   const z = map.getZoom(), names = z >= NAMES_ZOOM, view = map.getBounds().pad(0.2);
-  const out = z < AREAS_ZOOM; // zoomed out: the colored areas stand in for dots and outlines
+  const out = zoned(); // zoomed out: the colored areas stand in for dots and outlines
   map.getContainer().classList.toggle("zoned", out); // the zone legend
   reliefByZoom(out);
   drawZones();
   placeZoneNames();
   if (!map.getContainer().querySelector(".zone-legend")) map.getContainer().append(zoneLegend());
-  const restyle = calmByZoom.zoom !== z; // a pan alone only changes the names
-  calmByZoom.zoom = z;
+  const restyle = calmByZoom.zoom !== z + "" + out; // a pan alone only changes the names
+  calmByZoom.zoom = z + "" + out;
   for (const { feature, pin, outlines, st } of layers.values()) {
     const tappable = (l) => { const e = l.getElement && l.getElement(); if (e) e.style.pointerEvents = out ? "none" : ""; };
     if (restyle) for (const o of outlines || []) { o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity }); tappable(o); }
@@ -518,12 +521,12 @@ const layerState = (() => {
     const v = JSON.parse(localStorage.getItem(LAYERS_KEY));
     if (v.v !== LAYERS_V && v.base === "dark") v.base = "streets";
     return { base: BASES.some((b) => b.id === v.base) ? v.base : "streets",
-      overlays: (v.overlays || []).filter((o) => OVERLAYS.some((x) => x.id === o)), sunHour: null };
-  } catch { return { base: "streets", overlays: [], sunHour: null }; }
+      overlays: (v.overlays || []).filter((o) => OVERLAYS.some((x) => x.id === o)), areas: v.areas !== false, sunHour: null };
+  } catch { return { base: "streets", overlays: [], areas: true, sunHour: null }; }
 })();
 const live = { base: null, overlays: new Map() };
 function saveLayers() {
-  try { localStorage.setItem(LAYERS_KEY, JSON.stringify({ v: LAYERS_V, base: layerState.base, overlays: layerState.overlays })); } catch { /* fine */ }
+  try { localStorage.setItem(LAYERS_KEY, JSON.stringify({ v: LAYERS_V, base: layerState.base, overlays: layerState.overlays, areas: layerState.areas })); } catch { /* fine */ }
 }
 function sunTime() {
   const d = new Date();
@@ -570,7 +573,10 @@ function drawLayerSheet() {
     el("div", { class: "base-grid" }, ...BASES.map((b) => el("button", { type: "button",
       class: "base-opt base-" + b.id + (layerState.base === b.id ? " on" : ""), "aria-pressed": String(layerState.base === b.id),
       onclick: () => { setBase(b.id); drawLayerSheet(); } },
-      el("span", { class: "swatch", style: `background-image:url("${previewTile(b)}")` }), b.name))),
+      el("span", { class: "swatch", style: `background-image:url("${previewTile(b)}")` }), b.name)),
+      el("button", { type: "button", class: "base-opt base-areas" + (layerState.areas ? " on" : ""), "aria-pressed": String(layerState.areas),
+        title: "Colored areas when zoomed out", onclick: () => { layerState.areas = !layerState.areas; saveLayers(); calmByZoom(); drawLayerSheet(); } },
+        el("span", { class: "swatch" }), layerState.areas ? "Areas on" : "Areas off")),
     el("h4", { text: "On top" }),
     el("div", { class: "overlay-list" }, ...OVERLAYS.filter((o) => o.id !== "heat" || WORKER_URL).map((o) => {
       const cb = el("input", { type: "checkbox", checked: layerState.overlays.includes(o.id) });
