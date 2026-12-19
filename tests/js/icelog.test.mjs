@@ -80,7 +80,7 @@ test("server error keeps the queue; a rejected report is dropped", async () => {
   assert.equal(queuedReports(s)[0].lake_id, "w2");
 });
 
-test("401 clears device and queue and reports revoked", async () => {
+test("401 clears the device but keeps unsent reports for the next log in", async () => {
   const s = memStore();
   setDevice(s, { key: "dev", name: "Pat", role: "friend" });
   queueReport(s, { lake_id: "w1", rating: "skated" });
@@ -88,8 +88,9 @@ test("401 clears device and queue and reports revoked", async () => {
   const f = fakeFetch(() => [401, { error: "Not signed in" }]);
   const r = await flushReports({ fetch: f, storage: s, base: BASE });
   assert.equal(r.revoked, true);
+  assert.equal(r.left, 2);
   assert.equal(getDevice(s), null);
-  assert.equal(queuedReports(s).length, 0);
+  assert.equal(queuedReports(s).length, 2);
   assert.equal(f.calls.length, 1);
 });
 
@@ -223,7 +224,7 @@ test("checkDevice clears a switched-off phone at startup", async () => {
   queueReport(s, { lake_id: "w1", rating: "skated" });
   assert.equal(await checkDevice({ fetch: fakeFetch(() => [401, {}]), storage: s, base: BASE }), "revoked");
   assert.equal(getDevice(s), null);
-  assert.equal(queuedReports(s).length, 0);
+  assert.equal(queuedReports(s).length, 1);
   setDevice(s, { key: "dev", name: "Pat", role: "friend" });
   assert.equal(await checkDevice({ fetch: fakeFetch(() => [200, { name: "Pat", role: "friend" }]), storage: s, base: BASE }), "ok");
   assert.equal(await checkDevice({ fetch: async () => { throw new TypeError("offline"); }, storage: s, base: BASE }), "unknown");
@@ -391,7 +392,7 @@ test("reportSummary leads with the grade; old reports show their condition", () 
   assert.equal(reportSummary({ rating: "skated", grade: "B+" }), "B+");
   assert.equal(reportSummary({ rating: "water", grade: "F", hazards: "cracks,open_water" }), "F · Cracks · Open water");
   assert.equal(reportSummary({ rating: "rough", grade: "D", hazards: ["ridges"] }), "D · Pressure ridges");
-  assert.equal(reportSummary({ rating: "snow" }), "Snow on ice");
+  assert.equal(reportSummary({ rating: "snow" }), "Snow covered");
   assert.equal(reportSummary({ rating: "skated", hazards: "lava" }), "Skateable");
 });
 

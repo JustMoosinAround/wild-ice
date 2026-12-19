@@ -11,7 +11,7 @@ export const GRADE_GUIDE = [
   ["B", "Some texture, some hazards like cracks or variable thickness. Generally still very good skating."],
   ["C", "Prominent texture and more hazards. Beginners can find this challenging; experienced skaters make it look easy."],
   ["D", "You're glad you brought your poles: more poling than skating."],
-  ["F", "Literally unskateable."],
+  ["F", "Literally unskateable: thin, rotten or broken-up ice."],
 ];
 // Hazards a skater can flag alongside the grade.
 export const HAZARDS = [
@@ -22,7 +22,8 @@ const HAZARD_KEYS = new Set(HAZARDS.map(([k]) => k));
 export const hazardName = (k) => (HAZARDS.find(([h]) => h === k) || [k, k])[1];
 // The worker stores hazards as "cracks,snow"; reports made on this phone keep an array.
 export const hazardList = (v) => (Array.isArray(v) ? v : String(v || "").split(",")).filter((h) => HAZARD_KEYS.has(h));
-const CONDITION = { skated: "Skateable", rough: "Rough ice", snow: "Snow on ice", water: "Open water" };
+// Snow reads "Snow covered", as on the map key ("Snow on ice" stays the hazard: patches of snow).
+const CONDITION = { skated: "Skateable", rough: "Rough ice", snow: "Snow covered", water: "Open water" };
 
 // How a report reads: the grade leads, hazards follow. Reports from before every
 // report had a grade fall back to their condition.
@@ -105,7 +106,8 @@ function updateQueue(storage, fn) {
 }
 
 // Send queued reports in order, one send at a time (a second call waits for the first).
-// 401 = this phone's invite was switched off: forget the key and the queue. 400/413 =
+// 401 = this phone's login is no longer good: forget the key but keep the queue, so the
+// reports go out after the next log in. 400/413 =
 // the report can never succeed: drop it. Network or server trouble: count a try, keep
 // it for later, and stop; a report that keeps failing loses its photo, then gives up,
 // so it can never block the ones behind it.
@@ -131,8 +133,7 @@ async function sendAll({ fetch, storage, base }) {
     } catch { /* network trouble: handled below */ }
     if (res && res.status === 401) {
       clearDevice(storage);
-      write(storage, QUEUE_KEY, []);
-      return { sent: out.sent, left: 0, revoked: true };
+      return { sent: out.sent, left: queuedReports(storage).length, revoked: true };
     }
     if (res && res.status === 200) { out.sent++; drop(); continue; }
     if (res && res.status >= 400 && res.status < 500) {
@@ -212,7 +213,7 @@ export function makeReport({ lakeId, rating, grade, hazards, note, story, photo,
   return r;
 }
 
-// At startup: is this phone's key still good? "revoked" clears it (and its queue).
+// At startup: is this phone's key still good? "revoked" clears it; unsent reports stay queued.
 export async function checkDevice({ fetch, storage, base }) {
   const device = getDevice(storage);
   if (!device) return "none";
@@ -220,7 +221,6 @@ export async function checkDevice({ fetch, storage, base }) {
     const res = await call(base, "/api/me", { fetch, token: device.key });
     if (res.status === 401) {
       clearDevice(storage);
-      write(storage, QUEUE_KEY, []);
       return "revoked";
     }
     return res.status === 200 ? "ok" : "unknown";

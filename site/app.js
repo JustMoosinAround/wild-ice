@@ -49,7 +49,7 @@ const KEY = [
 const REPORT = {
   skated: { text: "Skateable", label: "likely_black_ice" },
   water: { text: "Open water", label: "open_water" },
-  snow: { text: "Snow on ice", label: "snow_covered" },
+  snow: { text: "Snow covered", label: "snow_covered" },
   rough: { text: "Rough ice", label: null },
 };
 // ?embed: view-only map for other websites. No reports, pins or GitHub token.
@@ -200,6 +200,7 @@ function drawZones() {
     }
   }
   zones.shown = shown;
+  filterHint(out, shown);
   const key = out + "|" + shown.map((z) => z.f.properties.id + z.label).join(",");
   if (key === zones.key) return; // nothing changed: keep the layer (and any open popup)
   zones.key = key;
@@ -214,6 +215,37 @@ function drawZones() {
     shape.on("mouseout", () => shape.setStyle({ weight: 2 }));
     return shape;
   })).addTo(map);
+}
+
+// Into the lake view (AREAS_ZOOM and closer) showing these points: all of them if they fit,
+// else the one nearest the middle of the map, so it never lands between far-apart lakes.
+function zoomToLakes(pts) {
+  if (!pts.length) return;
+  const b = L.latLngBounds(pts), fit = map.getBoundsZoom(b.pad(0.2));
+  if (fit >= AREAS_ZOOM) { map.setView(b.getCenter(), Math.min(fit, 13)); return; }
+  const mid = map.getCenter();
+  map.setView(pts.reduce((a, c) => (c.distanceTo(mid) < a.distanceTo(mid) ? c : a)), AREAS_ZOOM + 1);
+}
+
+// Zoomed out with a filter on, a zone needs MIN_KNOWN matching lakes to take a color, so a
+// strict filter can leave the map blank. Say how many lakes match and take you to them.
+function filterHint(out, shown) {
+  map.getContainer().querySelector(".filter-hint")?.remove();
+  if (!out || !activeCount(mapFilter)) return;
+  const inZones = new Set(shown.flatMap((z) => z.ids));
+  const left = [...layers.keys()].filter((id) => visible(id) && !inZones.has(id));
+  if (!left.length && shown.length) return;
+  const hint = el("div", { class: "filter-hint" });
+  if (!left.length) hint.append(el("span", { text: "No lakes match this filter." }));
+  else {
+    const pts = left.map((id) => layers.get(id).feature.properties).map((p) => L.latLng(p.lat, p.lon));
+    const more = shown.length ? " more" : "";
+    hint.append(el("span", { text: `${left.length}${more} ${left.length === 1 ? "lake matches" : "lakes match"}` }),
+      el("button", { type: "button", class: "linkish", onclick: () => zoomToLakes(pts),
+        text: left.length === 1 ? "Show it ›" : map.getBoundsZoom(L.latLngBounds(pts).pad(0.2)) >= AREAS_ZOOM ? "Show them ›" : "Show the nearest ›" }));
+  }
+  L.DomEvent.disableClickPropagation(hint);
+  map.getContainer().append(hint);
 }
 
 // Zone names: biggest zones first, each only where its whole name fits inside the zone,
@@ -297,12 +329,12 @@ function zonePopup(f, labels, best, ids) {
     box.append(list);
   }
   box.append(el("button", { type: "button", class: "linkish", text: "Zoom in to the lakes ›", onclick: () => {
-    // the best lake nearest where you tapped (the popup opens there), with its neighbors around it
-    const tapped = map._popup ? map._popup.getLatLng() : L.geoJSON(f).getBounds().getCenter();
+    // the lakes this popup lists (else the ones that gave the zone its color), all in view
     map.closePopup();
-    const pts = best.map((id) => layers.get(id)?.feature.properties).filter(Boolean).map((p) => L.latLng(p.lat, p.lon));
-    const near = pts.reduce((a, b) => (b.distanceTo(tapped) < a.distanceTo(tapped) ? b : a), pts[0] || tapped);
-    map.setView(near, AREAS_ZOOM + 1);
+    const ll = (list) => list.map((id) => layers.get(id)?.feature.properties).filter(Boolean).map((p) => L.latLng(p.lat, p.lon));
+    const pts = places.length ? ll(places.map((p) => p.id)) : ll(best);
+    if (!pts.length) { map.fitBounds(L.geoJSON(f).getBounds()); return; }
+    zoomToLakes(pts);
   } }));
   return box;
 }
@@ -836,7 +868,9 @@ function showGradeGuide() {
     el("button", { type: "button", class: "close", "aria-label": "Close", text: "×", onclick: close }),
     el("h3", { text: "Ice grades" }),
     el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", { text: g }), el("dd", { text })])),
-    el("p", { class: "meta", text: "+ and − fine-tune within a letter. Hazards like cracks, pressure ridges or open water are flagged separately." }));
+    el("p", { class: "meta", text: "+ and − fine-tune within a letter. Hazards like cracks, pressure ridges or open water are flagged separately." }),
+    el("p", { class: "disc", text: "A grade rates the skating, not how thick the ice is. Check the ice yourself every time." }),
+    el("a", { class: "linkish", href: "#learn", text: "Learn more", onclick: () => close() }));
   const box = el("div", { class: "grade-guide", role: "dialog", "aria-modal": "true", "aria-label": "Ice grades",
     onclick: (e) => { if (e.target === box) close(); } }, sheet);
   document.addEventListener("keydown", onKey);
@@ -1011,8 +1045,10 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     if (!current.length) trips.append(el("li", { class: "meta", text: past.length ? "None this season yet." : "None yet." }));
     for (const r of current) trips.append(tripCard(r, tripOpts(false)));
     if (past.length) {
+      // Folded: years of old reports would bury this season's.
       const pastList = el("ol", { class: "trips" }, ...past.map((r) => tripCard(r, tripOpts(false))));
-      trips.after(el("h4", { text: "Past seasons" }), pastList);
+      trips.after(el("details", { class: "past-seasons" },
+        el("summary", { text: `Past seasons (${past.length} ${past.length === 1 ? "report" : "reports"})` }), pastList));
     }
     for (const p of ph || []) {
       const fig = el("figure", {},
@@ -1401,12 +1437,18 @@ function showJoin(mode = "signup") {
       el("button", { class: "act on", type: "submit", text: "Create account" }), msg);
     if (TURNSTILE_SITEKEY) {
       loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(() => {
-        if (window.turnstile && human.isConnected) window.turnstile.render(human, { sitekey: TURNSTILE_SITEKEY, callback: (t) => { token = t; } });
+        if (window.turnstile && human.isConnected) window.turnstile.render(human, { sitekey: TURNSTILE_SITEKEY,
+          callback: (t) => { token = t; if (msg.textContent.startsWith("One moment")) msg.textContent = ""; },
+          "expired-callback": () => { token = null; },
+          "error-callback": () => { token = null; msg.textContent = "The human check couldn't load. Reload the page and try again."; } });
       }).catch(() => { msg.textContent = "Couldn't load the check; try again later."; });
     }
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (TURNSTILE_SITEKEY && !token) { msg.textContent = "One moment: the human check is still running."; return; }
+      if (TURNSTILE_SITEKEY && !token) {
+        if (!msg.textContent.startsWith("The human check")) msg.textContent = "One moment: the human check is still running.";
+        return;
+      }
       msg.textContent = "Creating…";
       const r = await signup({ username: user.value.trim(), email: email.value.trim(), password: pass.value, turnstile_token: token }, ICELOG);
       if (!r.ok) { msg.textContent = r.error; if (window.turnstile) { window.turnstile.reset(human); token = null; } return; }
@@ -1521,6 +1563,16 @@ function renderPanel(id, statusText) {
   const panel = $("panel");
   panel.replaceChildren();
   const props = (layers.get(id) || {}).feature?.properties || {};
+  // The number a skater needs first: the estimated ice, and why the lake has its color.
+  // Marshes and rivers have no ice model.
+  if (!(d.kind === "marsh" || d.kind === "river") && (typeof d.thickness_cm === "number" || d.reason)) {
+    const ice = typeof d.thickness_cm === "number"
+      ? (d.thickness_cm > 0 ? `Ice about ${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet") : null;
+    const line = el("div", { class: "ice-line" });
+    if (ice) line.append(el("b", { text: ice }), el("span", { class: "meta", text: " estimate, not a measurement" }));
+    if (d.reason) line.append(el("details", { class: "why" }, el("summary", { text: "Why this color?" }), el("p", { class: "meta", text: d.reason })));
+    panel.append(line);
+  }
   {
     // What we last saw and when, then size and depth.
     let size = evidenceLine(d, status.run_date).text;
@@ -2102,8 +2154,15 @@ async function paintMe() {
     const r = await account.me(ICELOG).catch(() => null);
     if (r && r.status === 200) avatar = r.data.avatar;
   }
-  btn.replaceChildren(avatarEl(avatarUrl(WORKER_URL, avatar), d ? d.name : "", 28));
-  btn.setAttribute("aria-label", d ? `Account: ${d.name}` : "Account and invites");
+  // Logged out: a person outline, not "?", which reads as help.
+  if (d) btn.replaceChildren(avatarEl(avatarUrl(WORKER_URL, avatar), d.name, 28));
+  else {
+    const box = el("span", { class: "avatar avatar-none", style: "width:28px;height:28px" });
+    box.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" '
+      + 'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    btn.replaceChildren(box);
+  }
+  btn.setAttribute("aria-label", d ? `Account: ${d.name}` : "Log in or sign up");
 }
 
 // Learn more: the grade scale, how the forecast works, field logs, the glossary and

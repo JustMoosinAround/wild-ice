@@ -107,9 +107,15 @@ function lakePicker(opts) {
 
 export function renderUpload(mount, opts) {
   if (!opts.joined) {
+    // What a report takes, so people know before they sign up.
     mount.replaceChildren(el("h2", { text: "Report a trip" }),
-      el("p", { class: "meta", text: "Join to post trip reports, photos and tracks." }),
-      el("button", { type: "button", class: "act", text: "Join Wild Ice", onclick: opts.onJoin }));
+      el("p", { class: "meta", text: "A report takes a minute and tells everyone what the ice is really like:" }),
+      el("ul", { class: "report-preview" },
+        el("li", {}, el("b", { text: "Grade: " }), "A to F for the skating, plus any hazards you saw"),
+        el("li", {}, el("b", { text: "Photo: " }), "optional, from your phone"),
+        el("li", {}, el("b", { text: "Note: " }), "a line or two, and ice thickness if you drilled"),
+        el("li", {}, el("b", { text: "Or a track: " }), "a GPX or FIT file, a Strava or Garmin link, or a photo of a field log page")),
+      el("button", { type: "button", class: "act on", text: "Join Wild Ice to post", onclick: opts.onJoin }));
     return;
   }
   const list = el("div", { class: "uploads" });
