@@ -49,7 +49,12 @@ export function lakeIdOf(it) {
 
 function postedAt(it) {
   const iso = it.kind === "trip" ? it.report.created_at : it.kind === "comment" ? it.comment.created_at : null;
-  return Date.parse(iso || `${it.day}T21:00:00Z`); // photo posts: noon in Alaska that day
+  const posted = Date.parse(iso || `${it.day}T21:00:00Z`); // photo posts: noon in Alaska that day
+  // A trip is as old as the ice it describes: one logged weeks late (or in a batch) ages
+  // from the end of the day skated (midnight in Alaska), not from when it was posted.
+  if (it.kind !== "trip" || !it.day) return posted;
+  const skated = Date.parse(`${it.day}T09:00:00Z`) + 86400_000;
+  return Number.isNaN(skated) ? posted : Math.min(posted, skated);
 }
 
 // Hot, Reddit/Hacker News style: (kudos + replies + 1) / (age in hours + 2)^1.5.

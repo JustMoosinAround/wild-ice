@@ -76,6 +76,13 @@ test("sortFeed: hot reorders, new keeps the order given", () => {
   assert.deepEqual(sortFeed(tie, "hot", { "report:y": { count: 3 } }, NOW).map((i) => i.report.id), ["y", "x"]);
 });
 
+test("hot ranks a trip by the day skated, not when it was posted", () => {
+  // logged late (a batch of old trips posted today) vs. a fresh trip posted a day ago
+  const late = { kind: "trip", day: "2026-11-12", report: { id: "late", lake_id: "pm", created_at: "2026-12-17T19:00:00Z", kudos: 0 } };
+  const fresh = trip("fresh", "pm", "2026-12-16T20:00:00Z");
+  assert.deepEqual(sortFeed([late, fresh], "hot", {}, NOW).map((i) => i.report.id), ["fresh", "late"]);
+});
+
 test("inArea keeps posts whose lake is in view and drops ones with no point", () => {
   const pts = { in: [-149.9, 61.2], out: [-151, 60.5] };
   const items = [trip("1", "in", "2026-12-17T19:00:00Z"), trip("2", "out", "2026-12-17T19:00:00Z"), trip("3", "none", "2026-12-17T19:00:00Z")];

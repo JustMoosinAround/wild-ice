@@ -909,3 +909,17 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .learn-sec p, .learn-sec li { font-size: 14px; color: #b9ced5; }
 .learn-sec ul, .learn-sec ol { padding-left: 20px; margin: 6px 0; }
 .learn-prints a { font-weight: 600; }
+/* Zoomed out with a strict filter: how many lakes match and a way to them */
+.filter-hint { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 810; display: flex; gap: 10px;
+  align-items: center; white-space: nowrap; background: rgba(11, 26, 32, .92); color: #e6f1f4; border-radius: 999px;
+  padding: 8px 14px; font-size: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.filter-hint .linkish { font-weight: 600; }
+/* Lake page: estimated ice and why the lake has its color, right under the name */
+.ice-line { margin: 4px 0 8px; }
+.ice-line b { font-size: 17px; }
+.ice-line .why summary { cursor: pointer; color: var(--accent, #5fc4d6); font-size: 14px; margin-top: 4px; }
+.ice-line .why p { margin: 6px 0 0; }
+.past-seasons summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; }
+.avatar-none { display: inline-flex; align-items: center; justify-content: center; }
+.report-preview { margin: 8px 0 16px; padding-left: 20px; line-height: 1.5; }
+.report-preview li { margin: 4px 0; }
