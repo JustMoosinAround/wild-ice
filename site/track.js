@@ -236,17 +236,28 @@ export function spotFeature(sp) {
     geometry: { type: "Polygon", coordinates: [[[w - px, s - py], [e + px, s - py], [e + px, n + py], [w - px, n + py], [w - px, s - py]]] } };
 }
 
+// Privacy: off the lake, nothing within this distance of where a track starts or ends
+// leaves the phone, so the heatmap never shows the way to someone's door.
+export const PRIVATE_END_M = 400;
+
+function distM(a, b) {
+  const y = (b.lat - a.lat) * 111320, x = (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180);
+  return Math.hypot(x, y);
+}
+
 // What a stored track keeps: at most `max` points ([lat, lon, unix seconds], 5 decimals,
-// ~1 m), and the runs of points on the lake ([first, last] indexes) for the heatmap.
-// geometry: the lake's polygon, or null (a spot: no on-ice runs, so not on the heatmap).
+// ~1 m) without its private ends, and the runs of points on the lake ([first, last]
+// indexes) for the heatmap. geometry: the lake's polygon, or null (a spot: no on-ice runs).
 export function packTrack(points, geometry, max = 2000) {
   const step = Math.max(1, Math.ceil(points.length / max));
-  const kept = points.filter((_, i) => i % step === 0);
+  const polys = geometry ? rings(geometry) : [];
+  const on = polys.length ? lakeIndex(polys, bbox(polys)) : () => false;
+  const first = points[0], last = points[points.length - 1];
+  const kept = points.filter((p, i) => i % step === 0
+    && (on(p.lat, p.lon) || (distM(first, p) >= PRIVATE_END_M && distM(last, p) >= PRIVATE_END_M)));
   const pts = kept.map((p) => [Math.round(p.lat * 1e5) / 1e5, Math.round(p.lon * 1e5) / 1e5, Math.round(p.t / 1000)]);
   const ice = [];
-  const polys = geometry ? rings(geometry) : [];
   if (polys.length) {
-    const on = lakeIndex(polys, bbox(polys));
     let start = -1;
     kept.forEach((p, i) => {
       const inside = on(p.lat, p.lon);
@@ -255,5 +266,6 @@ export function packTrack(points, geometry, max = 2000) {
     });
     if (start >= 0 && kept.length - 1 > start) ice.push([start, kept.length - 1]);
   }
-  return { pts, ice };
+  // Nothing left once the private ends are off (a short track near home): no track.
+  return pts.length < 2 ? null : { pts, ice, trimmed: true }; // trimmed: the server needn't trim it again
 }

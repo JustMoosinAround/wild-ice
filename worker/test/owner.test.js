@@ -66,7 +66,8 @@ describe("calibration results", () => {
 
 describe("tracks and the heatmap", () => {
   // ~54 m pieces: a walk on (60 s), skating (10 s each), a walk off (60 s), then a GPS gap
-  const track = { pts: [[61.0, -150.002, 0], [61.0, -150.001, 60], [61.0, -150.0, 70], [61.0, -149.999, 80], [61.0005, -149.998, 140], [61.5, -149.5, 200]], ice: [[1, 3]] };
+  // trimmed: the app already took off the private ends (site/track.js packTrack)
+  const track = { pts: [[61.0, -150.002, 0], [61.0, -150.001, 60], [61.0, -150.0, 70], [61.0, -149.999, 80], [61.0005, -149.998, 140], [61.5, -149.5, 200]], ice: [[1, 3]], trimmed: true };
   const rep = (extra = {}) => ({ idem_key: crypto.randomUUID(), lake_id: "w123", rating: "skated", track_minutes: 30,
     gps: { lat: 61, lon: -150, source: "device" }, track, ...extra });
   it("keeps the whole track; the heatmap draws every piece, approach included, but not across GPS gaps", async () => {
@@ -92,6 +93,29 @@ describe("tracks and the heatmap", () => {
     const heat = (await (await call("GET", "/api/heat")).json()).segs;
     expect(heat).toHaveLength(2);
     expect(heat.every(([, lon1, , lon2]) => lon1 <= -150 && lon2 <= -150)).toBe(true);
+  });
+  it("takes the private ends off a track the app didn't trim, and off tracks stored before the rule", async () => {
+    const fk = await friend(await owner(), "Pat");
+    // ~1.5 km walk in from home (54 m steps), skate 3 pieces, ~1.5 km walk back out
+    const pts = [];
+    for (let i = 0; i < 28; i++) pts.push([61.0, -150.03 + i * 0.001, i * 40]);
+    const on = pts.length;
+    for (let i = 0; i < 4; i++) pts.push([61.0, -150.002 + i * 0.001, 1200 + i * 10]);
+    for (let i = 1; i <= 28; i++) pts.push([61.0, -149.999 + i * 0.001, 1300 + i * 40]);
+    const r = await (await call("POST", "/api/reports", { body: rep({ track: { pts, ice: [[on, on + 3]] } }), token: fk })).json();
+    const kept = JSON.parse(await env.DB.prepare("SELECT pts FROM tracks WHERE report_id = ?").bind(r.id).first("pts"));
+    const far = (p) => Math.abs(p[1] - pts[0][1]) * 111320 * Math.cos(61 * Math.PI / 180) >= 400
+      && Math.abs(p[1] - pts[pts.length - 1][1]) * 111320 * Math.cos(61 * Math.PI / 180) >= 400;
+    expect(kept.length).toBeLessThan(pts.length);
+    expect(kept.every((p) => far(p) || (p[1] >= -150.002 && p[1] <= -149.999))).toBe(true);
+    expect(kept.some((p) => p[1] < -150.01)).toBe(true); // the rest of the approach stays
+    // a track stored before the rule, untrimmed, is trimmed when the heatmap is built
+    await env.DB.prepare("UPDATE tracks SET pts = ?, ice = ?, created_at = '2026-12-01T00:00:00Z' WHERE report_id = ?")
+      .bind(JSON.stringify(pts), JSON.stringify([[on, on + 3]]), r.id).run();
+    await env.PHOTOS.delete("heat:v4");
+    const heat = (await (await call("GET", "/api/heat")).json()).segs;
+    expect(heat.length).toBeGreaterThan(3);
+    expect(heat.every(([, lon1, , lon2]) => far([0, lon1]) || far([0, lon2]) || (lon1 >= -150.0021 && lon2 <= -149.9989))).toBe(true);
   });
   it("never keeps a Strava track", async () => {
     const fk = await friend(await owner(), "Pat");

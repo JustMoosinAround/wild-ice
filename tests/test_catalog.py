@@ -4,6 +4,7 @@ from pathlib import Path
 
 import osm2geojson
 import pytest
+from shapely.geometry import shape
 
 from wildice.catalog import build_catalog, load_catalog, min_acres_near_road, write_catalog
 from wildice.config import load_config
@@ -103,6 +104,25 @@ def test_catalog_roundtrip_null_interior(tmp_path):
     write_catalog(lakes, p)
     assert load_catalog(p) == lakes
 
+
+def test_catalog_writes_a_smaller_map_copy(tmp_path, layers, cfg):
+    lakes = build_catalog(*layers, replace(cfg, pinned=("w1003",)))
+    p = tmp_path / "lakes.geojson"
+    write_catalog(lakes, p)
+    full, small = json.loads(p.read_text()), json.loads((tmp_path / "lakes.map.geojson").read_text())
+    assert [f["properties"]["id"] for f in small["features"]] == [l.id for l in lakes]
+    for a, b in zip(full["features"], small["features"]):
+        assert b["properties"]["name"] == a["properties"]["name"]
+        assert abs(b["properties"]["lat"] - a["properties"]["lat"]) < 1e-5
+        assert shape(b["geometry"]).area == pytest.approx(shape(a["geometry"]).area, rel=0.05)
+
+
+def test_site_map_copy_matches_the_catalog():
+    # The app draws lakes.map.geojson; it must list the same lakes as the catalog.
+    root = Path(__file__).resolve().parents[1] / "site" / "data"
+    full = json.loads((root / "lakes.geojson").read_text())
+    small = json.loads((root / "lakes.map.geojson").read_text())
+    assert [f["properties"]["id"] for f in small["features"]] == [f["properties"]["id"] for f in full["features"]]
 
 
 def test_min_acres_slides_with_road_distance(cfg):

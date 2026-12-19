@@ -2,6 +2,10 @@
 import { HttpError, json, now, readJson } from "./http.js";
 import { phoneLabel } from "./account.js";
 import { verifyTurnstile } from "./comments.js";
+import { clearHeat } from "./tracks.js";
+
+// An unused invite or new-phone link stops working after this many days.
+export const INVITE_DAYS = 30;
 
 export async function hash(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -108,6 +112,9 @@ export async function redeem(env, request) {
   const codeHash = await hash(body.code);
   const inv = await env.DB.prepare("SELECT * FROM invites WHERE code_hash = ?").bind(codeHash).first();
   if (!inv) throw new HttpError(404, "Unknown invite");
+  if (!inv.used_at && Date.parse(inv.created_at) < Date.now() - INVITE_DAYS * 86400e3) {
+    throw new HttpError(410, "This link has expired. Ask for a new one");
+  }
   if (!inv.friend_id && !inv.used_at) await checkNameFree(env, cleanName(body.name, inv.name || "Skater"));
   // Claim the invite atomically: a second redeem (or a race) finds used_at set.
   const claim = await env.DB.prepare(
@@ -162,6 +169,7 @@ export async function revoke(env, request, friendId) {
     "UPDATE friends SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
   ).bind(now(), friendId).run();
   if (r.meta.changes !== 1) throw new HttpError(404, "No such friend");
+  await clearHeat(env); // their tracks leave the heatmap now, not when the cache runs out
   return json({ ok: true });
 }
 

@@ -10,7 +10,13 @@ const MAX_GAP_M = 500;      // a longer jump is a GPS gap: no line across it
 const PACE_WINDOW_S = 60;   // speed is judged over about a minute, so a red light isn't "on foot"
 const FOOT_MS = 6;          // off the lake, faster than ~22 km/h is a car, not the approach
 const SKATE_MS = 12;        // a track with no lake runs (a spot): faster than ~43 km/h is a car
-const HEAT_KEY = "heat:v3";
+const HEAT_KEY = "heat:v4";
+// Privacy: off the lake, nothing within this distance of a track's start or end is drawn.
+// The app trims this before upload (site/track.js PRIVATE_END_M) and says so; any other
+// upload is trimmed here before it's stored. Tracks stored before this rule are trimmed
+// when the heatmap is built.
+const PRIVATE_END_M = 400;
+const TRIM_RULE_FROM = "2026-12-19";
 
 function num(v) { return typeof v === "number" && Number.isFinite(v); }
 
@@ -27,10 +33,26 @@ export function validateTrack(t) {
     if (!Array.isArray(r) || r.length !== 2 || !Number.isInteger(r[0]) || !Number.isInteger(r[1])
         || r[0] < 0 || r[1] < r[0] || r[1] >= t.pts.length) bad("Bad track runs");
   }
-  return { pts: t.pts, ice: t.ice };
+  return { pts: t.pts, ice: t.ice, trimmed: t.trimmed === true };
+}
+
+// The track without its private ends: off the lake, no point within PRIVATE_END_M of
+// where it starts or ends. On-ice points always stay, so the runs keep their shape.
+export function trimEnds(pts, ice) {
+  const onIce = new Array(pts.length).fill(false);
+  for (const [a, b] of ice) for (let i = a; i <= b; i++) onIce[i] = true;
+  const first = pts[0], last = pts[pts.length - 1];
+  const at = new Array(pts.length).fill(-1);
+  const out = [];
+  pts.forEach((p, i) => {
+    if (onIce[i] || (gapM(first, p) >= PRIVATE_END_M && gapM(last, p) >= PRIVATE_END_M)) { at[i] = out.length; out.push(p); }
+  });
+  return { pts: out, ice: ice.map(([a, b]) => [at[a], at[b]]) };
 }
 
 export async function saveTrack(env, reportId, friendId, lakeId, day, track) {
+  if (!track.trimmed) track = trimEnds(track.pts, track.ice);
+  if (track.pts.length < 2) return; // nothing left but the private ends
   await env.DB.prepare(
     "INSERT OR IGNORE INTO tracks (report_id, friend_id, lake_id, day, pts, ice, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
   ).bind(reportId, friendId, lakeId, day, JSON.stringify(track.pts), JSON.stringify(track.ice), now()).run();
@@ -39,6 +61,11 @@ export async function saveTrack(env, reportId, friendId, lakeId, day, track) {
 
 export async function dropTracks(env, where, value) {
   await env.DB.prepare(`DELETE FROM tracks WHERE ${where} = ?`).bind(value).run();
+  await clearHeat(env);
+}
+
+// The heatmap is cached; anything that removes tracks clears it so it's rebuilt.
+export async function clearHeat(env) {
   await env.PHOTOS.delete(HEAT_KEY);
 }
 
@@ -49,11 +76,14 @@ export async function getHeat(env) {
   const cached = await env.PHOTOS.get(HEAT_KEY);
   if (cached) return json(JSON.parse(cached));
   const { results } = await env.DB.prepare(
-    `SELECT t.pts, t.ice FROM tracks t JOIN friends f ON f.id = t.friend_id WHERE f.revoked_at IS NULL`).all();
+    `SELECT t.pts, t.ice, t.created_at FROM tracks t JOIN friends f ON f.id = t.friend_id WHERE f.revoked_at IS NULL`).all();
   const segs = new Map();
   const snap = ([lat, lon]) => [Math.round(lat / SNAP_LAT), Math.round(lon / SNAP_LON)];
   for (const row of results) {
-    const pts = JSON.parse(row.pts), keep = heatPieces(pts, JSON.parse(row.ice || "[]"));
+    let pts = JSON.parse(row.pts), ice = JSON.parse(row.ice || "[]");
+    if (row.created_at < TRIM_RULE_FROM) ({ pts, ice } = trimEnds(pts, ice));
+    if (pts.length < 2) continue;
+    const keep = heatPieces(pts, ice);
     let last = -1;
     for (let i = 0; i < pts.length; i++) {
       if (last < 0) { last = i; continue; }

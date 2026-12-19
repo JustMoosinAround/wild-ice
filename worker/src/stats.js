@@ -1,15 +1,25 @@
 // Anonymous usage counts: installed copies of the app and a few daily tallies.
 import { requireOwner } from "./auth.js";
 import { HttpError, json, now, readJson } from "./http.js";
+import { addHit, recentHits } from "./login.js";
 
 const PLATFORMS = new Set(["ios", "android", "desktop", "other"]);
 const TALLIES = new Set(["get_app_click", "app_open"]);
+const NEW_INSTALLS_PER_DAY = 5;
 
 // The installed app says hello once a day: {id, platform}. The id is random, made by the app.
 export async function ping(env, request) {
   const body = await readJson(request);
   if (typeof body.id !== "string" || !/^[\w-]{16,64}$/.test(body.id)) throw new HttpError(400, "Bad id");
   const platform = PLATFORMS.has(body.platform) ? body.platform : "other";
+  // A new install id counts once; past NEW_INSTALLS_PER_DAY from one connection, new ids
+  // are ignored, so nobody can pad the install count from a script.
+  const known = await env.DB.prepare("SELECT 1 FROM installs WHERE id = ?").bind(body.id).first();
+  if (!known) {
+    const key = `install:${request.headers.get("CF-Connecting-IP") || ""}`;
+    if (await recentHits(env, key, 24) >= NEW_INSTALLS_PER_DAY) return json({ ok: true });
+    await addHit(env, key);
+  }
   const t = now();
   await env.DB.prepare(
     `INSERT INTO installs (id, platform, first_seen, last_seen) VALUES (?, ?, ?, ?)

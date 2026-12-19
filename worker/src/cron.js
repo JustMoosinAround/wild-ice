@@ -53,7 +53,14 @@ async function remind(env) {
   await env.PHOTOS.put("meta:last_reminder", new Date().toISOString());
 }
 
+// Rate-limit counters (wrong passwords, reset emails, new installs) older than two days
+// count for nothing; drop them so the table stays small.
+async function cleanHits(env) {
+  await env.DB.prepare("DELETE FROM login_fails WHERE at < ?").bind(ago(2)).run();
+}
+
 export async function scheduled(controller, env, ctx) {
+  await cleanHits(env);
   await cleanPhotos(env);
   await remind(env);
 }

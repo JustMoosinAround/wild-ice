@@ -11,6 +11,29 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const FAILS_PER_HOUR = 10;
 const SIGNUPS_PER_DAY = 3;
 const RESET_HOURS = 2;
+const FORGOT_PER_HOUR_IP = 5;     // reset emails asked for from one connection
+const FORGOT_PER_HOUR_EMAIL = 3;  // and to one address (the rest are skipped quietly)
+
+// A simple counter of recent tries under a key (login_fails holds them all: wrong
+// passwords, reset emails, new installs). Only hashes of the key are kept.
+export async function recentHits(env, key, hours = 1) {
+  const since = new Date(Date.now() - hours * 3600e3).toISOString();
+  return env.DB.prepare("SELECT COUNT(*) AS n FROM login_fails WHERE key_hash = ? AND at > ?").bind(await hash(key), since).first("n");
+}
+export async function addHit(env, key) {
+  await env.DB.prepare("INSERT INTO login_fails (key_hash, at) VALUES (?, ?)").bind(await hash(key), now()).run();
+}
+
+// Signs out every phone of this member, except the one key given (if any).
+async function dropDevices(env, friendId, keepKey = null) {
+  if (keepKey) {
+    await env.DB.prepare("DELETE FROM devices WHERE friend_id = ? AND key_hash != ?").bind(friendId, await hash(keepKey)).run();
+  } else {
+    await env.DB.prepare("DELETE FROM devices WHERE friend_id = ?").bind(friendId).run();
+  }
+}
+// Hashed once, then reused so a login for an unknown name costs the same time as a real one.
+let dummySalt = null;
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -88,7 +111,10 @@ export async function login(env, request) {
   if (fails >= FAILS_PER_HOUR) throw new HttpError(429, "Too many tries. Wait an hour or reset your password");
   const f = await env.DB.prepare(
     "SELECT * FROM friends WHERE (lower(username) = lower(?) OR lower(email) = lower(?)) AND revoked_at IS NULL").bind(who, who).first();
-  const ok = f && f.pass_hash && same((await hashPassword(b.password, f.pass_salt)).hash, f.pass_hash);
+  // Always run the slow hash, even for an unknown name: same answer, same time.
+  dummySalt ||= (await hashPassword("not-a-password")).salt;
+  const tried = await hashPassword(b.password, f?.pass_hash ? f.pass_salt : dummySalt);
+  const ok = Boolean(f && f.pass_hash && same(tried.hash, f.pass_hash));
   if (!ok) {
     await env.DB.prepare("INSERT INTO login_fails (key_hash, at) VALUES (?, ?)").bind(failKey, now()).run();
     throw new HttpError(401, "Wrong username or password");
@@ -113,6 +139,8 @@ export async function setLogin(env, request) {
   const p = password ? await hashPassword(password) : { hash: f.pass_hash, salt: f.pass_salt };
   await env.DB.prepare("UPDATE friends SET username = ?, email = ?, pass_hash = ?, pass_salt = ? WHERE id = ?")
     .bind(username, email, p.hash, p.salt, me.id).run();
+  // A changed password signs out every other phone (in case someone else had it).
+  if (password && f.pass_hash) await dropDevices(env, me.id, (request.headers.get("Authorization") || "").replace(/^Bearer /, ""));
   return json({ username, email });
 }
 
@@ -134,7 +162,13 @@ async function makeReset(env, friendId) {
 export async function forgot(env, request) {
   const b = await readJson(request);
   const email = typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
-  const f = email ? await env.DB.prepare("SELECT id, name FROM friends WHERE lower(email) = ? AND revoked_at IS NULL").bind(email).first() : null;
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (await recentHits(env, `forgot:ip:${ip}`) >= FORGOT_PER_HOUR_IP) throw new HttpError(429, "Too many tries. Wait an hour and try again");
+  await addHit(env, `forgot:ip:${ip}`);
+  // One address gets a few emails an hour at most; past that, the same answer and no email.
+  const flooded = email && await recentHits(env, `forgot:email:${email}`) >= FORGOT_PER_HOUR_EMAIL;
+  if (email && !flooded) await addHit(env, `forgot:email:${email}`);
+  const f = email && !flooded ? await env.DB.prepare("SELECT id, name FROM friends WHERE lower(email) = ? AND revoked_at IS NULL").bind(email).first() : null;
   if (f && env.RESEND_API_KEY && env.MAIL_FROM) {
     const link = await makeReset(env, f.id);
     await fetch("https://api.resend.com/emails", { method: "POST",
@@ -153,9 +187,13 @@ export async function reset(env, request) {
   const th = await hash(b.token);
   const r = await env.DB.prepare("SELECT * FROM password_resets WHERE token_hash = ?").bind(th).first();
   if (!r || r.used_at || r.expires_at < now()) throw new HttpError(410, "This link has expired. Ask for a new one");
-  await env.DB.prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ?").bind(now(), th).run();
+  // Claim the link atomically: a second use (or a race) finds used_at set.
+  const claim = await env.DB.prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL").bind(now(), th).run();
+  if (claim.meta.changes !== 1) throw new HttpError(410, "This link has expired. Ask for a new one");
   const p = await hashPassword(password);
   await env.DB.prepare("UPDATE friends SET pass_hash = ?, pass_salt = ? WHERE id = ?").bind(p.hash, p.salt, r.friend_id).run();
+  // A reset signs out every phone: whoever had the old password loses access.
+  await dropDevices(env, r.friend_id);
   const f = await env.DB.prepare("SELECT name, role FROM friends WHERE id = ?").bind(r.friend_id).first();
   return json({ device_key: await newDevice(env, request, r.friend_id), name: f.name, role: f.role });
 }

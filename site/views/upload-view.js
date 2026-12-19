@@ -132,7 +132,7 @@ export function renderUpload(mount, opts) {
     linkBox(opts),
     opts.strava ? stravaBox(opts, list) : null,
     el("h3", { text: "Or pick a file" }),
-    el("p", { class: "meta", text: "GPX or FIT. Your track stays on your phone." }),
+    el("p", { class: "meta", text: "GPX or FIT. The track goes on the skating heatmap, minus about a quarter mile at each end so your start and finish never show." }),
     el("label", { class: "act file-label", for: "track-file", text: "Choose track files" }), input, list,
     opts.page ? pageCard(opts) : null].filter(Boolean));
 }
@@ -327,7 +327,7 @@ function trackCard(file, getPoints, opts, via) {
       ...[["skated", "Skateable"], ["rough", "Rough ice"]].map(([r, t]) => el("button", { type: "button",
         class: "act" + (r === rating ? " sel" : ""), text: t, onclick: () => { rating = r; redraw(); } })));
     const send = el("button", { type: "button", class: "act on", text: "Post trip report", onclick: () => {
-      // The track is kept (for the heatmap, start to finish); Strava's are never kept.
+      // The track is kept for the heatmap, less its private ends; Strava's are never kept.
       const geom = opts.features.find((f) => f.properties.id === pick.lakeId)?.geometry || null;
       const track = via === "strava" ? null : packTrack(points, geom);
       opts.queue(makeReport({ lakeId: pick.lakeId, rating, grade, story: note.value, day: pick.day,
@@ -349,7 +349,7 @@ function trackCard(file, getPoints, opts, via) {
       card.replaceChildren(...posted.map((t) => el("p", { class: "meta", text: `Posted: ${t}.` })),
         el("b", { text: `${pick.name || pick.lakeId}` }),
         el("p", { class: "meta", text: `${shortDate(pick.day)} · ${pick.minutes} min` }),
-        pickers, ratings, gradeSel, note, send, msg);
+        ...(pickers ? [pickers] : []), ratings, gradeSel, note, send, msg);
       if (pickers) [...pickers.children].forEach((b, i) => b.classList.toggle("sel", matches[i] === pick));
       [...ratings.children].forEach((b, i) => b.classList.toggle("sel", ["skated", "rough"][i] === rating));
     }

@@ -197,6 +197,49 @@ def write_catalog(lakes: list[Lake], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"type": "FeatureCollection", "features": features}),
                     encoding="utf-8", newline="\n")
+    write_map_catalog(lakes, map_path(path))
+
+
+# The map's copy (lakes.map.geojson beside the catalog): coordinates to 5 decimals (~1 m)
+# and outlines simplified by ~1 m, about a sixth of the download. Only the app reads it;
+# the model keeps using the full catalog, so forecasts don't change.
+MAP_TOLERANCE_DEG = 1e-5
+MAP_DIGITS = 5
+
+
+def _round_coords(c):
+    if isinstance(c[0], (int, float)):
+        return [round(c[0], MAP_DIGITS), round(c[1], MAP_DIGITS)]
+    return [_round_coords(x) for x in c]
+
+
+def _map_props(props: dict) -> dict:
+    out = {}
+    for k, v in props.items():
+        if isinstance(v, float):
+            v = round(v, MAP_DIGITS if k in ("lat", "lon") else 3)
+        out[k] = v
+    return out
+
+
+def map_path(path: Path) -> Path:
+    path = Path(path)
+    return path.with_name(path.name.replace(".geojson", ".map.geojson"))
+
+
+def write_map_catalog(lakes: list[Lake], path: Path) -> None:
+    features = []
+    for lake in lakes:
+        geometry = None  # too narrow for an interior: no outline, as in the catalog
+        if lake.interior:
+            g = shape(lake.interior)
+            small = g.simplify(MAP_TOLERANCE_DEG, preserve_topology=True)
+            geom = mapping(small if not small.is_empty else g)
+            geometry = {"type": geom["type"], "coordinates": _round_coords(json.loads(json.dumps(geom["coordinates"])))}
+        props = {k: v for k, v in lake.__dict__.items() if k != "interior"}
+        features.append({"type": "Feature", "geometry": geometry, "properties": _map_props(props)})
+    Path(path).write_text(json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")),
+                          encoding="utf-8", newline="\n")
 
 
 def load_catalog(path: Path) -> list[Lake]:

@@ -1,5 +1,5 @@
 // The account page: name and photo, my reports, my phones, download and delete.
-import { dropTracks } from "./tracks.js";
+import { clearHeat, dropTracks } from "./tracks.js";
 import { checkNameFree, createInvite, hash, newToken, requireDevice } from "./auth.js";
 import { HttpError, json, now, readJson } from "./http.js";
 import { decodePhoto } from "./reports.js";
@@ -114,7 +114,6 @@ export async function deleteMe(env, request) {
   if (who.role === "owner") throw new HttpError(400, "The owner account can't be deleted");
   const avatar = await env.DB.prepare("SELECT avatar_id FROM friends WHERE id = ?").bind(who.id).first("avatar_id");
   if (avatar) await env.PHOTOS.delete(`avatar:${avatar}`);
-  await env.PHOTOS.delete("heat:v1");
   await env.DB.batch([
     env.DB.prepare("UPDATE friends SET name = ?, avatar_id = NULL, username = NULL, email = NULL, pass_hash = NULL, pass_salt = NULL, revoked_at = ? WHERE id = ?").bind(FORMER, now(), who.id),
     env.DB.prepare("UPDATE comments SET name = ? WHERE friend_id = ?").bind(FORMER, who.id),
@@ -124,5 +123,6 @@ export async function deleteMe(env, request) {
     env.DB.prepare("DELETE FROM tracks WHERE friend_id = ?").bind(who.id), // a deleted account's tracks go too
     env.DB.prepare("DELETE FROM invites WHERE friend_id = ? AND used_at IS NULL").bind(who.id),
   ]);
+  await clearHeat(env); // after the tracks are gone, so the rebuilt map leaves them out
   return json({ ok: true });
 }
