@@ -786,6 +786,24 @@ function todayLocal() {
     timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
 }
+// From the Report tab: the lake's page, scrolled to its grade buttons (they sit below
+// the photo, the ice line and the map). The graph and photos load after, pushing them
+// down, so keep them in view for a moment, unless the skater scrolls first.
+function reportOn(id) {
+  openLake(id, true);
+  const panel = $("panel"), box = panel.querySelector(".report");
+  if (!box) return;
+  const keep = () => box.scrollIntoView({ block: "center" });
+  keep();
+  box.querySelector("button")?.focus({ preventScroll: true });
+  const ro = new ResizeObserver(keep);
+  for (const c of panel.children) ro.observe(c);
+  const stop = () => { ro.disconnect(); panel.removeEventListener("wheel", stop); panel.removeEventListener("touchstart", stop); };
+  panel.addEventListener("wheel", stop, { passive: true });
+  panel.addEventListener("touchstart", stop, { passive: true });
+  setTimeout(stop, 2500);
+}
+
 
 function readReported() {
   try { return JSON.parse(store.getItem(REPORTED_KEY) || "{}") || {}; } catch { return {}; }
@@ -1028,13 +1046,18 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
   box.append(el("h4", { text: "Trip reports" }), trips, topics, el("h4", { text: "Comments" }), list, commentForm(id, list));
   if (WORKER_URL && !VIEW_ONLY) renderLakeTopics(topics, id, forumOpts());
   if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt("Join Wild Ice to post ice reports and photos"));
-  loadLake(id, ICELOG).then(({ comments, photos: ph, reports = [] }) => {
+  loadLake(id, ICELOG).catch(() => null).then((got) => {
     if (!box.isConnected) return;
     // The newest skater photo leads the page right away (the daily run catches up later).
     if (hero && ph && ph.length) {
       const d = info(id) || {};
       const lead = leadPicture({ ...d, cover: ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : null },
         { public_id: ph[0].public_id, day: String(ph[0].created_at || "").slice(0, 10) || null });
+    if (!got) { // no signal, or the server is down
+      for (const l of [trips, list]) l.replaceChildren(el("li", { class: "meta", text: "Couldn't load. Try again later." }));
+      return;
+    }
+    const { comments, photos: ph, reports = [] } = got;
       const src = pictureSrc(lead, id);
       let img = hero.querySelector(".hero-photo");
       if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }
@@ -1583,7 +1606,7 @@ function renderPanel(id, statusText) {
     // What we last saw and when, then size and depth.
     let size = evidenceLine(d, status.run_date).text;
     if (props.area_acres) size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
-    if (props.depth_m) size += " · " + Math.round(props.depth_m) + " m deep";
+    if (props.depth_m) size += " · " + Math.round(props.depth_m * 3.281) + " ft deep";
     const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
       ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Copernicus ↗" }) : null;
     panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
@@ -1995,7 +2018,7 @@ function renderTab() {
   } else if (tab === "report") {
     renderUpload($("upload-view"), { joined: canLog(),
       lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed)),
-      openLake: (id) => openLake(id, true), features: [...features, ...spotFeatures], storage: store,
+      openLake: reportOn, features: [...features, ...spotFeatures], storage: store,
       sharedLink: takeShared(),
       page: WORKER_URL ? {
         lakes: () => {
@@ -2456,7 +2479,8 @@ function showInviteLink(out, url, text) {
 
 async function load() {
   const [g, s] = await Promise.all([
-    fetch("data/lakes.geojson").then((r) => { if (!r.ok) throw new Error("lakes"); return r.json(); }),
+    // The map's copy of the catalog (rounded, outlines simplified ~1 m): a sixth of the download.
+    fetch("data/lakes.map.geojson").then((r) => { if (!r.ok) throw new Error("lakes"); return r.json(); }),
     fetch("data/status.json").then((r) => { if (!r.ok) throw new Error("status"); return r.json(); }),
   ]);
   features = g.features;

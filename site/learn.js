@@ -35,7 +35,7 @@ export const METHOD = [
   { term: "Skater reports", text: "A report overrides the model. Skated keeps a lake skateable until snow covers it. Snow keeps it snow covered until a satellite sees dark ice. Open water starts the ice estimate over.",
     more: [
       "Location keeps reports honest. A report made on the ice carries where you were, and one from far off the lake is dropped as the wrong lake.",
-      "A GPX or FIT track from your watch is read on your phone to find which lakes you skated and for how long. The track itself never leaves your phone.",
+      "A GPX or FIT track from your watch is read on your phone to find which lakes you skated and for how long. The track is added to the skating heatmap, minus about a quarter mile at each end, so where you started and finished never shows. Tracks from Strava are never kept.",
       "Measurements from a field log page, like ice depth, snow and water temperature, don't change today's colors yet. They're saved to tune the model: how fast water cools, how fast ice grows, and when snow and thaw reset the surface.",
       "Past trips set the crack check. Its 1% line came from comparing satellite photos on days people skated, found snow, or found open water.",
     ],
