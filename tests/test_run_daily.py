@@ -580,7 +580,7 @@ def test_clearing_remembered_past_lookback(tmp_repo, dec20_client):
     w1 = status_of(tmp_repo)["lakes"]["w1"]
     assert w1["label"] == "likely_black_ice"
     assert w1["last_clear_day"] == "2025-12-05"
-    assert "crack network seen on Dec 5 image" in w1["reason"]
+    assert "cracks seen on Dec 5 image" in w1["reason"]
 
 
 def test_s2_history_drops_previous_season(tmp_repo, mocked):
@@ -914,7 +914,7 @@ def test_measured_station_snow_overrides_weather_model(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
     lake = status_of(tmp_repo)["lakes"]["w1"]
     assert lake["label"] == "snow_covered"
-    assert "measured 17 cm new snow at Lakeside 1.0 N (CoCoRaHS)" in lake["reason"]
+    assert "measured 6.5 in new snow at Lakeside 1.0 N (CoCoRaHS)" in lake["reason"]
     assert ntfy_calls(mocked, "alerts-topic") == 0
 
 
@@ -949,7 +949,7 @@ def test_grey_look_with_crack_network_reads_as_skateable(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), client) == 0
     w1 = status_of(tmp_repo)["lakes"]["w1"]
     assert w1["label"] == "likely_black_ice"
-    assert "crack network seen on" in w1["reason"]
+    assert "cracks seen on" in w1["reason"]
     assert [c for c in client.calls if c[0] == "crack"] == [("crack", RUN - timedelta(days=1),
                                                              RUN - timedelta(days=1))]
     # the look is remembered: no second fetch on a rerun
@@ -968,7 +968,7 @@ def test_status_has_explore_fields_from_reports_and_photos(tmp_repo, mocked):
     w1 = status_of(tmp_repo)["lakes"]["w1"]
     assert w1["featured_photo"] == "new"
     assert w1["came_in"] == RUN.isoformat()  # in today, no earlier history
-    assert w1["timeline"][0]["text"] == "Crack network seen"
+    assert w1["timeline"][0]["text"] == "Cracks seen"
 
 
 def test_lake_photo_saved_with_the_thumbnail_and_published(tmp_repo, mocked):

@@ -1,6 +1,7 @@
 // Last-month weather chart for the lake panel: two small panels sharing one x axis.
-//   1. Temperature (C): air low-high band, air mean, estimated water temperature.
-//   2. Ice and snow (cm): estimated ice thickness, daily snowfall.
+//   1. Temperature (°F): air low-high band, air mean, estimated water temperature.
+//   2. Ice and snow (in): estimated ice thickness, daily snowfall.
+// The data files are metric (°C, cm); the chart shows US units.
 // Hover or tap shows every value for that day; a table holds the same numbers.
 
 const NS = "http://www.w3.org/2000/svg";
@@ -38,6 +39,16 @@ function line(xs, ys, cls) {
 }
 
 // One panel: axes, gridlines, marks, crosshair. Returns the svg and a hover hook.
+// The series in US units, one decimal: °C to °F, cm to inches.
+const F = (c) => Math.round((c * 9 / 5 + 32) * 10) / 10;
+const IN = (cm) => Math.round((cm / 2.54) * 10) / 10;
+export function toUS(s) {
+  const f = (k, fn) => (s[k] || []).map(fn);
+  return { ...s, t_min: f("t_min", F), t_max: f("t_max", F), t_mean: f("t_mean", F), water_c: f("water_c", F),
+    ice_cm: f("ice_cm", IN), snow_cm: f("snow_cm", IN) };
+}
+const FREEZING_F = 32;
+
 function panel(s, title, unit, lo, hi, draw, zeroLine) {
   const n = s.day.length;
   const x = (i) => PAD.l + (W - PAD.l - PAD.r) * (n === 1 ? 0.5 : i / (n - 1));
@@ -49,7 +60,7 @@ function panel(s, title, unit, lo, hi, draw, zeroLine) {
     lab.textContent = t + (t === ticks[ticks.length - 1] ? " " + unit : "");
     root.append(lab);
   }
-  if (zeroLine) root.append(svg("line", { x1: PAD.l, x2: W - PAD.r, y1: y(0), y2: y(0), class: "wx-zero" }));
+  if (zeroLine) root.append(svg("line", { x1: PAD.l, x2: W - PAD.r, y1: y(FREEZING_F), y2: y(FREEZING_F), class: "wx-zero" }));
   for (const i of [0, Math.floor((n - 1) / 2), n - 1]) {
     const lab = svg("text", { x: x(i), y: H - 5, class: "wx-tick", "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle" });
     lab.textContent = fmtDay(s.day[i]);
@@ -64,7 +75,7 @@ function panel(s, title, unit, lo, hi, draw, zeroLine) {
 const range = (a) => [Math.min(...a), Math.max(...a)];
 
 // Events to mark on the graph (snow is already the bars). Timeline from status.json.
-const MARK = { "Crack network seen": "mk-crack", "Below-freezing ice on image": "mk-ice", "Dark on image": "mk-dark", "Dark ice on image": "mk-dark", "White (snow) on image": "mk-white",
+const MARK = { "Cracks seen": "mk-crack", "Crack network seen": "mk-crack", "Below-freezing ice on image": "mk-ice", "Dark on image": "mk-dark", "Dark ice on image": "mk-dark", "White (snow) on image": "mk-white",
   "Grey on image": "mk-grey", "Open water on image": "mk-water" };
 export function chartMarkers(timeline) {
   return (timeline || []).filter((e) => e.kind !== "snow").map((e) => ({
@@ -73,13 +84,14 @@ export function chartMarkers(timeline) {
   }));
 }
 
-export function renderWeatherChart(s, mount, markers = []) {
+export function renderWeatherChart(metric, mount, markers = []) {
+  const s = toUS(metric);
   const n = s.day.length;
   if (!n) return;
   const idx = [...Array(n).keys()];
 
-  const [tlo, thi] = range([...s.t_min, ...s.t_max, ...s.water_c, 0]);
-  const temp = panel(s, "Air and estimated water temperature, last " + n + " days", "°C", tlo, thi, (g, x, y) => {
+  const [tlo, thi] = range([...s.t_min, ...s.t_max, ...s.water_c, FREEZING_F]);
+  const temp = panel(s, "Air and estimated water temperature, last " + n + " days", "°F", tlo, thi, (g, x, y) => {
     const band = idx.map((i) => x(i).toFixed(1) + "," + y(s.t_max[i]).toFixed(1))
       .concat(idx.slice().reverse().map((i) => x(i).toFixed(1) + "," + y(s.t_min[i]).toFixed(1)));
     g.append(svg("polygon", { points: band.join(" "), class: "wx-band" }));
@@ -87,8 +99,8 @@ export function renderWeatherChart(s, mount, markers = []) {
     g.append(line(idx.map(x), s.water_c.map(y), "wx-water"));
   }, true);
 
-  const [, ihi] = range([...s.ice_cm, ...s.snow_cm, 5]);
-  const ice = panel(s, "Estimated ice thickness and daily snowfall, last " + n + " days", "cm", 0, ihi, (g, x, y) => {
+  const [, ihi] = range([...s.ice_cm, ...s.snow_cm, 2]);
+  const ice = panel(s, "Estimated ice thickness and daily snowfall, last " + n + " days", "in", 0, ihi, (g, x, y) => {
     const bw = Math.max(2, (W - PAD.l - PAD.r) / n - 2);
     idx.forEach((i) => {
       if (s.snow_cm[i] <= 0) return;
@@ -155,11 +167,11 @@ export function renderWeatherChart(s, mount, markers = []) {
     head.className = "wx-tip-day";
     head.textContent = fmtDay(s.day[i]);
     tip.append(head);
-    row("air mean", s.t_mean[i] + " °C");
-    row("air low / high", s.t_min[i] + " / " + s.t_max[i] + " °C");
-    row("water (est.)", s.water_c[i] + " °C");
-    row("ice (est.)", s.ice_cm[i] + " cm");
-    row("snowfall", s.snow_cm[i] + " cm");
+    row("air mean", s.t_mean[i] + " °F");
+    row("air low / high", s.t_min[i] + " / " + s.t_max[i] + " °F");
+    row("water (est.)", s.water_c[i] + " °F");
+    row("ice (est.)", s.ice_cm[i] + " in");
+    row("snowfall", s.snow_cm[i] + " in");
     for (const m of markers) if (m.day === s.day[i]) { const r = document.createElement("div"); r.textContent = m.text; tip.append(r); }
     tip.hidden = false;
   };
@@ -180,7 +192,7 @@ export function renderWeatherChart(s, mount, markers = []) {
   const table = document.createElement("table");
   table.className = "wx-table";
   const cols = [["Day", null], ["Air low", "t_min"], ["Air high", "t_max"], ["Air mean", "t_mean"],
-    ["Water", "water_c"], ["Ice cm", "ice_cm"], ["Snow cm", "snow_cm"]];
+    ["Water", "water_c"], ["Ice in", "ice_cm"], ["Snow in", "snow_cm"]];
   const tr = document.createElement("tr");
   for (const [label] of cols) { const th = document.createElement("th"); th.textContent = label; tr.append(th); }
   table.append(tr);

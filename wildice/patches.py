@@ -16,6 +16,7 @@ from wildice.config import Config
 from wildice.icemodel import run_ice_model
 from wildice.models import Confidence, DayWeather, ImageryStats, Label, Score
 from wildice.score import classify_s2
+from wildice.units import inches
 
 _CONF_ORDER = (Confidence.LOW, Confidence.MEDIUM, Confidence.HIGH)
 
@@ -54,7 +55,7 @@ def apply_patches(score: Score, texture: Mapping[date, float], days: Sequence[Da
     else:
         # the black part may have been open water when seen: grow new ice from then
         new_cm = run_ice_model([d for d in days if p < d.day <= run_date], cfg).thickness_cm
-        note = f"black patch seen {_fmt(p)} has evened out: newer ice there, ~{new_cm:.0f} cm"
+        note = f"black patch seen {_fmt(p)} has evened out: newer ice there, ~{inches(new_cm)}"
         if new_cm < cfg.ice.skate_cm and label in (Label.LIKELY_BLACK_ICE, Label.UNKNOWN):
             label = Label.FREEZING
     return replace(score, label=label, confidence=conf, reason=f"{score.reason}; {note}")

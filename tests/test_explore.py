@@ -37,7 +37,7 @@ def test_timeline_newest_first_and_capped():
     classes = {date(2026, 11, 20): SurfaceClass.CRACKED, date(2026, 11, 12): SurfaceClass.WHITE}
     t = timeline(rep, classes, (date(2026, 11, 18), 8.0, "Willow"),
                  ResetEvent(date(2026, 11, 20), ResetKind.CONFIRMED))
-    assert [e["text"] for e in t] == ["Skated (B+)", "Crack network seen", "8 cm new snow at Willow",
+    assert [e["text"] for e in t] == ["Skated (B+)", "Cracks seen", "3.1 in new snow at Willow",
                                       "White (snow) on image"]
     assert [e["day"] for e in t] == ["2026-11-21", "2026-11-20", "2026-11-18", "2026-11-12"]
     assert len(timeline(rep, classes, (date(2026, 11, 18), 8.0, "Willow"), None, limit=2)) == 2
@@ -54,7 +54,7 @@ def test_hazard_labels_are_short_and_keep_the_full_note():
     from wildice.explore import hazards
     got = hazards([("thaw", "rotten ice risk: 60 thaw degree-days (C) since the last cold spell; thawed ice can fail"),
                    ("thaw", "thaw-weakened ice: 10 thaw degree-days"), ("new_ice", "new ice (froze about Nov 20): thin spots"),
-                   ("slush", "8 cm of snow on ~10 cm ice"), ("lead", "lead risk today: gusts"), ("ridge", "pressure ridges likely"),
+                   ("slush", "3.1 in of snow on ~3.9 in ice"), ("lead", "lead risk today: gusts"), ("ridge", "pressure ridges likely"),
                    ("big_ice", "big ice (4.6 mi): expect leads"), ("thaw", None)])
     assert [h["label"] for h in got] == ["Rotten ice risk", "Thaw-weakened", "New ice", "Slush", "Lead risk",
                                          "Pressure ridges", "Big ice"]

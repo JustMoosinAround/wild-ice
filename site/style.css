@@ -923,3 +923,47 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .avatar-none { display: inline-flex; align-items: center; justify-content: center; }
 .report-preview { margin: 8px 0 16px; padding-left: 20px; line-height: 1.5; }
 .report-preview li { margin: 4px 0; }
+.learn-terms dt { display: flex; align-items: center; gap: 8px; }
+.learn-terms .sw { display: inline-block; width: 18px; height: 14px; border: 2px solid; border-radius: 3px; flex: none; }
+.learn-warn { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-weight: 500; }
+.learn-pin { position: relative; width: 30px; height: 30px; flex: none; }
+/* glossary dt/dd margins would push the pin below its text: center each row instead */
+.learn-sec .grade-list { grid-template-columns: 30px 1fr; gap: 14px 14px; align-items: center; }
+.learn-sec .grade-list dt, .learn-sec .grade-list dd { margin: 0; }
+.learn-sec .grade-list dt { display: flex; }
+.learn-pins { display: flex; align-items: center; gap: 10px; }
+.learn-pages { display: flex; gap: 10px; margin: 10px 0; }
+.learn-pages a { flex: 1; }
+.learn-pages img { width: 100%; border-radius: 4px; display: block; }
+.learn-diagram { display: block; width: 100%; max-width: 420px; margin: 6px auto 4px; }
+.learn-graph { margin: 10px 0 4px; }
+.learn-origin { display: flex; gap: 14px; align-items: center; }
+.learn-origin img { border-radius: 14px; flex: none; }
+.learn-origin p { margin: 0; }
+.learn-sat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; margin: 10px 0 4px; }
+.learn-sat figure { margin: 0; }
+.learn-sat figure.hero { grid-column: 1 / -1; }
+.learn-sat img { width: 100%; display: block; border-radius: 6px; }
+.learn-sat figure.hero img { outline: 2px solid var(--accent); outline-offset: -2px; }
+.learn-sat figcaption { font-size: 13px; color: #b9ced5; margin-top: 4px; }
+.learn-sat figcaption b { color: #e6f1f4; }
+/* Ashton's equation card */
+.learn-eq { margin: 10px 0 4px; padding: 14px 16px; border: 1px solid #1f3a44; border-radius: 8px; background: #0f2129; max-width: 560px; }
+.learn-eq .eq-math { overflow-x: auto; padding: 6px 0 12px; border-bottom: 1px solid #1f3a44; color: #e6f1f4; }
+.learn-eq math { font-size: 21px; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
+.learn-eq .eq-key { display: grid; grid-template-columns: 44px 1fr; gap: 8px 10px; margin: 12px 0 8px; align-items: baseline; }
+.learn-eq .eq-key dt { margin: 0; font: italic 600 15px "STIX Two Math", "Times New Roman", serif; color: var(--accent); text-align: right; }
+.learn-eq .eq-key dd { margin: 0; font-size: 13px; color: #b9ced5; }
+.learn-eq p { font-size: 13px; margin: 8px 0 0; }
+.learn-eq .eq-example { color: #e6f1f4; padding: 8px 10px; border-left: 3px solid var(--accent); background: #12303a; border-radius: 0 6px 6px 0; }
+.learn-eq figcaption { font-size: 11px; color: #7f98a0; margin-top: 10px; }
+/* real satellite photos inside Learn more entries */
+.learn-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; max-width: 560px; }
+.learn-shots .learn-shot:first-child { grid-column: 1 / -1; }
+.learn-shot { margin: 8px 0 0; max-width: 560px; }
+.learn-shots .learn-shot { margin: 0; }
+.learn-shot img { width: 100%; display: block; border-radius: 6px; }
+.learn-shot figcaption { font-size: 12px; color: #9fb7bf; margin-top: 4px; line-height: 1.4; }
+.learn-more-p { margin: 8px 0 0; }
+.learn-jump { font-weight: 600; }
+.learn-sources dd a { font-weight: 500; }

@@ -83,7 +83,8 @@ function evidence(d) {
   const ev = [];
   const r = skatedReport(d);
   if (r) ev.push({ day: r.day, rank: 0, r });
-  const crack = (d.timeline || []).find((e) => e.kind === "image" && e.text === "Crack network seen");
+  // "Crack network seen" is the old wording, still in data from before Dec 2026.
+  const crack = (d.timeline || []).find((e) => e.kind === "image" && (e.text === "Cracks seen" || e.text === "Crack network seen"));
   if (crack) ev.push({ day: crack.day, rank: 1 });
   if (d.last_clear_day) ev.push({ day: d.last_clear_day, rank: 2 });
   ev.sort((a, b) => b.day.localeCompare(a.day) || a.rank - b.rank);
@@ -103,7 +104,7 @@ export function evidenceLine(d, runDate) {
   if (e.rank === 0) return { text: `Skated ${when(e.day, runDate)}${e.r.grade ? ` (${e.r.grade})` : ""}`, old };
   // A stand-in member's satellite look is its neighbour's.
   const via = d.via && d.via.name ? ` (via ${d.via.name})` : "";
-  if (e.rank === 1) return { text: `Crack network seen ${shortDate(e.day)}${via}`, old };
+  if (e.rank === 1) return { text: `Cracks seen ${shortDate(e.day)}${via}`, old };
   return { text: `Satellite ${shortDate(e.day)}${via}`, old };
 }
 

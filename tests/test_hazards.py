@@ -100,7 +100,7 @@ def _windy_today(gust_today, gust_yesterday=10.0, means=None):
 def test_lead_risk_today_on_thin_ice_big_sheet():
     from wildice.hazards import lead_note
     note = lead_note(BIG, _windy_today(55.0), _ice(8.0), RUN, CFG)
-    assert note is not None and note.startswith("lead risk today: gusts to 55 km/h on ~8 cm ice")
+    assert note is not None and note.startswith("lead risk today: gusts to 34 mph on ~3.1 in ice")
 
 
 def test_lead_after_yesterdays_wind():
@@ -165,11 +165,11 @@ def test_slush_note_when_snow_outweighs_the_ice():
     from wildice.hazards import slush_note
     assert slush_note(_snow_ice(10, 4), CFG) is None
     note = slush_note(_snow_ice(10, 8), CFG)
-    assert note.startswith("8 cm of snow on ~10 cm ice")
+    assert note.startswith("3.1 in of snow on ~3.9 in ice")
     assert slush_note(_snow_ice(10, 1.5), CFG) is None   # under cover_cm
 
 
 def test_big_ice_wants_thicker_ice():
     from wildice.hazards import big_ice_note
     huge = Lake("w9", "Huge", 9000, 0.1, None, 61.0, -149.5, _box(0.12, 0.01), None)
-    assert "5 cm more ice" in big_ice_note(huge, _days([-12] * 8), _ice(), RUN, CFG)
+    assert "2 in more ice" in big_ice_note(huge, _days([-12] * 8), _ice(), RUN, CFG)

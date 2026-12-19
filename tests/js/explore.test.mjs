@@ -38,7 +38,10 @@ test("evidence line picks the freshest source and marks old evidence", () => {
     last_clear_day: "2026-11-05" }, RUN), { text: "Skated yesterday (B+)", old: false });
   assert.deepEqual(evidenceLine({ last_clear_day: "2026-11-20",
     timeline: [{ day: "2026-11-20", kind: "image", text: "Crack network seen" }] }, RUN),
-    { text: "Crack network seen Nov 20", old: false });
+    { text: "Cracks seen Nov 20", old: false }); // old wording still read
+  assert.deepEqual(evidenceLine({ last_clear_day: "2026-11-20",
+    timeline: [{ day: "2026-11-20", kind: "image", text: "Cracks seen" }] }, RUN),
+    { text: "Cracks seen Nov 20", old: false });
   assert.deepEqual(evidenceLine({ last_clear_day: "2026-11-05" }, RUN), { text: "Satellite Nov 5", old: true });
   assert.deepEqual(evidenceLine({}, RUN), { text: "No clear image yet", old: true });
 });
