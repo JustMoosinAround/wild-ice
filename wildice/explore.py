@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 
 from wildice.models import ResetEvent, ResetKind, SurfaceClass
+from wildice.units import inches
 
 IN_LABELS = ("likely_black_ice", "rough_ice")
 
@@ -17,7 +18,7 @@ _REPORT = {"skated": "Skated", "rough": "Skated, rough", "snow": "Snow on the ic
            "water": "Open water reported"}
 _REPORTED_HAZARD = {"cracks": "Cracks", "ridges": "Pressure ridges", "thin": "Thin spots",
                     "open_water": "Open water", "snow": "Snow on ice"}
-_IMAGE = {SurfaceClass.CRACKED: "Crack network seen", SurfaceClass.ICE: "Below-freezing ice on image",
+_IMAGE = {SurfaceClass.CRACKED: "Cracks seen", SurfaceClass.ICE: "Below-freezing ice on image",
           SurfaceClass.DARK: "Dark on image",
           SurfaceClass.WHITE: "White (snow) on image", SurfaceClass.GREY: "Grey on image",
           SurfaceClass.WATER: "Open water on image"}
@@ -60,7 +61,7 @@ def timeline(report, classes: Mapping[date, SurfaceClass],
         if cls in _IMAGE:
             events.append((day, "image", _IMAGE[cls]))
     if snow is not None:
-        events.append((snow[0], "snow", f"{snow[1]:.0f} cm new snow at {snow[2]}"))
+        events.append((snow[0], "snow", f"{inches(snow[1])} new snow at {snow[2]}"))
     image_days = set(classes)
     if reset is not None and not (reset.kind is ResetKind.CONFIRMED and reset.day in image_days):
         events.append((reset.day, "reset", _RESET.get(reset.kind, "Reset")))

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" role="img" aria-labelledby="forecast-title forecast-desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <title id="forecast-title">How the forecast picks a lake color</title>
+  <desc id="forecast-desc">Weather and lake size set the water temperature and the ice estimate, weather also sets the snow on the ice, those two set the lake color, and satellite images and skater reports confirm or correct it.</desc>
+  <defs>
+    <marker id="fc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8aa3ab"/>
+    </marker>
+    <marker id="fc-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2fb3cf"/>
+    </marker>
+  </defs>
+  <rect width="360" height="440" fill="#0d171b"/>
+
+  <!-- connectors first, so boxes sit on top -->
+  <g fill="none" stroke="#8aa3ab" stroke-width="1.5">
+    <path d="M60 64 V104" marker-end="url(#fc-arrow)"/>
+    <path d="M120 64 V76 Q120 84 128 84 H222 Q230 84 230 92 V104" marker-end="url(#fc-arrow)"/>
+    <path d="M300 64 V104" marker-end="url(#fc-arrow)"/>
+    <path d="M270 152 V192" marker-end="url(#fc-arrow)"/>
+    <path d="M90 152 V300 Q90 308 98 308 H112" marker-end="url(#fc-arrow)"/>
+    <path d="M270 240 V300 Q270 308 262 308 H248" marker-end="url(#fc-arrow)"/>
+  </g>
+  <path d="M180 376 V336" fill="none" stroke="#2fb3cf" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fc-arrow-accent)"/>
+  <rect x="188" y="348" width="76" height="16" fill="#0d171b"/>
+  <text x="192" y="360" font-size="10" letter-spacing=".08em" fill="#b9ced5">CONFIRM</text>
+
+  <!-- nodes -->
+  <g font-size="13" font-weight="600" fill="#e6f1f4">
+    <rect x="16" y="16" width="148" height="48" rx="6" fill="#13232a" stroke="#2f4650"/>
+    <text x="28" y="37">Weather</text>
+    <text x="28" y="53" font-size="10" font-weight="400" fill="#b9ced5">temp, snow, rain, wind</text>
+
+    <rect x="196" y="16" width="148" height="48" rx="6" fill="#13232a" stroke="#2f4650"/>
+    <text x="208" y="37">Lake size</text>
+    <text x="208" y="53" font-size="10" font-weight="400" fill="#b9ced5">big lakes cool slowly</text>
+
+    <rect x="16" y="104" width="148" height="48" rx="6" fill="#13232a" stroke="#2f4650"/>
+    <text x="28" y="125">Snow on the ice</text>
+    <text x="28" y="141" font-size="10" font-weight="400" fill="#b9ced5">less after rain or wind</text>
+
+    <rect x="196" y="104" width="148" height="48" rx="6" fill="#13232a" stroke="#2f4650"/>
+    <text x="208" y="125">Water temperature</text>
+    <text x="208" y="141" font-size="10" font-weight="400" fill="#b9ced5">freezes at 32 °F</text>
+
+    <rect x="196" y="192" width="148" height="48" rx="6" fill="#13232a" stroke="#2f4650"/>
+    <text x="208" y="213">Ice thickness</text>
+    <text x="208" y="229" font-size="10" font-weight="400" fill="#b9ced5">grows on freezing days</text>
+
+    <rect x="112" y="280" width="136" height="56" rx="6" fill="#0f3a44" stroke="#2fb3cf" stroke-width="2"/>
+    <text x="180" y="304" text-anchor="middle" font-size="14">Lake color</text>
+    <text x="180" y="322" text-anchor="middle" font-size="10" font-weight="400" fill="#b9ced5">on the map each morning</text>
+
+    <rect x="72" y="376" width="216" height="48" rx="6" fill="#13232a" stroke="#2f4650" stroke-dasharray="4,3"/>
+    <text x="180" y="397" text-anchor="middle">Satellites and skaters</text>
+    <text x="180" y="413" text-anchor="middle" font-size="10" font-weight="400" fill="#b9ced5">photos, radar, cracks, reports</text>
+  </g>
+</svg>

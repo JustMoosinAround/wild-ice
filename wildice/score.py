@@ -10,6 +10,7 @@ from wildice.models import (
     Confidence, IceState, ImageryStats, Label, Lake, LSObs, ResetKind, S1Obs, S2Obs, Score,
     SurfaceClass,
 )
+from wildice.units import inches
 
 _RESET_PHRASE = {
     ResetKind.FREEZE_UP: "freeze-up",
@@ -172,14 +173,14 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
         conf = Confidence.MEDIUM
 
     # owner: past 2" (skate_cm) the thickness no longer matters for skating
-    parts = ["2+ in of ice (est.)" if h >= cfg.ice.skate_cm else f"~{h:.0f} cm est."]
+    parts = ["2+ in of ice (est.)" if h >= cfg.ice.skate_cm else f"~{inches(h)} est."]
     if snow > 0:
         if ice.last_reset:
-            parts.append(f"{snow:.0f} cm snow since {_fmt(ice.last_reset.day)}")
+            parts.append(f"{inches(snow)} snow since {_fmt(ice.last_reset.day)}")
         elif ice.last_snow_day:
-            parts.append(f"{snow:.0f} cm snow, last on {_fmt(ice.last_snow_day)}")
+            parts.append(f"{inches(snow)} snow, last on {_fmt(ice.last_snow_day)}")
         else:
-            parts.append(f"{snow:.0f} cm snow")
+            parts.append(f"{inches(snow)} snow")
     elif ice.last_reset is not None:
         phrase = _RESET_PHRASE.get(ice.last_reset.kind, "reset")
         parts.append(f"no snow since {phrase} on {_fmt(ice.last_reset.day)}")
@@ -189,7 +190,7 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
     if latest_cls is SurfaceClass.WATER:
         parts.append(f"open water (above freezing) on {_fmt(last_clear_day)} {image}")
     elif latest_cls is SurfaceClass.CRACKED:
-        parts.append(f"crack network seen on {_fmt(last_clear_day)} {image}")
+        parts.append(f"cracks seen on {_fmt(last_clear_day)} {image}")
     elif latest_cls is SurfaceClass.ICE:
         parts.append(f"below freezing on {_fmt(last_clear_day)} {image}")
     elif latest_cls is SurfaceClass.DARK and dark_confirmed:

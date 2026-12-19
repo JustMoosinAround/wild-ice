@@ -123,7 +123,7 @@ def test_reason_dates_have_no_leading_zero():
 def test_reason_snow_part():
     r = ResetEvent(date(2026, 2, 2), ResetKind.FREEZE_UP)
     s = score_lake(lake, ice(snow=4, reset=r, last_snow=RUN), None, RUN, cfg)
-    assert "4 cm snow since Feb 2" in s.reason
+    assert "1.6 in snow since Feb 2" in s.reason
 
 
 def test_reason_mentions_possible_reset():
@@ -134,7 +134,7 @@ def test_reason_mentions_possible_reset():
 
 def test_reason_snow_no_reset_says_last_on():
     s = score_lake(lake, ice(snow=3, last_snow=date(2026, 2, 8)), None, RUN, cfg)
-    assert "3 cm snow, last on Feb 8" in s.reason
+    assert "1.2 in snow, last on Feb 8" in s.reason
     assert "snow since" not in s.reason
 
 
@@ -206,7 +206,7 @@ def test_season_history_supplies_last_clear_image():
     s = score_lake(lake, ice(), None, RUN, cfg, s2_history=hist)
     assert (s.label, s.confidence) == (Label.LIKELY_BLACK_ICE, Confidence.MEDIUM)
     assert s.last_clear_day == RUN - timedelta(days=15)
-    assert f"crack network seen on {RUN - timedelta(days=15):%b} {(RUN - timedelta(days=15)).day} image" \
+    assert f"cracks seen on {RUN - timedelta(days=15):%b} {(RUN - timedelta(days=15)).day} image" \
         in s.reason
 
 
@@ -282,7 +282,7 @@ def test_crack_network_on_grey_ice_is_likely_black_ice():
     hist = {RUN - timedelta(days=1): SurfaceClass.CRACKED}
     s = score_lake(lake, ice(), img(0, None), RUN, cfg, s2_history=hist)
     assert (s.label, s.confidence) == (Label.LIKELY_BLACK_ICE, Confidence.HIGH)
-    assert "crack network seen on Feb 9 image" in s.reason
+    assert "cracks seen on Feb 9 image" in s.reason
     assert "low sun" not in s.reason
 
 

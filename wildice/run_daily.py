@@ -44,6 +44,7 @@ from wildice.shortlist import shortlist
 from wildice.weather import (
     cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, fetch_snow_forecast, make_session, season_start, update_cache, wet_snow,
 )
+from wildice.units import inches
 
 log = logging.getLogger(__name__)
 
@@ -766,7 +767,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
             sc = apply_report(sc, rep, ice, hist, run_date, cfg)
             st = station_of[lake.id]
             hit = latest_measured(measured.get(st.id, {}), run_date, cfg.snowobs.note_days) if st else None
-            snow_note = (f"measured {hit[1]:.0f} cm new snow at {st.name} ({st.source}), "
+            snow_note = (f"measured {inches(hit[1])} new snow at {st.name} ({st.source}), "
                          f"{hit[0]:%b} {hit[0].day}") if hit else None
             kinds = [("thaw", thaw_note(lake, days, ice, run_date, cfg)),
                      ("new_ice", new_ice_note(ice, run_date, cfg)), ("slush", slush_note(ice, cfg)),

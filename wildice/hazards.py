@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from wildice.config import Config
 from wildice.geo import longest_span_mi, shoreline_index
 from wildice.models import DayWeather, IceState, Lake
+from wildice.units import inches, mph
 
 LOOKBACK_DAYS = 8  # how far back to find the cold spell
 
@@ -58,7 +59,7 @@ def big_ice_note(lake: Lake, days: Sequence[DayWeather], ice: IceState, run_date
     if span < r.big_ice_mi:
         return None
     note = (f"big ice ({span:.1f} mi): expect leads, open areas and thinly refrozen leads; "
-            "want 5 cm more ice than on a small pond")
+            "want 2 in more ice than on a small pond")
     recent_from = run_date - timedelta(days=r.window_days - 1)
     if any(recent_from <= d.day <= run_date and d.gust_kmh >= r.thaw_gust_kmh for d in days):
         note += "; windy: sheets can shift and open new leads"
@@ -82,9 +83,9 @@ def lead_note(lake: Lake, days: Sequence[DayWeather], ice: IceState, run_date: d
     if ice.thickness_cm > r.lead_max_cm and not thawed:
         return None
     today, yesterday = by_day.get(run_date), by_day.get(run_date - timedelta(days=1))
-    weak = f"~{ice.thickness_cm:.0f} cm" + (" thaw-weakened" if thawed else "")
+    weak = f"~{inches(ice.thickness_cm)}" + (" thaw-weakened" if thawed else "")
     if today is not None and today.gust_kmh >= r.lead_gust_kmh:
-        return (f"lead risk today: gusts to {today.gust_kmh:.0f} km/h on {weak} ice; "
+        return (f"lead risk today: gusts to {mph(today.gust_kmh)} on {weak} ice; "
                 "the sheet can split between you and shore")
     if yesterday is not None and yesterday.gust_kmh >= r.lead_gust_kmh:
         return "strong wind yesterday: new leads may be open or only thinly refrozen"
@@ -160,5 +161,5 @@ def slush_note(ice: IceState, cfg: Config) -> str | None:
         return None
     if snow <= cfg.thaw.slush_ratio * ice.thickness_cm:
         return None
-    return (f"{snow:.0f} cm of snow on ~{ice.thickness_cm:.0f} cm ice: heavy enough to flood it, "
+    return (f"{inches(snow)} of snow on ~{inches(ice.thickness_cm)} ice: heavy enough to flood it, "
             "expect slush under the snow")

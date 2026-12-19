@@ -15,3 +15,10 @@ test("graph markers: clear images and reports, colored by what was seen", () => 
   assert.equal(m[0].text, "Skated (B+)");
   assert.deepEqual(chartMarkers(undefined), []);
 });
+
+test("graph shows US units: °C to °F and cm to inches, one decimal", async () => {
+  const { toUS } = await import("../../site/chart.js");
+  const s = toUS({ day: ["2026-12-01"], t_min: [-10], t_max: [0], t_mean: [-5], water_c: [0], ice_cm: [10.16], snow_cm: [2.54] });
+  assert.deepEqual([s.t_min[0], s.t_max[0], s.t_mean[0], s.water_c[0], s.ice_cm[0], s.snow_cm[0]], [14, 32, 23, 32, 4, 1]);
+  assert.deepEqual(s.day, ["2026-12-01"]);
+});

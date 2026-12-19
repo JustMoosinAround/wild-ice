@@ -4,7 +4,7 @@ import { hybridArt, outlineArt } from "./views/explore-view.js";
 import { renderHome } from "./views/home-feed.js";
 import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
-import { FIELD_LOG, METHOD, METHOD_LIMITS, SAFETY, SOURCES } from "./learn.js";
+import { ASHTON, CRACKS, EXAMPLE_MARKERS, EXAMPLE_STORY, FIELD_LOG, FIELD_LOG_PAGES, METHOD, METHOD_LIMITS, SOURCES, exampleSeries } from "./learn.js";
 import {
   AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, inZone, mapGrade, nameLines, popularLakes, zoneLabel, zoneLakes,
 } from "./calmmap.js";
@@ -2167,31 +2167,101 @@ async function paintMe() {
 
 // Learn more: the grade scale, how the forecast works, field logs, the glossary and
 // where the data comes from. One collapsible section per topic; the first starts open.
+// Each term shows how it looks in the app: a lake color, a badge, a chip or a marker.
+function learnExample(i) {
+  if (i.color) {
+    const s = STYLE[i.color];
+    const sw = el("i", { class: "sw" });
+    sw.style.background = s.fill;
+    sw.style.borderColor = s.line;
+    if (i.color === "likely_black_ice") sw.style.borderWidth = "3px";
+    return sw;
+  }
+  if (i.badge) return el("span", { class: "badge", text: i.badge });
+  if (i.warning) return el("span", { class: "learn-warn", text: "⚠ " + i.term });
+  if (i.mark) return el("span", { class: "wx-key" }, el("i", { class: "k-mark " + i.mark }));
+  return null;
+}
+
+// Ashton's equation as a card: the formula, what each symbol is, why thin ice grows
+// slowly, and a worked example. The MathML is a fixed string from learn.js.
+function ashtonCard() {
+  const math = el("div", { class: "eq-math" });
+  math.innerHTML = ASHTON.mathml;
+  return el("figure", { class: "learn-eq" }, math,
+    el("dl", { class: "eq-key" }, ...ASHTON.key.flatMap(([sym, what]) => [el("dt", { text: sym }), el("dd", { text: what })])),
+    el("p", { text: ASHTON.why }),
+    el("p", { class: "eq-example", text: ASHTON.example }),
+    el("figcaption", { text: ASHTON.source }));
+}
+
+// A real photo with its caption, in the Learn more page.
+const shot = (p) => el("figure", { class: "learn-shot" }, el("img", { src: p.src, alt: p.alt, loading: "lazy" }),
+  el("figcaption", { text: p.caption }));
+
+// Open a Learn more section by its id and scroll to it.
+function openSection(id) {
+  const d = document.getElementById("learn-" + id);
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function showLearn() {
-  const terms = (items) => el("dl", {}, ...items.flatMap((i) => [el("dt", { text: i.term }), el("dd", { text: i.text })]));
+  const terms = (items) => el("dl", { class: "learn-terms" }, ...items.flatMap((i) => {
+    const ex = learnExample(i);
+    // A badge or warning chip already spells out the term.
+    const chipOnly = i.badge || i.warning;
+    return [el("dt", {}, ...(ex ? [ex] : []), chipOnly ? null : i.term),
+      el("dd", {}, i.text, i.equation ? ashtonCard() : null,
+        i.photos ? el("div", { class: "learn-shots" }, ...i.photos.map(shot)) : null,
+        ...(i.more || []).map((t) => el("p", { class: "learn-more-p", text: t })),
+        i.link ? el("p", {}, el("a", { href: "#learn", class: "learn-jump", text: i.link.text + " →",
+          onclick: (e) => { e.preventDefault(); openSection(i.link.section); } })) : null)];
+  }));
   const sec = (title, open, ...kids) => {
-    const d = el("details", { class: "learn-sec glossary" }, el("summary", { text: title }), ...kids);
+    const d = el("details", { class: "learn-sec glossary", id: "learn-" + title.toLowerCase().replace(/[^a-z]+/g, "-") },
+      el("summary", { text: title }), ...kids);
     d.open = open;
     return d;
   };
+  const pin = (g, hz) => el("span", { class: "grade-pin learn-pin " + gradeClass(g) }, el("b", { text: g }),
+    hz ? el("i", { class: "hz", "aria-hidden": "true", text: "!" }) : null);
+  const graph = el("div", { class: "wx-mount learn-graph" });
+  renderWeatherChart(exampleSeries(), graph, EXAMPLE_MARKERS);
+  const sections = GLOSSARY.map((g) => el("section", {}, el("h3", { text: g.title }), terms(g.items),
+    g.title === "The graph" ? graph : null, g.title === "The graph" ? el("p", { class: "meta", text: EXAMPLE_STORY }) : null));
   openPage("Learn more",
-    el("p", { class: "disc", text: SAFETY }),
+    sec(CRACKS.title, true,
+      el("div", { class: "learn-origin" }, el("img", { src: "icons/icon-192.png", alt: "The Wild Ice logo: a glowing crack in black ice", width: "72", height: "72" }),
+        el("p", { text: CRACKS.paras[0] })),
+      ...CRACKS.paras.slice(1).map((t) => el("p", { text: t })),
+      el("div", { class: "learn-sat" }, ...CRACKS.photos.map((p, i) => el("figure", { class: i ? "" : "hero" },
+        el("img", { src: p.src, alt: p.alt, loading: "lazy" }),
+        el("figcaption", {}, el("b", { text: p.label }), " " + p.day)))),
+      el("p", { class: "meta", text: CRACKS.credit })),
     sec("Ice grades", true,
-      el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", { text: g }), el("dd", { text })])),
-      el("p", { class: "meta", text: "+ and − fine-tune within a letter. Lakes show the latest skater grade from the last 7 days." }),
+      el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", {}, pin(g)), el("dd", { text })])),
       el("h3", { text: "Hazards" }),
-      el("p", { class: "meta", text: "Flagged on their own, next to the grade: " + HAZARDS.map(([, n]) => n.toLowerCase()).join(", ") + "." })),
-    sec("How the forecast works", false, terms(METHOD),
-      el("h3", { text: "What it can't see" }), el("ul", {}, ...METHOD_LIMITS.map((t) => el("li", { text: t })))),
+      el("p", { class: "learn-pins" }, pin("B+", true), " A ! on the pin means the skater flagged a hazard."),
+      el("p", { class: "meta", text: "Hazards a skater can flag: " + HAZARDS.map(([, n]) => n.toLowerCase()).join(", ") + "." })),
+    sec("How the forecast works", false, el("img", { class: "learn-diagram", src: "learn/forecast.svg",
+      alt: "Weather and lake size feed the ice and snow estimates. Satellite images and skater reports check them. Together they set the lake's color." }),
+      terms(METHOD), el("h3", { text: "What it can't see" }), el("ul", {}, ...METHOD_LIMITS.map((t) => (typeof t === "string" ? el("li", { text: t }) : el("li", {}, t.text, shot(t.photo)))))),
     sec("Field logs", false,
       el("p", { text: FIELD_LOG.intro }),
+      el("div", { class: "learn-pages" }, ...FIELD_LOG_PAGES.map((p) =>
+        el("a", { href: FIELD_LOG.prints[1].href, target: "_blank", rel: "noopener" },
+          el("img", { src: p.src, alt: p.alt, loading: "lazy" })))),
       el("ul", { class: "learn-prints" }, ...FIELD_LOG.prints.map((p) =>
         el("li", {}, el("a", { href: p.href, target: "_blank", rel: "noopener", text: p.label }), " ", p.text))),
       el("h3", { text: "Post a page" }),
       el("ol", {}, ...FIELD_LOG.steps.map((t) => el("li", { text: t }))),
       el("p", { class: "meta", text: FIELD_LOG.note })),
-    sec("Glossary", false, ...GLOSSARY.map((g) => el("section", {}, el("h3", { text: g.title }), terms(g.items)))),
-    sec("Data sources", false, terms(SOURCES)));
+    sec("Glossary", false, ...sections),
+    sec("Data sources", false, el("dl", { class: "learn-terms learn-sources" }, ...SOURCES.flatMap((src) => [el("dt", { text: src.term }),
+      el("dd", {}, ...src.links.flatMap(([text, href], i) => [i ? " · " : null,
+        el("a", { href, target: "_blank", rel: "noopener", text })]).filter(Boolean))]))));
 }
 
 function openPage(title, ...kids) {
