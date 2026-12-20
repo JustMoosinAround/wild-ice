@@ -198,8 +198,10 @@ function drawZones() {
   if (out) {
     for (const f of zones.data) {
       const ids = (zones.lakes.get(f.properties.id) || []).filter((id) => layers.has(id) && visible(id));
-      const labels = ids.map((id) => info(id)?.label || "unknown"), label = zoneLabel(labels);
-      if (label) shown.push({ f, label, labels, ids, best: ids.filter((id) => info(id)?.label === label) });
+      if (!ids.length) continue;
+      // too few known lakes for a color: still drawn, in the key's Unknown grey, so every area with lakes shows
+      const labels = ids.map((id) => info(id)?.label || "unknown"), label = zoneLabel(labels) || "unknown";
+      shown.push({ f, label, labels, ids, best: ids.filter((id) => (info(id)?.label || "unknown") === label) });
     }
   }
   zones.shown = shown;
@@ -211,8 +213,9 @@ function drawZones() {
   if (!shown.length) return;
   if (!map.getPane("zones")) { map.createPane("zones"); map.getPane("zones").style.zIndex = 390; }
   zones.layer = L.layerGroup(shown.map(({ f, label, labels, ids, best }) => {
+    const look = AREA_LOOK[label];
     const shape = L.geoJSON(f, { pane: "zones", style: () => ({ color: "#2c3236", weight: 2, opacity: 0.9,
-      fillColor: AREA_LOOK[label].color, fillOpacity: 0.72 }) });
+      fillColor: look ? look.color : STYLE.unknown.fill, fillOpacity: look ? 0.72 : 0.45, dashArray: look ? null : "7 5" }) });
     shape.bindPopup(() => zonePopup(f, labels, best, ids));
     shape.on("mouseover", () => shape.setStyle({ weight: 3.5 }));
     shape.on("mouseout", () => shape.setStyle({ weight: 2 }));
@@ -235,14 +238,15 @@ function zoomToLakes(pts) {
 function filterHint(out, shown) {
   map.getContainer().querySelector(".filter-hint")?.remove();
   if (!out || !activeCount(mapFilter)) return;
-  const inZones = new Set(shown.flatMap((z) => z.ids));
+  const colored = shown.filter((z) => AREA_LOOK[z.label]);
+  const inZones = new Set(colored.flatMap((z) => z.ids));
   const left = [...layers.keys()].filter((id) => visible(id) && !inZones.has(id));
-  if (!left.length && shown.length) return;
+  if (!left.length && colored.length) return;
   const hint = el("div", { class: "filter-hint" });
   if (!left.length) hint.append(el("span", { text: "No lakes match this filter." }));
   else {
     const pts = left.map((id) => layers.get(id).feature.properties).map((p) => L.latLng(p.lat, p.lon));
-    const more = shown.length ? " more" : "";
+    const more = colored.length ? " more" : "";
     hint.append(el("span", { text: `${left.length}${more} ${left.length === 1 ? "lake matches" : "lakes match"}` }),
       el("button", { type: "button", class: "linkish", onclick: () => zoomToLakes(pts),
         text: left.length === 1 ? "Show it ›" : map.getBoundsZoom(L.latLngBounds(pts).pad(0.2)) >= AREAS_ZOOM ? "Show them ›" : "Show the nearest ›" }));
@@ -375,7 +379,8 @@ function zoneLegend() {
       cell.style.background = look.color;
       if (label === "open_water") cell.style.color = "#fff";
       return cell;
-    }));
+    }),
+    el("span", { class: "zone-unknown", text: "Unknown", title: "Not enough readings yet" }));
   L.DomEvent.disableClickPropagation(bar);
   return bar;
 }
@@ -781,11 +786,6 @@ function openLake(id, zoom) {
   if (zoom || document.body.classList.contains("side-open")) zoomTo(id);
 }
 
-function todayLocal() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
-}
 // From the Report tab: the lake's page, scrolled to its grade buttons (they sit below
 // the photo, the ice line and the map). The graph and photos load after, pushing them
 // down, so keep them in view for a moment, unless the skater scrolls first.
@@ -804,6 +804,11 @@ function reportOn(id) {
   setTimeout(stop, 2500);
 }
 
+function todayLocal() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+}
 
 function readReported() {
   try { return JSON.parse(store.getItem(REPORTED_KEY) || "{}") || {}; } catch { return {}; }
@@ -1048,16 +1053,16 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
   if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt("Join Wild Ice to post ice reports and photos"));
   loadLake(id, ICELOG).catch(() => null).then((got) => {
     if (!box.isConnected) return;
-    // The newest skater photo leads the page right away (the daily run catches up later).
-    if (hero && ph && ph.length) {
-      const d = info(id) || {};
-      const lead = leadPicture({ ...d, cover: ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : null },
-        { public_id: ph[0].public_id, day: String(ph[0].created_at || "").slice(0, 10) || null });
     if (!got) { // no signal, or the server is down
       for (const l of [trips, list]) l.replaceChildren(el("li", { class: "meta", text: "Couldn't load. Try again later." }));
       return;
     }
     const { comments, photos: ph, reports = [] } = got;
+    // The newest skater photo leads the page right away (the daily run catches up later).
+    if (hero && ph && ph.length) {
+      const d = info(id) || {};
+      const lead = leadPicture({ ...d, cover: ph.some((p) => p.public_id === lakeEdits[id]?.cover) ? lakeEdits[id].cover : null },
+        { public_id: ph[0].public_id, day: String(ph[0].created_at || "").slice(0, 10) || null });
       const src = pictureSrc(lead, id);
       let img = hero.querySelector(".hero-photo");
       if (!img) { img = el("img", { class: "hero-photo", alt: "" }); hero.prepend(img); hero.classList.add("has-photo"); }

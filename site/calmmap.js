@@ -37,7 +37,8 @@ export function dotLook(label, zoom) {
 // Zoomed out (below AREAS_ZOOM), lakes are shown as zones, like an avalanche forecast
 // map: NWS public forecast zones (site/data/zones.geojson, from tools/zones.py). Each zone
 // takes the best condition among its lakes (owner's pick, Dec 2026), once it has at least MIN_KNOWN
-// lakes the model knows something about; the rest of the map stays plain.
+// lakes the model knows something about. A zone with lakes but fewer known ones is drawn in
+// the key's Unknown grey (app.js), so every area with lakes, Portage included, shows.
 export const AREAS_ZOOM = 10;
 export const MIN_KNOWN = 2;
 export const AREA_LOOK = {
