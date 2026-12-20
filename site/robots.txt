@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://justmoosinaround.github.io/wild-ice/sitemap.xml

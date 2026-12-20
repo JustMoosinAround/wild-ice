@@ -144,11 +144,12 @@ function maintainedNow(d) {
 
 // A place with no Muni row (the forest trail until the Muni lists it) takes its newest report.
 async function maintainedReports() {
-  for (const [id, d] of Object.entries(status.lakes)) {
-    if (!d.maintained || (d.muni && d.muni.source === "muni")) continue;
+  // All at once: one after another, a dozen places kept the page busy for seconds.
+  await Promise.all(Object.entries(status.lakes).map(async ([id, d]) => {
+    if (!d.maintained || (d.muni && d.muni.source === "muni")) return;
     const r = (await loadLake(id, ICELOG).catch(() => null))?.reports?.[0];
     if (r) d.last_report = { day: r.day, rating: r.rating, grade: r.grade, hazards: r.hazards };
-  }
+  }));
 }
 
 function lakeStyle(id) {
@@ -446,7 +447,8 @@ function calmByZoom() {
   const restyle = calmByZoom.zoom !== z + "" + out; // a pan alone only changes the names
   calmByZoom.zoom = z + "" + out;
   for (const { feature, pin, outlines, st } of layers.values()) {
-    const tappable = (l) => { const e = l.getElement && l.getElement(); if (e) e.style.pointerEvents = out ? "none" : ""; };
+    // On the canvas a shape has no element of its own: the canvas checks this flag on each tap.
+    const tappable = (l) => { l.options.interactive = !out; };
     if (restyle) for (const o of outlines || []) { o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity }); tappable(o); }
     if (!pin) continue;
     if (pin.dot && restyle) {
@@ -2644,7 +2646,8 @@ async function load() {
 }
 
 async function main() {
-  map = L.map("map").setView([61.2, -149.5], 8);
+  // One canvas for every lake outline and dot: ~2,500 separate SVG shapes held up the page for seconds on a phone.
+  map = L.map("map", { preferCanvas: true }).setView([61.2, -149.5], 8);
   map.on("moveend", () => { if (home && tab === "home") home.setArea(viewArea()); });
   map.on("zoomend moveend", calmByZoom);
   map.attributionControl.addAttribution("lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)");
@@ -2686,20 +2689,24 @@ async function main() {
     });
   }
   }
+  // The extras start with the lake data instead of after it, but are applied in the same order.
+  const extras = Promise.all([
+    WORKER_URL ? loadSpots(ICELOG).then((v) => ({ v })).catch(() => null) : null, // spots are extra
+    fetch("data/maintained.geojson").then((r) => r.json()).catch(() => null),
+    WORKER_URL ? loadMuni(ICELOG).catch(() => []) : [],
+    WORKER_URL ? loadLakeEdits(ICELOG).then((v) => ({ v })).catch(() => null) : null, // without them, the catalog as is
+  ]);
   try {
     await load();
   } catch {
     showMsg("Could not load lake data.");
     return;
   }
-  if (WORKER_URL) await loadSpots(ICELOG).then(addSpots).catch(() => { /* spots are extra */ });
-  {
-    const places = await fetch("data/maintained.geojson").then((r) => r.json()).catch(() => null);
-    const rows = WORKER_URL ? await loadMuni(ICELOG).catch(() => []) : [];
-    if (places) addMaintained(places, rows);
-    if (places && WORKER_URL) maintainedReports().then(() => { build(); }).catch(() => { /* reports are extra */ });
-  }
-  if (WORKER_URL) await loadLakeEdits(ICELOG).then(applyEdits).catch(() => { /* catalog as is */ });
+  const [spots, places, rows, edits] = await extras;
+  if (spots) { try { addSpots(spots.v); } catch { /* spots are extra */ } }
+  if (places) addMaintained(places, rows);
+  if (places && WORKER_URL) maintainedReports().then(() => { build(); }).catch(() => { /* reports are extra */ });
+  if (edits) { try { applyEdits(edits.v); } catch { /* catalog as is */ } }
   showBanner();
   $("msg").addEventListener("click", () => { $("msg").hidden = true; });
   if ("serviceWorker" in navigator && !VIEW_ONLY) navigator.serviceWorker.register("sw.js").catch(() => { /* still works as a site */ });

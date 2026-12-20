@@ -3,7 +3,7 @@
 // saved here is used only when the network fails. Saved: every file of the app, the
 // map library, the lake data, and each lake's weather graph once it has been opened.
 // Never the worker API, map tiles, fonts or other sites.
-const CACHE = "wildice-shell-v55";
+const CACHE = "wildice-shell-v56";
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
   "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "muni.js", "paperpage.js", "passes.js", "search.js",
