@@ -23,11 +23,11 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
-import { MUNI_URL, muniLine, newestStatus } from "./muni.js";
+import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
 
 const STYLE = {
   open_water: { fill: "#3b82f6", line: "#1d4ed8", text: "Open water" },
@@ -1891,6 +1891,7 @@ function routeHash() {
     return;
   }
   if (location.hash === "#review") { showReview(); return; }
+  if (location.hash === "#muni") { showMuniUpdate(); return; }
   if (location.hash === "#learn" || location.hash === "#glossary") { showLearn(); return; }
   if (location.hash === "#account") { showAccount(); return; }
   if (location.hash === "#join") { showJoin(); return; }
@@ -2420,6 +2421,68 @@ function showInvite(code) {
   });
   openPage("Join Wild Ice", form);
   name.focus();
+}
+
+// Owner: paste the Muni's winter maintenance page; preview what it says for each place, then save.
+// (The Muni site blocks automated downloads, so this paste is how its status gets in.)
+function showMuniUpdate() {
+  if (!isOwner()) { showMsg("Muni update is for the owner's phone."); return; }
+  if (!maintained) { showMsg("Couldn't load the maintained places."); return; }
+  const places = [...maintained.features.map((f) => f.properties),
+    ...Object.entries(maintained.lake_links || {}).map(([id, muni_names]) => ({ id, muni_names, lake: true }))];
+  const nameOf = (id) => info(id)?.name || id;
+  const paste = el("textarea", { rows: 6, placeholder: "Paste the whole Muni page here", "aria-label": "Muni page text" });
+  const preview = el("div", { class: "muni-preview" });
+  const msg = el("p", { class: "status", role: "status" });
+  const save = el("button", { class: "act", text: "Save", disabled: true });
+  let rows = [];
+  const draw = () => {
+    const parsed = parseMuniPage(paste.value);
+    const m = matchRows(parsed, places);
+    const today = todayLocal();
+    rows = m.matched.map((r) => ({ ...r, source: "muni", facts: info(r.place_id)?.maintained ? info(r.place_id).facts : null }));
+    preview.replaceChildren();
+    if (!paste.value.trim()) { save.disabled = true; return; }
+    if (!rows.length) preview.append(el("p", { class: "meta", text: "Nothing recognized. Copy the whole page, both tables included." }));
+    for (const r of rows) {
+      const row = el("div", { class: "muni-row" }, el("b", { text: nameOf(r.place_id) }), el("span", { class: "meta", text: " " + muniLine(r, today).text }));
+      if (info(r.place_id)?.maintained) {
+        const facts = el("input", { type: "text", value: r.facts || "", maxlength: 120, placeholder: "Facts: hours, lights, cost", "aria-label": "Facts for " + nameOf(r.place_id) });
+        facts.addEventListener("input", () => { r.facts = facts.value; });
+        row.append(facts);
+      }
+      preview.append(row);
+    }
+    // Places with no Muni row (the forest trail): the owner can set a status by hand.
+    for (const p of places.filter((pl) => !pl.lake && !rows.some((r) => r.place_id === pl.id) && pl.type === "trail")) {
+      const pick = el("select", { "aria-label": "Status for " + p.name },
+        ...["", "Good", "Fair", "Closed"].map((v) => el("option", { value: v, text: v || "No change" })));
+      const facts = el("input", { type: "text", value: info(p.id)?.facts || "", maxlength: 120, "aria-label": "Facts for " + p.name });
+      const entry = { place_id: p.id, condition: null, depth_in: null, muni_day: today, source: "owner", facts: facts.value };
+      pick.addEventListener("change", () => {
+        entry.condition = pick.value || null;
+        rows = rows.filter((r) => r !== entry);
+        if (entry.condition) rows.push(entry);
+      });
+      facts.addEventListener("input", () => { entry.facts = facts.value; });
+      preview.append(el("div", { class: "muni-row" }, el("b", { text: p.name }), el("span", { class: "meta", text: " not on the Muni page: set it yourself" }), pick, facts));
+    }
+    if (m.unmatched.length) preview.append(el("p", { class: "meta", text: "Not matched: " + m.unmatched.join(", ") }));
+    save.disabled = !rows.length;
+  };
+  paste.addEventListener("input", draw);
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const out = rows.map(({ place_id, condition, depth_in, muni_day, source, facts }) => ({ place_id, condition, depth_in, muni_day, source, facts: facts || null }));
+    const r = await saveMuni(out, ICELOG);
+    msg.textContent = r.ok ? `Saved ${r.saved}${r.kept ? `, kept ${r.kept} newer` : ""}. Reload to see it on the map.` : r.error;
+    save.disabled = false;
+  });
+  openPage("Muni update",
+    el("p", { class: "meta" }, "Open the ",
+      el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni winter maintenance page ↗" }),
+      ", open both status sections, select all, copy, and paste it here."),
+    paste, preview, el("div", { class: "row" }, save), msg);
 }
 
 async function showReview() {
