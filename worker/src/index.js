@@ -15,6 +15,7 @@ import { getHeat } from "./tracks.js";
 import { flag, getThread, hidePost, listFlags, listSections, listThreads, modThread, postReply, postThread, vote } from "./forum.js";
 import { deleteComment, deletePhoto, getLakeEdits, postOwnerSpot, putLakeEdit } from "./owner.js";
 import { getSpots, hideSpot, postSpot } from "./spots.js";
+import { getMuni, putMuni } from "./muni.js";
 import { resolveLink } from "./links.js";
 import { forgot, login, loginInfo, ownerReset, reset, setLogin, signup } from "./login.js";
 import { stravaActivities, stravaConnect, stravaDisconnect, stravaPoints, stravaStatus } from "./strava.js";
@@ -59,6 +60,8 @@ const ROUTES = [
   ["DELETE", /^\/api\/owner\/photos\/([\w-]+)$/, deletePhoto],
   ["DELETE", /^\/api\/owner\/comments\/([\w-]+)$/, deleteComment],
   ["POST", /^\/api\/owner\/spots$/, postOwnerSpot],
+  ["PUT", /^\/api\/owner\/muni$/, putMuni],
+  ["GET", /^\/api\/muni$/, getMuni],
   ["GET", /^\/api\/photos-recent$/, recentPhotos],
   ["GET", /^\/api\/spots$/, getSpots],
   ["GET", /^\/api\/resolve-link$/, resolveLink],
