@@ -112,10 +112,10 @@
     },
     "w28610353": {
       "name": "Lake Spenard",
-      "label": "unknown",
+      "label": "no_skating",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 8.6 in snow since Nov 15; no clear image since Nov 22; measured 0.3 in new snow at Anchorage 4.7 SSW (CoCoRaHS), Dec 18; 8.6 in of snow on ~15 in ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 38,
+      "reason": "Part of the Lake Hood Seaplane Base, an active airport. Access is restricted and skating is not allowed.",
+      "thickness_cm": null,
       "last_clear_day": "2026-11-22",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.17783015&lng=-149.9502813294453&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-22T00:00:00.000Z&toTime=2026-11-22T23:59:59.999Z",
       "thumb": "thumbs/w28610353.png",
@@ -204,18 +204,14 @@
           "text": "Dark on image"
         }
       ],
-      "hazards": [
-        {
-          "label": "Slush",
-          "text": "8.6 in of snow on ~15 in ice: heavy enough to flood it, expect slush under the snow"
-        }
-      ],
+      "hazards": [],
       "snow_48h_cm": 1.0,
       "photo": "thumbs/w28610353-p6.jpg",
       "photo_when": "2026-11-22",
       "sat": [
         "2026-11-22"
-      ]
+      ],
+      "no_skating": "Part of the Lake Hood Seaplane Base, an active airport. Access is restricted and skating is not allowed."
     },
     "w28618012": {
       "name": "Conners Lake",
@@ -107767,10 +107763,10 @@
     },
     "r2314121": {
       "name": "Lake Hood",
-      "label": "snow_covered",
+      "label": "no_skating",
       "confidence": "medium",
-      "reason": "2+ in of ice (est.); 8.6 in snow since Nov 15; white on Nov 22 image; measured 0.3 in new snow at Anchorage 4.7 SSW (CoCoRaHS), Dec 18; 8.6 in of snow on ~15 in ice: heavy enough to flood it, expect slush under the snow",
-      "thickness_cm": 38,
+      "reason": "Part of the Lake Hood Seaplane Base, an active airport. Access is restricted and skating is not allowed.",
+      "thickness_cm": null,
       "last_clear_day": "2026-11-22",
       "browser_url": "https://browser.dataspace.copernicus.eu/?zoom=14&lat=61.182457400000004&lng=-149.974755252665&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&dateMode=SINGLE&fromTime=2026-11-22T00:00:00.000Z&toTime=2026-11-22T23:59:59.999Z",
       "thumb": "thumbs/r2314121.png",
@@ -107869,18 +107865,14 @@
           "text": "Dark on image"
         }
       ],
-      "hazards": [
-        {
-          "label": "Slush",
-          "text": "8.6 in of snow on ~15 in ice: heavy enough to flood it, expect slush under the snow"
-        }
-      ],
+      "hazards": [],
       "snow_48h_cm": 1.0,
       "photo": "thumbs/r2314121-p6.jpg",
       "photo_when": "2026-11-22",
       "sat": [
         "2026-11-22"
-      ]
+      ],
+      "no_skating": "Part of the Lake Hood Seaplane Base, an active airport. Access is restricted and skating is not allowed."
     },
     "w906713446": {
       "name": "Byers Lake 2",

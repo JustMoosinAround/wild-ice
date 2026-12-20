@@ -1,7 +1,7 @@
 """Load and validate config.yaml."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -87,6 +87,9 @@ class ImageryCfg:
     ls_dark_brightness: float
     ls_open_water_c: float  # a dark Landsat look at or above this is open water
     ls_ice_c: float         # ...at or below this is ice; between the two it can't tell
+    radar: bool = True              # ask Sentinel-1 radar at all
+    clear_needs_figure: bool = False  # a photo pass needs a cloud figure under max_pass_cloud_pct
+    crack_min_acres: float = 0.0    # no crack check on smaller lakes (shore and shadow noise)
 
 
 @dataclass(frozen=True)
@@ -160,8 +163,23 @@ class Config:
     season_start: str
     pinned: tuple[str, ...]
     hidden: tuple[str, ...]
+    no_skating: dict = field(default_factory=dict)  # lake id -> why skating isn't allowed
     skate_areas: tuple[str, ...] = ()
     include_lakes: tuple[str, ...] = ()  # lake names kept whatever their size or road distance
+    extra_lakes: tuple[str, ...] = ()  # OSM lake ids kept outside the region (well-measured lakes)
+    # Outside the region, statewide (None: region only): bbox, then lakes kept there:
+    # min_acres anywhere, town_acres within town_miles of a community.
+    statewide_bbox: tuple[float, float, float, float] | None = None
+    statewide_min_acres: float = 0.0
+    statewide_town_acres: float = 0.0
+    statewide_town_miles: float = 0.0
+    # Small, hard-to-reach lakes in clusters are tracked as one averaged area (config
+    # lake_areas): under max_acres, over min_road_mi from a road (or no road data), each
+    # within link_mi of another, at least min_lakes of them. min_lakes 0: off.
+    area_max_acres: float = 0.0
+    area_min_road_mi: float = 0.0
+    area_link_mi: float = 0.0
+    area_min_lakes: int = 0
     # Stand-in groups (wildice/groups.py): radius in miles, largest member in acres,
     # nearest road in miles. Radius 0: every lake gets its own check.
     # Named rivers and sloughs skated as a long strip: ({name, id, width_m}, ...)
@@ -231,7 +249,8 @@ def load_config(path: Path) -> Config:
             max_lakes_per_day=int, max_minutes_per_run=float, max_scene_cloud_pct=float, max_pass_cloud_pct=float, patchy_texture=float, patch_days=int,
             crack_min_frac=float, crack_res_m=float, crack_max_px=int, crack_checks_per_run=int,
             low_sun_start=_mmdd, low_sun_end=_mmdd,
-            ls_snow_brightness=float, ls_dark_brightness=float, ls_open_water_c=float, ls_ice_c=float)),
+            ls_snow_brightness=float, ls_dark_brightness=float, ls_open_water_c=float, ls_ice_c=float),
+            dict(radar=bool, clear_needs_figure=bool, crack_min_acres=float)),
         ridges=_section(raw, "ridges", RidgesCfg, dict(
             min_span_mi=float, warmup_c=float, window_days=int, thaw_gust_kmh=float,
             points_index=float, big_ice_mi=float, lead_min_span_mi=float,
@@ -249,7 +268,17 @@ def load_config(path: Path) -> Config:
         pinned=tuple(str(x) for x in (_get(raw, "pinned") or [])),
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
         include_lakes=tuple(str(x) for x in (raw.get("include_lakes") or [])),
+        extra_lakes=tuple(str(x) for x in (raw.get("extra_lakes") or [])),
+        statewide_bbox=(tuple(float(x) for x in raw["statewide"]["bbox"]) if raw.get("statewide") else None),
+        statewide_min_acres=float((raw.get("statewide") or {}).get("min_acres", 0)),
+        statewide_town_acres=float((raw.get("statewide") or {}).get("town_acres", 0)),
+        statewide_town_miles=float((raw.get("statewide") or {}).get("town_miles", 0)),
+        area_max_acres=float((raw.get("lake_areas") or {}).get("max_acres", 0)),
+        area_min_road_mi=float((raw.get("lake_areas") or {}).get("min_road_mi", 0)),
+        area_link_mi=float((raw.get("lake_areas") or {}).get("link_mi", 0)),
+        area_min_lakes=int((raw.get("lake_areas") or {}).get("min_lakes", 0)),
         hidden=tuple(str(x) for x in (_get(raw, "hidden") or [])),
+        no_skating={str(k): str(v) for k, v in (raw.get("no_skating") or {}).items()},
         river_areas=tuple({"name": str(r["name"]), "id": str(r["id"]), "width_m": float(r.get("width_m", 60))}
                           for r in (raw.get("river_areas") or [])),
         stand_in_radius_mi=float((raw.get("stand_ins") or {}).get("radius_mi", 0)),

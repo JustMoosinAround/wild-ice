@@ -1,0 +1,971 @@
+# Measured lake ice thickness from agencies, matched to lakes in our catalog.
+# WALLED OFF: nothing in the daily run, alerts or labels reads this file. Written by
+# `python -m reference.measured.fetch`; compared with the ice model by
+# `python -m reference.measured.compare`. Delete reference/measured/ to roll it back.
+# thickness_cm: mean of the readings that day; readings_cm: each hole, where given.
+# snow_cm: snow on the ice where the source gives it. Sources: FINDINGS.md.
+title: Measured lake ice thickness
+observations:
+- lake_id: w60710149
+  day: '2019-10-16'
+  thickness_cm: 7.1
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+  note: near shore, crack when drilling
+- lake_id: w908519289
+  day: '2019-10-16'
+  thickness_cm: 7.4
+  source: nws
+  site: Big Trail Lake @ Goldstream
+  site_name: Big Trail Lake @ Goldstream
+  snow_cm: 0.0
+  note: Clear Black Ice
+- lake_id: w60710149
+  day: '2019-10-18'
+  thickness_cm: 8.4
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+- lake_id: w908519289
+  day: '2019-10-26'
+  thickness_cm: 8.9
+  source: nws
+  site: Big Trail Lake @ Goldstream
+  site_name: Big Trail Lake @ Goldstream
+  snow_cm: 0.0
+  note: Started day with clear ice, freezing rain during observation
+- lake_id: w60710149
+  day: '2019-10-30'
+  thickness_cm: 11.9
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+  note: Can we make this "Additional observations, comments, or notes" and put it at the end of the form?
+- lake_id: w60710149
+  day: '2019-11-12'
+  thickness_cm: 25.9
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 2.5
+  note: 'Multiple patches of visible overflow and notable refrozen overflow about 2 cm thick with 3 cm unfrozen below. '
+- lake_id: w60710149
+  day: '2019-11-22'
+  thickness_cm: 26.4
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 10.2
+  note: GPR survey done at same time
+- lake_id: w60710149
+  day: '2019-12-17'
+  thickness_cm: 30.2
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 20.3
+  note: about 10 cm of snow ice
+- lake_id: w60710149
+  day: '2020-01-12'
+  thickness_cm: 37.6
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 27.9
+  note: nice depth hoar
+- lake_id: w60710149
+  day: '2020-02-17'
+  thickness_cm: 45.2
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 38.1
+  note: About +3 cm of freeboard above ice surface.
+- lake_id: w60710149
+  day: '2020-03-13'
+  thickness_cm: 57.9
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 35.6
+  note: Unfrozen layer below 5 cm of refrozen overflow
+- lake_id: w60710149
+  day: '2020-03-31'
+  thickness_cm: 58.9
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 40.6
+  note: 15 cm of overflow
+- lake_id: w60710149
+  day: '2020-10-18'
+  thickness_cm: 13.7
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+  note: Lots of ice skaters!
+- lake_id: w60710149
+  day: '2020-10-19'
+  thickness_cm: 14.0
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 2.5
+  note: new snow on ice
+- lake_id: w60710149
+  day: '2020-11-12'
+  thickness_cm: 24.6
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 33.0
+  note: 5 cm of overflow (freeboard); SWE in adjacent forest 4.4 cm with 29 cm of snow
+- lake_id: w60710149
+  day: '2020-12-08'
+  thickness_cm: 38.4
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 10.2
+  note: Dog was misbehaved
+- lake_id: r20307481
+  day: '2021-01-09'
+  thickness_cm: 43.2
+  source: nws
+  site: Sand Lake
+  site_name: Sand Lake
+- lake_id: w182788865
+  day: '2021-01-09'
+  thickness_cm: 38.6
+  source: nws
+  site: DeLong Lake
+  site_name: DeLong Lake
+- lake_id: w29350953
+  day: '2021-01-09'
+  thickness_cm: 39.6
+  source: nws
+  site: Taku Lake
+  site_name: Taku Lake
+- lake_id: w60710149
+  day: '2021-01-09'
+  thickness_cm: 49.8
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 17.8
+  note: 10 cm snow ice; downloaded TL camera
+- lake_id: w60710149
+  day: '2021-02-08'
+  thickness_cm: 59.7
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 30.5
+  note: About 10 cm of fresh snow, -3 cm of freeboard, fair bit of snow ice. I did a special project- went on a groomed ski
+    trail and drilled a hole thru the trail. Ice thickness was 83cm and snow thickness was 15cm under the ski trail.
+- lake_id: w60710149
+  day: '2021-02-26'
+  thickness_cm: 63.2
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 40.6
+  note: About 10 C, overcast with 8 cm new snow and more on the way. Ave of -2 cm freeboard, 11 cm snow ice, and on an adjacent
+    trail, snow was 21 cm and ice thickness 89 cm.
+- lake_id: w60710149
+  day: '2021-04-09'
+  thickness_cm: 71.6
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 68.6
+  note: Several cold days after major snowfall. Lots of overflow through augered holes.
+- lake_id: w60710149
+  day: '2021-10-01'
+  thickness_cm: 1.0
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+- lake_id: w60710149
+  day: '2021-10-29'
+  thickness_cm: 11.9
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 2.5
+- lake_id: w60710149
+  day: '2021-11-12'
+  thickness_cm: 17.3
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 10.2
+- lake_id: w461630526
+  day: '2021-11-30'
+  thickness_cm: 36.6
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 10.2
+  note: Due to the weather being consistently cold In October and November with no chinooks, the snow was easily shoveled
+    off to the ice layer. No overflow freezing to snow. Only one significant snowfall so far this fall.
+- lake_id: r2375186
+  day: '2021-12-01'
+  thickness_cm: 25.4
+  source: nws
+  site: Westchester Lagoon
+  site_name: Westchester Lagoon
+  note: 11" @ 50ft and 9" at 100ft from shore.  Measured on skating area.
+- lake_id: r3522417
+  day: '2021-12-01'
+  thickness_cm: 26.7
+  source: nws
+  site: Fire Lake
+  site_name: Fire Lake
+  note: 10" @ 50ft and 11" at 100ft from shore.
+- lake_id: w182788865
+  day: '2021-12-01'
+  thickness_cm: 29.2
+  source: nws
+  site: Delong Lake
+  site_name: Delong Lake
+  note: 12" @ 50ft and 11" at 100ft from shore.
+- lake_id: w183249120
+  day: '2021-12-01'
+  thickness_cm: 22.9
+  source: nws
+  site: Beach Lake
+  site_name: Beach Lake
+  note: 9" @ 50ft and 9" at 100ft from shore.
+- lake_id: w257881137
+  day: '2021-12-01'
+  thickness_cm: 17.8
+  source: nws
+  site: Edmonds Lake
+  site_name: Edmonds Lake
+  note: 9" @ 50ft and 5" at 100ft from shore.
+- lake_id: w257882089
+  day: '2021-12-01'
+  thickness_cm: 35.6
+  source: nws
+  site: Mirror Lake
+  site_name: Mirror Lake
+  note: 14" @ 50ft and 14" at 100ft from shore.
+- lake_id: w59020753
+  day: '2021-12-01'
+  thickness_cm: 22.9
+  source: nws
+  site: Cheney Lake
+  site_name: Cheney Lake
+  note: 10" @ 50ft and 8" at 100ft from shore.  Measured on skating area.
+- lake_id: w71432763
+  day: '2021-12-01'
+  thickness_cm: 25.4
+  source: nws
+  site: Goose Lake
+  site_name: Goose Lake
+  note: 11" @ 50ft and 9" at 100ft from shore.
+- lake_id: w83584201
+  day: '2021-12-01'
+  thickness_cm: 29.2
+  source: nws
+  site: Jewel Lake
+  site_name: Jewel Lake
+  note: 12" @ 50ft and 11" at 100ft from shore.
+- lake_id: r7112605
+  day: '2021-12-02'
+  thickness_cm: 27.9
+  source: nws
+  site: Red Shirt Lake
+  site_name: Red Shirt Lake
+  snow_cm: 20.3
+  note: Ice depth along the Red Shirt Lake Winter Trail ranged between 9-13"
+- lake_id: w482997140
+  day: '2021-12-02'
+  thickness_cm: 27.9
+  source: nws
+  site: North Rolly Lake
+  site_name: North Rolly Lake
+  snow_cm: 20.3
+  note: Ice depth along West Rolly lake Motorized Corridor ranged between 9-13"
+- lake_id: w284700420
+  day: '2021-12-03'
+  thickness_cm: 17.8
+  source: nws
+  site: Byers Lake
+  site_name: Byers Lake
+  snow_cm: 12.7
+  note: Ice depth ranged between 6-8"
+- lake_id: r21378422
+  day: '2021-12-04'
+  thickness_cm: 7.6
+  source: nws
+  site: Portage Lake
+  site_name: Portage Lake
+  snow_cm: 10.2
+  note: 'Measurement taken 100m from shore near the visitor center parking lot.  There was 4" of snow, on top of 5" of slushy
+    overflow, on top of 3" of ice.    '
+- lake_id: w60710149
+  day: '2021-12-07'
+  thickness_cm: 32.0
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 17.8
+  note: 2 cm of snow ice
+- lake_id: w461630526
+  day: '2021-12-31'
+  thickness_cm: 44.2
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 30.5
+  note: Surprisingly we were able to easily shovel the snow all the way down to the ice again. The snow right above the ice
+    was a little soggy though. All three holes gushed water, unlike last time when no water came out after drilling. We probably
+    created an overflow situation! We used a drill with the auger this time and it made it super easy.
+- lake_id: w461630526
+  day: '2022-01-30'
+  thickness_cm: 51.8
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 35.6
+  note: The first week of January we had lows of minus 35 to minus 52. The weather warmed the last week of January with one
+    short rain and many days above freezing. The warmer weather and heavy snowfall led to the ice springing multiple open
+    overflow holes. There was 6 cm of standing water on the ice under the snow when we shoveled the snow. It got measured
+    as snow depth
+- lake_id: w60710149
+  day: '2022-02-14'
+  thickness_cm: 65.3
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 48.3
+  note: 'ice layer between the snow, overall ice thickness seems thick for the amount of snow. '
+- lake_id: w489666705
+  day: '2022-02-21'
+  thickness_cm: 86.9
+  source: nws
+  site: Shirley Lake
+  site_name: Shirley Lake
+  snow_cm: 12.7
+  note: FEOI WP007
+- lake_id: w461630526
+  day: '2022-03-01'
+  thickness_cm: 76.7
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 15.2
+  note: Ice has a frozen crust of overflow of several inches, then overflow slush before the solid ice. There has been an
+    enormous amount of overflow on the lake in February. Could not ski on it for several weeks. We measured it as all ice
+    because we could not shovel through it.
+- lake_id: w461630526
+  day: '2022-03-31'
+  thickness_cm: 82.0
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 12.7
+  note: Significant overflow layers on top of the main ice. Unable to accurately measure though we can feel them as we drill
+    through the water/ice.
+- lake_id: w461630526
+  day: '2022-05-01'
+  thickness_cm: 63.8
+  source: nws
+  site: Sculpin Lake
+  site_name: Sculpin Lake
+  snow_cm: 0.0
+  note: Sylvia did not come with me to make these measurements as the overflow was rotten and I had to walk very carefully
+    using snowshoes to not punch through to the stronger ice below. Ice is definitely degrading and no longer safe for travel.
+    Lake is starting to open on the shoreline.
+- lake_id: w60710149
+  day: '2022-11-01'
+  thickness_cm: 15.7
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 5.1
+- lake_id: w908519289
+  day: '2022-11-10'
+  thickness_cm: 29.0
+  source: nws
+  site: Big Trail Lake @ Goldstream
+  site_name: Big Trail Lake @ Goldstream
+  snow_cm: 0.0
+- lake_id: w60710149
+  day: '2022-11-26'
+  thickness_cm: 30.0
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 15.2
+- lake_id: w60710149
+  day: '2023-01-03'
+  thickness_cm: 45.5
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 15.2
+  note: More than 10 cm of snow ice
+- lake_id: w908519289
+  day: '2023-01-03'
+  thickness_cm: 47.0
+  source: nws
+  site: Big Trail Lake @ Goldstream
+  site_name: Big Trail Lake @ Goldstream
+  snow_cm: 0.0
+  note: I think a lot of this is snow ice, there was big overflow here a couple weeks ago
+- lake_id: w908519289
+  day: '2023-02-06'
+  thickness_cm: 55.9
+  source: nws
+  site: Big Trail Lake @ Goldstream
+  site_name: Big Trail Lake @ Goldstream
+  snow_cm: 0.0
+  note: Lot of snow ice, 15.5 cm according to Ornelas overflow monitor
+- lake_id: r8713695
+  day: '2023-03-27'
+  thickness_cm: 81.3
+  source: nws
+  site: Chena Lake  (FEOI)
+  site_name: Chena Lake  (FEOI)
+  note: FEOI
+- lake_id: w60710149
+  day: '2023-10-05'
+  thickness_cm: 1.0
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 0.0
+  note: Ice probably formed on 10/5/23
+- lake_id: w60710149
+  day: '2023-10-26'
+  thickness_cm: 12.7
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  note: "~6 cm of recently frozen overflow\t"
+- lake_id: w60710149
+  day: '2023-12-01'
+  thickness_cm: 28.4
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  snow_cm: 15.2
+  note: "About 6 cm of snow ice\t"
+- lake_id: w60710149
+  day: '2024-01-02'
+  thickness_cm: 34.5
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  note: About 10 cm of snow ice and +2 cm of freeboard
+- lake_id: w60710149
+  day: '2024-01-29'
+  thickness_cm: 43.4
+  source: nws
+  site: Smith Lake @ Fairbanks
+  site_name: Smith Lake @ Fairbanks
+  note: Very thin unfrozen layer at about 5 cm
+- lake_id: r8713695
+  day: '2024-03-30'
+  thickness_cm: 72.9
+  source: nws
+  site: Chena Lake
+  site_name: Chena Lake
+  note: West side of lake 1 km from CNPA2
+- lake_id: w28610353
+  day: '2024-12-18'
+  thickness_cm: 35.6
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w28610353
+  day: '2024-12-27'
+  thickness_cm: 43.2
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: r11208732
+  day: '2024-12-30'
+  thickness_cm: 35.6
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2024-12-30'
+  thickness_cm: 35.6
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2024-12-30'
+  thickness_cm: 38.1
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2024-12-30'
+  thickness_cm: 40.6
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2025-01-02'
+  thickness_cm: 45.7
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w218897471
+  day: '2025-01-29'
+  thickness_cm: 45.7
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: w28610353
+  day: '2025-01-31'
+  thickness_cm: 50.8
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: r11208732
+  day: '2025-02-05'
+  thickness_cm: 50.8
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2025-02-05'
+  thickness_cm: 40.6
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2025-02-05'
+  thickness_cm: 81.3
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2025-02-06'
+  thickness_cm: 45.7
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2025-02-08'
+  thickness_cm: 55.9
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w28610353
+  day: '2025-02-14'
+  thickness_cm: 63.5
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w218897471
+  day: '2025-02-27'
+  thickness_cm: 63.5
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: r11208732
+  day: '2025-02-28'
+  thickness_cm: 66.0
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2025-02-28'
+  thickness_cm: 50.8
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2025-02-28'
+  thickness_cm: 76.2
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2025-02-28'
+  thickness_cm: 55.9
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2025-03-05'
+  thickness_cm: 63.5
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: r11208732
+  day: '2025-04-01'
+  thickness_cm: 76.2
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2025-04-01'
+  thickness_cm: 58.4
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2025-04-01'
+  thickness_cm: 88.9
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w218897471
+  day: '2025-04-01'
+  thickness_cm: 48.3
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: w60710149
+  day: '2025-04-02'
+  thickness_cm: 58.4
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: r7371131
+  day: '2025-10-31'
+  thickness_cm: 2.5
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2025-10-31'
+  thickness_cm: 7.6
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2025-10-31'
+  thickness_cm: 7.6
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2025-11-20'
+  thickness_cm: 12.7
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w28610353
+  day: '2025-11-27'
+  thickness_cm: 17.8
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: r11208732
+  day: '2025-12-01'
+  thickness_cm: 27.9
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2025-12-01'
+  thickness_cm: 25.4
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2025-12-01'
+  thickness_cm: 27.9
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w218897471
+  day: '2025-12-01'
+  thickness_cm: 33.0
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: w60710149
+  day: '2025-12-02'
+  thickness_cm: 27.9
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2025-12-10'
+  thickness_cm: 30.5
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w28610353
+  day: '2025-12-18'
+  thickness_cm: 35.6
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w218897471
+  day: '2025-12-30'
+  thickness_cm: 63.5
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: r11208732
+  day: '2025-12-31'
+  thickness_cm: 48.3
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r8713695
+  day: '2025-12-31'
+  thickness_cm: 40.6
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: r7371131
+  day: '2026-01-01'
+  thickness_cm: 38.1
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: w60710149
+  day: '2026-01-01'
+  thickness_cm: 40.6
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2026-01-03'
+  thickness_cm: 55.9
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w218897471
+  day: '2026-01-30'
+  thickness_cm: 81.3
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: r11208732
+  day: '2026-02-03'
+  thickness_cm: 55.9
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2026-02-03'
+  thickness_cm: 43.2
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2026-02-03'
+  thickness_cm: 48.3
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2026-02-04'
+  thickness_cm: 55.9
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w218897471
+  day: '2026-02-27'
+  thickness_cm: 86.4
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: r11208732
+  day: '2026-03-02'
+  thickness_cm: 68.6
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2026-03-02'
+  thickness_cm: 66.0
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2026-03-02'
+  thickness_cm: 73.7
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2026-03-03'
+  thickness_cm: 81.3
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w28610353
+  day: '2026-03-20'
+  thickness_cm: 73.7
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: w60710149
+  day: '2026-03-20'
+  thickness_cm: 71.1
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: r11208732
+  day: '2026-04-01'
+  thickness_cm: 76.2
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2026-04-01'
+  thickness_cm: 68.6
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2026-04-01'
+  thickness_cm: 81.3
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w218897471
+  day: '2026-04-02'
+  thickness_cm: 78.7
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: w60710149
+  day: '2026-04-02'
+  thickness_cm: 76.2
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: w218897471
+  day: '2026-04-30'
+  thickness_cm: 27.9
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: r11208732
+  day: '2026-11-02'
+  thickness_cm: 2.5
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2026-11-02'
+  thickness_cm: 15.2
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2026-11-02'
+  thickness_cm: 12.7
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w60710149
+  day: '2026-11-03'
+  thickness_cm: 15.2
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: r11208732
+  day: '2026-12-01'
+  thickness_cm: 33.0
+  source: nws
+  site: BRLA2
+  site_name: Birch Lake Ice
+- lake_id: r7371131
+  day: '2026-12-01'
+  thickness_cm: 33.0
+  source: nws
+  site: OLNA2
+  site_name: Olnes Lake Ice
+- lake_id: r8713695
+  day: '2026-12-01'
+  thickness_cm: 38.1
+  source: nws
+  site: CNPA2
+  site_name: Chena Lakes Ice
+- lake_id: w218897471
+  day: '2026-12-01'
+  thickness_cm: 25.4
+  source: nws
+  site: CTLA2
+  site_name: Cottonwood Lake
+- lake_id: w60710149
+  day: '2026-12-02'
+  thickness_cm: 38.1
+  source: nws
+  site: SMLA2
+  site_name: Smith Lake Ice
+- lake_id: r2314121
+  day: '2026-12-10'
+  thickness_cm: 24.2
+  readings_cm:
+  - 27.9
+  - 25.4
+  - 22.9
+  - 25.4
+  - 25.4
+  - 25.4
+  - 22.9
+  - 25.4
+  - 25.4
+  - 25.4
+  - 22.9
+  - 25.4
+  - 25.4
+  - 22.9
+  - 22.9
+  - 25.4
+  - 22.9
+  - 25.4
+  - 22.9
+  - 22.9
+  - 22.9
+  - 22.9
+  - 22.9
+  - 22.9
+  - 22.9
+  source: dot
+  site: lake-hood-8-spots
+  site_name: Lake Hood Seaplane Base (Hood and Spenard)
+- lake_id: w28610353
+  day: '2026-12-10'
+  thickness_cm: 22.9
+  source: nws
+  site: LHIA2
+  site_name: Lake Hood Ice near Anchorage
+- lake_id: r2375186
+  day: '2026-12-18'
+  thickness_cm: 29.2
+  source: muni
+  site: r2375186
+  note: Establishing Ice (Closed)
+- lake_id: w182788865
+  day: '2026-12-18'
+  thickness_cm: 26.7
+  source: muni
+  site: w182788865
+  note: N/A
+- lake_id: w59020753
+  day: '2026-12-18'
+  thickness_cm: 27.9
+  source: muni
+  site: w59020753
+  note: Establishing Ice (Closed)
+- lake_id: w83584201
+  day: '2026-12-18'
+  thickness_cm: 30.5
+  source: muni
+  site: w83584201
+  note: N/A

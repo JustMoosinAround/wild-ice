@@ -70,9 +70,19 @@ def _feature(kind: str, osm_id: int, tags, geom) -> dict:
 
 
 def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
-                river_names: tuple[str, ...] = ()) -> tuple[list[dict], list[dict], list[dict]]:
+                river_names: tuple[str, ...] = (),
+                extra_ids: tuple[str, ...] = (), statewide: Bbox | None = None,
+                statewide_min_acres: float = 0.0,
+                places: list[dict] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
     """(water, roads, trails) features that touch bbox, read from an OSM file. Named
-    wetlands in `area_names` (marshes people skate) come with the water, marked skate_area."""
+    wetlands in `area_names` (marshes people skate) come with the water, marked skate_area.
+    Lakes in `extra_ids` ("w123", "r456") come with the water wherever they are. With
+    `statewide` (a bigger bbox), lakes there of `statewide_min_acres` or more come too,
+    marked outside (roads and trails stay inside bbox), and communities (place nodes:
+    city, town, village, hamlet) are added to `places`."""
+    from wildice.geo import area_acres
+    extra = set(extra_ids)
+    wide = prep(box(statewide[1], statewide[0], statewide[3], statewide[2])) if statewide else None
     wanted = set(area_names)
     rivers = set(river_names)  # named river/slough lines, skated as a strip (catalog.river_areas)
     south, west, north, east = bbox
@@ -85,6 +95,13 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
                  .with_locations()
                  .with_areas(osmium.filter.TagFilter(("natural", "water"), ("natural", "wetland"))))
     for obj in processor:
+        if obj.is_node():
+            if places is not None and wide is not None and obj.tags.get("place") in ("city", "town", "village", "hamlet"):
+                loc = obj.location
+                if loc.valid():
+                    places.append({"name": obj.tags.get("name"), "place": obj.tags.get("place"),
+                                   "lat": loc.lat, "lon": loc.lon})
+            continue
         if obj.is_area():
             # a named marsh or river skated as one area (its water polygons, any water type)
             area = obj.tags.get("natural") in ("wetland", "water") and obj.tags.get("name") in wanted
@@ -94,9 +111,14 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
                 geom = wkb.loads(factory.create_multipolygon(obj), hex=True)
             except (RuntimeError, osmium.InvalidLocationError):
                 continue  # broken multipolygon in the source data
-            if region.intersects(geom):
-                kind = "way" if obj.from_way() else "relation"
+            kind = "way" if obj.from_way() else "relation"
+            inside = region.intersects(geom)
+            outside = (not inside and wide is not None and _is_lake(obj.tags) and wide.intersects(geom)
+                       and area_acres(geom) >= statewide_min_acres)
+            if inside or outside or (kind[0] + str(obj.orig_id())) in extra:
                 feat = _feature(kind, obj.orig_id(), obj.tags, geom)
+                if not inside:
+                    feat["properties"]["outside"] = True
                 if area:
                     feat["properties"]["skate_area"] = True
                 water.append(feat)
