@@ -36,6 +36,7 @@ const STYLE = {
   rough_ice: { fill: "#e07a3f", line: "#facc15", text: "Skateable, rough" },  // burnt orange: apart from Unknown grey
   snow_covered: { fill: "#f8fafc", line: "#6b7280", text: "Snow covered" },
   unknown: { fill: "#9ca3af", line: "#6b7280", text: "Unknown" },
+  no_skating: { fill: "#4b5563", line: "#dc2626", text: "No skating" },  // seaplane bases and the like (config.yaml no_skating)
 };
 // Map key, best skating first.
 const KEY = [
@@ -45,6 +46,7 @@ const KEY = [
   ["unknown", "Thick enough, but nothing confirms it yet: a dark image alone could be open water"],
   ["snow_covered", "Snow on the ice"],
   ["open_water", "No ice yet"],
+  ["no_skating", "Skating isn't allowed here, whatever the ice (a seaplane base, for one)"],
 ];
 // "How was it?" choices: map color they set right away (rough keeps the current one).
 const REPORT = {
@@ -129,6 +131,7 @@ function addMaintained(fc, rows) {
     const [lon, lat] = line ? line.coordinates[0] : f.geometry.coordinates;
     const row = byId[p.id] || null;
     status.lakes[p.id] = { name: p.name, label: "unknown", maintained: true, type: p.type, pilot: !!p.pilot,
+      by: p.by || null, onMuni: (p.muni_names || []).length > 0,
       facts: (row && row.facts) || p.facts || "", muni: row, hidden: false, history: [], hazards: [], last_report: null };
     features.push({ type: "Feature", properties: { id: p.id, name: p.name, lat, lon, maintained: true }, geometry: line });
   }
@@ -139,6 +142,8 @@ function addMaintained(fc, rows) {
 function maintainedNow(d) {
   const n = newestStatus(d.muni, d.last_report);
   if (n.from === "report") return { tone: REPORT_TONE[d.last_report.rating] || "none", stale: false, text: `${reportSummary(d.last_report)} · skater report, ${shortDay(d.last_report.day)}` };
+  // Places outside the Muni: their status comes only from skaters' reports.
+  if (!d.onMuni && !d.muni) return { tone: "none", stale: false, text: "No skater report yet" };
   return muniLine(d.muni, todayLocal());
 }
 
@@ -156,6 +161,7 @@ function lakeStyle(id) {
   const d = info(id);
   const s = STYLE[d ? d.label : "unknown"] || STYLE.unknown;
   const hidden = d && d.hidden;
+  if (d && d.no_skating) return { color: s.line, fillColor: s.fill, weight: 2, dashArray: "6 4", fillOpacity: 0.35, opacity: 0.9 };
   return {
     color: s.line, fillColor: s.fill, weight: d && d.label === "likely_black_ice" ? 3 : 1.5,
     fillOpacity: hidden ? 0.3 : 0.85, opacity: hidden ? 0.3 : 1,
@@ -1640,11 +1646,11 @@ function commentForm(id, list) {
 }
 
 // The Muni's line, linked to its page, with its own-risk note.
-function muniBox(text, tone, stale) {
+function muniBox(text, tone, stale, muni = true) {
   const box = el("div", { class: "muni-box tone-" + tone + (stale ? " faded" : "") },
     el("b", { text }),
     el("p", { class: "meta" }, "Skate at your own risk. ",
-      el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni ice status ↗" })));
+      muni ? el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni ice status ↗" }) : null));
   return box;
 }
 
@@ -1658,9 +1664,9 @@ function renderMaintained(id, d) {
   chip.style.color = "#fff";
   panel.replaceChildren(
     el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
-    heroSection({ d, photo: null, chip, art: null, badges: [MAINTAINED_TYPE[d.type] || "Place", "Maintained by the city"], saved: savedIds.has(id),
+    heroSection({ d, photo: null, chip, art: null, badges: [MAINTAINED_TYPE[d.type] || "Place", "Maintained by " + (d.by || "the city")], saved: savedIds.has(id),
       onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
-    muniBox(now.text, now.tone, now.stale));
+    muniBox(now.text, now.tone, now.stale, d.onMuni || !!d.muni));
   if (d.facts) panel.append(el("p", { class: "meta facts", text: d.facts }));
   if (d.pilot) panel.append(el("p", { class: "meta pilot", text: "Pilot this winter: it may not be back next year." }));
   panel.classList.add("page");
@@ -1676,6 +1682,7 @@ function renderPanel(id, statusText) {
   const d = info(id);
   if (d.spot) { renderSpot(id, d); return; }
   if (d.maintained) { renderMaintained(id, d); return; }
+  if (d.no_skating) { renderNoSkating(id, d); return; }
   const s = STYLE[d.label] || STYLE.unknown;
   const panel = $("panel");
   panel.replaceChildren();
@@ -1750,6 +1757,25 @@ function renderPanel(id, statusText) {
 
   if (isOwner()) panel.append(lakeOwnerTools(id, d));
   panel.append(el("div", { class: "status", id: "status", text: statusText || (pending() ? pending() + " waiting to send" : "") }));
+  panel.hidden = false;
+}
+
+// A lake where skating isn't allowed (config.yaml no_skating): why, and nothing that invites a trip.
+function renderNoSkating(id, d) {
+  const s = STYLE.no_skating;
+  const panel = $("panel");
+  panel.replaceChildren();
+  const props = (layers.get(id) || {}).feature?.properties || {};
+  const chip = el("span", { class: "chip", text: s.text });
+  chip.style.background = s.line;
+  chip.style.borderColor = s.line;
+  chip.style.color = "#fff";
+  panel.append(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
+    heroSection({ d, photo: null, chip, art: heroArt(id, d, s), badges: [], saved: false, onSave: null }),
+    el("p", { class: "warn", text: d.no_skating }));
+  if (props.area_acres) panel.append(el("p", { class: "meta size-line", text: Math.round(props.area_acres).toLocaleString() + " ac" }));
+  panel.classList.add("page");
+  if (!VIEW_ONLY && isOwner()) panel.append(lakeOwnerTools(id, d));
   panel.hidden = false;
 }
 
@@ -1874,7 +1900,7 @@ function addKey() {
       box.append(row);
     }
     const rink = el("div", { class: "key-row" });
-    rink.append(el("i", { class: "sw rink" }), el("b", { text: "Maintained by the city" }));
+    rink.append(el("i", { class: "sw rink" }), el("b", { text: "Maintained skating" }));
     box.append(rink);
     if (!VIEW_ONLY) box.append(el("a", { class: "key-more", href: "#learn", text: "Learn more" }));
     L.DomEvent.disableClickPropagation(box);

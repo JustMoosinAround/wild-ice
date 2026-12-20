@@ -29,6 +29,26 @@
     { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[-149.72215, 61.22851], [-149.72233, 61.22808], [-149.72251, 61.22763], [-149.72268, 61.22723], [-149.7229, 61.22667], [-149.72467, 61.22667], [-149.72548, 61.22667], [-149.72555, 61.22668], [-149.72561, 61.22673], [-149.7256, 61.22708], [-149.72558, 61.22742], [-149.72556, 61.22788], [-149.72551, 61.22792], [-149.72543, 61.22795], [-149.72449, 61.22816], [-149.72298, 61.22849], [-149.72272, 61.22852], [-149.72256, 61.22854], [-149.72215, 61.22851]] },
       "properties": { "id": "a-centennial-forest-trail", "name": "Centennial Park forest trail", "type": "trail",
         "muni_names": ["centennial", "trail skate"], "facts": "Open 6 a.m.–11 p.m. · Lit · Free · Hot-mopped", "pilot": true,
-        "source": "OpenStreetMap campground loop road w912218634 (loop part)" } }
+        "source": "OpenStreetMap campground loop road w912218634 (loop part)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-151.22881, 60.56584] },
+      "properties": { "id": "a-daubenspeck-pond", "name": "Daubenspeck Park pond", "type": "pond", "muni_names": [],
+        "by": "the City of Kenai", "facts": "Kenai · Hot-mopped and smoothed when the weather allows", "pilot": false,
+        "source": "OpenStreetMap pond w431441759 in Daubenspeck Family Park, by the Walmart" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-151.10310, 60.44957] },
+      "properties": { "id": "a-arc-lake", "name": "ARC Lake", "type": "pond", "muni_names": [],
+        "by": "the City of Soldotna", "facts": "Soldotna · One of the two lakes the Kenai and Soldotna parks departments keep up", "pilot": false,
+        "source": "OpenStreetMap lake w351056287 (Arc Lake)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-151.06355, 60.48269] },
+      "properties": { "id": "a-soldotna-creek-path", "name": "Soldotna Creek Park ice path", "type": "trail", "muni_names": [],
+        "by": "the City of Soldotna", "facts": "Soldotna · An ice path the city builds in the park each winter", "pilot": false,
+        "source": "OpenStreetMap park w357243264 (center; the path isn't mapped)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-150.10758, 62.31849] },
+      "properties": { "id": "a-talkeetna-rink", "name": "Talkeetna rink", "type": "rink", "muni_names": [],
+        "by": "the Mat-Su Borough School District", "facts": "Talkeetna · Community outdoor rink · Helmets encouraged", "pilot": false,
+        "source": "OpenStreetMap ice rink w1021299237" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-147.74623, 64.82993] },
+      "properties": { "id": "a-big-dipper-rinks", "name": "Big Dipper outdoor rinks", "type": "rink", "muni_names": [],
+        "by": "the Fairbanks North Star Borough", "facts": "Fairbanks · Two outdoor rinks beside the Big Dipper Ice Arena", "pilot": false,
+        "source": "OpenStreetMap arena w60995950 (center; the outdoor rinks aren't mapped)" } }
   ]
 }
