@@ -46,7 +46,6 @@ const KEY = [
   ["unknown", "Thick enough, but nothing confirms it yet: a dark image alone could be open water"],
   ["snow_covered", "Snow on the ice"],
   ["open_water", "No ice yet"],
-  ["no_skating", "Skating isn't allowed here, whatever the ice (a seaplane base, for one)"],
 ];
 // "How was it?" choices: map color they set right away (rough keeps the current one).
 const REPORT = {
@@ -1900,7 +1899,7 @@ function addKey() {
       box.append(row);
     }
     const rink = el("div", { class: "key-row" });
-    rink.append(el("i", { class: "sw rink" }), el("b", { text: "Maintained skating" }));
+    rink.append(el("i", { class: "sw rink" }), el("b", { text: "Maintained" }));
     box.append(rink);
     if (!VIEW_ONLY) box.append(el("a", { class: "key-more", href: "#learn", text: "Learn more" }));
     L.DomEvent.disableClickPropagation(box);
