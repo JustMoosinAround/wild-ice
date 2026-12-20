@@ -16,13 +16,17 @@ function meters(coords) {
   return s;
 }
 
-test("every maintained place has a report-ready id, Muni names, and sits in Anchorage", () => {
+test("every maintained place has a report-ready id; Muni places sit in Anchorage, the rest say who keeps them", () => {
   for (const f of data.features) {
     const p = f.properties;
     assert.match(p.id, /^a-[a-z0-9-]{1,40}$/);
-    assert.ok(p.muni_names.length >= 1, p.id);
     const pts = f.geometry.type === "Point" ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const [lon, lat] of pts) assert.ok(lat > 61.0 && lat < 61.35 && lon > -150.1 && lon < -149.6, p.id);
+    if (p.muni_names.length) {
+      for (const [lon, lat] of pts) assert.ok(lat > 61.0 && lat < 61.35 && lon > -150.1 && lon < -149.6, p.id);
+    } else {
+      assert.ok(p.by, p.id);
+      for (const [lon, lat] of pts) assert.ok(lat > 54 && lat < 72 && lon > -170 && lon < -129, p.id);
+    }
   }
 });
 

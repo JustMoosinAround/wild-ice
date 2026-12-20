@@ -237,7 +237,16 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
     Every scene, cloudy or not, goes in `pass_log` for the next-pass forecast."""
     start = run_date - timedelta(days=cfg.imagery.lookback_days)
     try:
-        scenes = client.scenes(cfg.region.bbox, start, run_date)
+        area = cfg.statewide_bbox or cfg.region.bbox
+        scenes = client.scenes(area, start, run_date)
+        # Lakes outside that (config extra_lakes): a small box around each.
+        s, w, n, e = area
+        for lake in lake_list:
+            if lake.id in cfg.extra_lakes and not (s <= lake.lat <= n and w <= lake.lon <= e):
+                scenes += client.scenes((lake.lat - 0.05, lake.lon - 0.1, lake.lat + 0.05, lake.lon + 0.1),
+                                        start, run_date)
+        # A scene that covers both comes back twice: keep one.
+        scenes = list({(sc.sensor, sc.time, sc.footprint.bounds): sc for sc in scenes}.values())
     except SourceUnavailable as exc:
         if _is_login_failure(exc):
             raise
@@ -248,6 +257,9 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
         log_scenes(pass_log, lake_list, scenes)
     scenes, cloudy = drop_cloudy(scenes, cfg.imagery.max_scene_cloud_pct)
     wanted = new_sensors(lake_list, scenes, seen)
+    if not cfg.imagery.radar:
+        # Radar off (config): photos only, and only through a clear sky.
+        wanted = {k: v for k, v in ((k, {s: t for s, t in v.items() if s != "s1"}) for k, v in wanted.items()) if v}
     log.info("scene catalog: %d scenes kept, %d photo scenes skipped as %.0f%%+ cloud, "
              "%d lakes with something new", len(scenes), cloudy,
              cfg.imagery.max_scene_cloud_pct, len(wanted))
@@ -259,11 +271,16 @@ def _new_scenes(client, lake_list: list[Lake], seen: Seen, run_date: date, cfg: 
             clouds = fetch_pass_clouds(sorted({cell_of(l.lat, l.lon) for l in lakes_wanted}),
                                        cell_points(lakes_wanted), session)
         except SourceUnavailable as exc:
+            if cfg.imagery.clear_needs_figure:
+                log.warning("pass cloud check failed (%s); no clear sky confirmed, no photos today", exc)
+                return {k: v for k, v in ((k, {s: t for s, t in v.items() if s not in PHOTO_SENSORS})
+                                          for k, v in wanted.items()) if v}
             log.warning("pass cloud check failed (%s); taking every new pass today", exc)
             return wanted
         before = len(wanted)
         wanted, dropped = drop_cloudy_passes(wanted, {l.id: cell_of(l.lat, l.lon) for l in lakes_wanted},
-                                             clouds, cfg.imagery.max_pass_cloud_pct)
+                                             clouds, cfg.imagery.max_pass_cloud_pct,
+                                             cfg.imagery.clear_needs_figure)
         log.info("pass clouds: %d photo passes skipped as %.0f%%+ cloud over the lake; "
                  "%d of %d lakes still have something new", dropped, cfg.imagery.max_pass_cloud_pct,
                  len(wanted), before)
@@ -629,6 +646,8 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                  export.pending_photos)
     pinned, hidden = load_prefs(cfg, root / "prefs", export.prefs if export else (),
                                 export.owner_saved if export else ())
+    # No satellite checks or alerts for lakes where skating isn't allowed.
+    skip = hidden | frozenset(cfg.no_skating)
     pending = (export.pending_comments, export.pending_photos) if export else (0, 0)
     # Remote lakes near each other share one satellite check (wildice/groups.py).
     keep = frozenset(pinned) | frozenset(reports) | frozenset(
@@ -696,7 +715,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         own_check = [l for l in lake_list if l.id not in stand_in]
         ranked = (shortlist(own_check, ice0, pinned, cfg,
                             remaining_requests=REQUESTS_PER_LAKE * len(own_check),
-                            hidden=hidden, last_checked=last_checked)
+                            hidden=skip, last_checked=last_checked)
                   if client is not None and allowance > 0 else [])
         # no lake worth a request today: don't spend one on the catalog either
         wanted = (_new_scenes(client, lake_list, seen, run_date, cfg, env, ntfy, session, pass_log)
@@ -808,7 +827,8 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     # Watched lakes are the owner's own (My lakes): nothing is starred publicly.
     status = publish.build_status(lake_list, scores, frozenset(), hidden, history, run_date,
                                   stale_since=None,
-                                  explore=_explore(scores, explore_in, history, export, run_date))
+                                  explore=_explore(scores, explore_in, history, export, run_date),
+                                  no_skating=cfg.no_skating)
     for member, lead in stand_in.items():
         if member in status["lakes"] and lead in status["lakes"]:
             status["lakes"][member]["via"] = {"id": lead, "name": status["lakes"][lead]["name"]}
@@ -839,7 +859,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     log.info("wrote status for %d lakes (%d with imagery)", len(scores), len(imagery))
 
     labels_path = state / "labels.json"
-    new = alert.newly_black_ice(scores, alert.load_labels(labels_path), lakes, pinned, hidden)
+    new = alert.newly_black_ice(scores, alert.load_labels(labels_path), lakes, pinned, skip)
     if new:
         topic = env.get("NTFY_TOPIC_ALERTS")
         if not topic:

@@ -44,9 +44,11 @@ def _photo_box(lake: Lake):
 
 def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[str],
                  hidden: frozenset[str], history: dict[str, list[dict]], run_date: date,
-                 stale_since: date | None, explore: Mapping[str, dict] | None = None) -> dict:
+                 stale_since: date | None, explore: Mapping[str, dict] | None = None,
+                 no_skating: Mapping[str, str] | None = None) -> dict:
     out: dict[str, dict] = {}
     explore = explore or {}
+    no_skating = no_skating or {}
     for lake in lakes:
         sc = scores.get(lake.id)
         label = sc.label if sc else Label.UNKNOWN
@@ -73,6 +75,10 @@ def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[
             "timeline": list(explore.get(lake.id, {}).get("timeline", [])),
             "hazards": list(explore.get(lake.id, {}).get("hazards", [])),
         }
+        if lake.id in no_skating:
+            # Off-limits (a seaplane base): no forecast, just why.
+            out[lake.id].update(label="no_skating", reason=no_skating[lake.id], no_skating=no_skating[lake.id],
+                                thickness_cm=None, hazards=[])
     return {
         "run_date": run_date.isoformat(),
         "stale_since": stale_since.isoformat() if stale_since else None,
