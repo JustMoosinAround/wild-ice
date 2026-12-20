@@ -300,6 +300,13 @@ export async function loadMuni({ fetch, base }) {
   return res.data.rows;
 }
 
+// Owner: save Muni status rows. Returns {ok, saved, kept} or {ok:false, error}.
+export async function saveMuni(rows, opts) {
+  const res = await ownerCall("/api/owner/muni", { ...opts, method: "PUT", body: { rows } }).catch(() => null);
+  if (!res || res.status !== 200) return { ok: false, error: (res && res.data && res.data.error) || "Couldn't save, try again" };
+  return { ok: true, ...res.data };
+}
+
 export async function loadSpots({ fetch, base }) {
   const res = await call(base, "/api/spots", { fetch });
   if (res.status !== 200) throw new Error("spots");

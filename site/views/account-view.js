@@ -121,7 +121,8 @@ export async function renderAccount(page, opts) {
       } }));
 
   const owner = me.role === "owner"
-    ? el("section", { class: "acct" }, el("a", { class: "act join-btn", href: "#review", text: "Review and numbers" })) : null;
+    ? el("section", { class: "acct" }, el("a", { class: "act join-btn", href: "#review", text: "Review and numbers" }),
+      el("a", { class: "act join-btn", href: "#muni", text: "Muni update" })) : null;
   page.replaceChildren(...[profile, msg, loginBox(o, say), owner, reportsBox, phones, data].filter(Boolean));
 }
 

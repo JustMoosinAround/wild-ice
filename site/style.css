@@ -984,3 +984,6 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .muni-box.tone-fair { border-color: #e07a3f; }
 .muni-box.faded { opacity: .7; }
 .muni-box p { margin: 2px 0 0; }
+.muni-preview { display: grid; gap: 8px; margin: 8px 0; }
+.muni-row { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.muni-row input, .muni-row select { font: inherit; }
