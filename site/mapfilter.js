@@ -35,6 +35,8 @@ export function activeCount(f) {
 // ctx: {runDate}
 export function passes(f, p, d, ctx = {}) {
   if (!d) return f.labels.length === LABELS.length && !f.justIn;
+  // Off-limits lakes (no_skating) have no ice label: shown only while no label is filtered out.
+  if (d.no_skating) return f.labels.length === LABELS.length && !f.justIn;
   if (!f.labels.includes(d.label)) return false;
   if (f.minAcres && !(p && p.area_acres >= f.minAcres)) return false;
   if (f.access === "road" && !(p && p.road_mi != null && p.road_mi <= 0.5)) return false;

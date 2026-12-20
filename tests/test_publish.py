@@ -114,3 +114,11 @@ def test_status_carries_hazards():
     ex = {"w123": {"hazards": [{"label": "Big ice", "text": "Big ice (4.6 mi): expect leads"}]}}
     s = build_status([lake], sc, frozenset(), frozenset(), {}, RUN, None, explore=ex)["lakes"]["w123"]
     assert s["hazards"] == [{"label": "Big ice", "text": "Big ice (4.6 mi): expect leads"}]
+
+
+def test_no_skating_lake_has_no_forecast():
+    sc = {"w123": Score("w123", Label.LIKELY_BLACK_ICE, Confidence.HIGH, "why", 12.0, date(2025, 11, 11))}
+    e = build_status([lake], sc, frozenset(), frozenset(), {}, RUN, None,
+                     no_skating={"w123": "Seaplane base"})["lakes"]["w123"]
+    assert (e["label"], e["reason"], e["no_skating"]) == ("no_skating", "Seaplane base", "Seaplane base")
+    assert e["thickness_cm"] is None and e["hazards"] == []

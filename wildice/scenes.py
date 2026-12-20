@@ -106,11 +106,12 @@ def save_seen(path: Path, seen: Seen) -> None:
 
 
 def drop_cloudy_passes(wanted: Seen, cell_of_lake: Mapping[str, tuple], clouds: Mapping[tuple, Mapping[str, float]],
-                       max_pct: float) -> tuple[Seen, int]:
+                       max_pct: float, needs_figure: bool = False) -> tuple[Seen, int]:
     """Drop photo sensors (Sentinel-2, Landsat) whose new pass over a lake came while the
     weather model had the sky over it at or above `max_pct` cloud. Radar sees through
     cloud and stays. With no cloud figure for that hour the pass is kept (benefit of the
-    doubt). A dropped pass isn't marked seen, so a later clear one is still new."""
+    doubt), unless `needs_figure`: then only a pass known to be clear is kept. A dropped
+    pass isn't marked seen, so a later clear one is still new."""
     out: Seen = {}
     dropped = 0
     for lake_id, sensors in wanted.items():
@@ -118,7 +119,7 @@ def drop_cloudy_passes(wanted: Seen, cell_of_lake: Mapping[str, tuple], clouds: 
         keep = {}
         for sensor, t in sensors.items():
             pct = hours.get(t.strftime("%Y-%m-%dT%H")) if sensor in PHOTO_SENSORS else None
-            if pct is not None and pct >= max_pct:
+            if sensor in PHOTO_SENSORS and ((pct is None and needs_figure) or (pct is not None and pct >= max_pct)):
                 dropped += 1
                 continue
             keep[sensor] = t

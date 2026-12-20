@@ -1091,3 +1091,25 @@ def test_pass_forecast_carries_cloud_for_photo_passes_only(tmp_repo, mocked, mon
     by_sensor = {p[0]: p[2] for p in s["passes"]}
     assert by_sensor == {"s2": 15.0, "s1": None, "ls": None}  # Landsat's hour has no figure; radar never
     assert status_of(tmp_repo)["pass_forecast_public"] is False
+
+
+def test_no_skating_lake_not_imaged(tmp_repo, mocked):
+    _two_lakes(tmp_repo)
+    cfg = tmp_repo / "config.yaml"
+    cfg.write_text(cfg.read_text(encoding="utf-8") + '\nno_skating:\n  w2: "Seaplane base"\n', encoding="utf-8")
+    cold_weather(mocked)
+    client = FakeClient()
+    assert run(RUN, tmp_repo, ENV, session(), client) == 0
+    assert len([c for c in client.calls if c[0] == "s2"]) == 1
+    lakes = status_of(tmp_repo)["lakes"]
+    assert lakes["w2"]["label"] == "no_skating" and lakes["w2"]["no_skating"] == "Seaplane base"
+
+
+def test_radar_off_asks_no_radar(tmp_repo, mocked):
+    cfg = tmp_repo / "config.yaml"
+    cfg.write_text(cfg.read_text(encoding="utf-8").replace("  radar: true\n", "  radar: false\n"), encoding="utf-8")
+    cold_weather(mocked)
+    client = FakeClient()
+    assert run(RUN, tmp_repo, ENV, session(), client) == 0
+    assert not [c for c in client.calls if c[0] == "s1"]
+    assert [c for c in client.calls if c[0] == "s2"]

@@ -85,3 +85,15 @@ def test_cloudy_passes_dropped_radar_kept():
     out, dropped = drop_cloudy_passes(wanted, cells, clouds, 70)
     assert out == {"cloudy": {"s1": t}, "clear": {"s2": t}, "nodata": {"ls": t}}
     assert dropped == 1
+
+
+def test_clear_needs_figure_drops_unknown_and_borderline_passes():
+    from datetime import datetime, timezone
+    from wildice.scenes import drop_cloudy_passes
+    t = datetime(2026, 11, 25, 21, 40, tzinfo=timezone.utc)
+    wanted = {"clear": {"s2": t}, "nodata": {"ls": t, "s1": t}, "hazy": {"s2": t}}
+    cells = {"clear": (61.5, -149.5), "nodata": (62.0, -150.0), "hazy": (61.1, -149.9)}
+    clouds = {(61.5, -149.5): {"2026-11-25T21": 10.0}, (61.1, -149.9): {"2026-11-25T21": 25.0}}
+    out, dropped = drop_cloudy_passes(wanted, cells, clouds, 20, needs_figure=True)
+    assert out == {"clear": {"s2": t}, "nodata": {"s1": t}}
+    assert dropped == 2

@@ -124,3 +124,12 @@ def test_no_lines_thin_ice_white_or_no_budget_leave_it_alone():
 def test_unreadable_image_is_no_result():
     from wildice.cracks import crack_stats
     assert crack_stats(b"\x89PNG fake") is None
+
+
+def test_no_crack_check_on_small_lakes():
+    small = Lake("w1", "L", 40, 1, None, 61.0, -149.5, BOX, None)
+    client = _Client(_png(_img(0.12, line=0.3)))
+    hist = {"w1": {GREY_OBS.day: SurfaceClass.GREY}}
+    check_cracks(client, {"w1": small}, {"w1": ImageryStats((GREY_OBS,), (), None)}, {"w1": _ice(20)},
+                 hist, {}, CFG, _Budget(10))
+    assert client.calls == [] and hist["w1"][GREY_OBS.day] is SurfaceClass.GREY

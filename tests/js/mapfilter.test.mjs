@@ -32,3 +32,10 @@ test("clean drops junk from storage", () => {
   assert.deepEqual(clean({ labels: ["freezing", "bogus"], minAcres: 7, access: "x", maxMinutes: 60, justIn: "yes" }),
     { labels: ["freezing"], minAcres: 0, access: "any", justIn: false }); // old trip-time setting dropped
 });
+
+test("no-skating lakes show only while no condition is filtered out", () => {
+  const off = d({ label: "no_skating", no_skating: "Seaplane base" });
+  assert.ok(passes(defaults(), p(), off));
+  assert.ok(!passes({ ...defaults(), labels: SKATE }, p(), off));
+  assert.ok(!passes({ ...defaults(), justIn: true }, p(), off));
+});

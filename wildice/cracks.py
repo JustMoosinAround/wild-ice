@@ -93,6 +93,8 @@ def check_cracks(client, lakes, imagery, ice, s2_history, checked, cfg, budget) 
         lake = lakes.get(lake_id)
         if lake is None or lake.interior is None or ice[lake_id].thickness_cm < cfg.ice.skate_cm:
             continue
+        if lake.area_acres < im.crack_min_acres:  # small lakes: shore and shadow lines, not cracks
+            continue
         looks = [o for o in img.s2 if classify_s2(o, cfg) in (SurfaceClass.DARK, SurfaceClass.GREY)]
         if not looks:
             continue

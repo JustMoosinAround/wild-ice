@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -45,13 +46,101 @@ def min_acres_near_road(road_mi: float, f) -> float:
     return f.min_area_acres_at_road + (f.min_area_acres - f.min_area_acres_at_road) * frac
 
 
+BIG_LAKE_ACRES = 1000
+
+
+def near_town(geom, places: list[dict], miles: float) -> bool:
+    """Is any community within `miles` of the lake's shore?"""
+    import math
+    from shapely.ops import nearest_points
+    if not places or miles <= 0:
+        return False
+    c = geom.representative_point()
+    k = math.cos(math.radians(c.y))
+    for p in places:
+        if abs(p["lat"] - c.y) > 0.5 or abs(p["lon"] - c.x) * k > 0.5:
+            continue  # ~35 mi away at least: skip the exact check
+        q = nearest_points(geom, Point(p["lon"], p["lat"]))[0]
+        if math.hypot((q.x - p["lon"]) * 69.17 * k, (q.y - p["lat"]) * 69.0) <= miles:
+            return True
+    return False
+
+
+def average_clusters(lakes: list[Lake], cfg: Config, keep: set[str] = frozenset(),
+                     places: list[dict] = ()) -> list[Lake]:
+    """Clusters of small lakes far from roads (config lake_areas) become one area each:
+    their outlines joined, so the satellite look and the ice model cover them together.
+    Lakes in `keep` (pinned, named in include_lakes, extra_lakes) stay on their own.
+    The area's id is "g" + its biggest lake's id, so it stays put between rebuilds while
+    that lake is in it."""
+    import math
+    import statistics
+    from shapely.ops import unary_union
+    if cfg.area_min_lakes <= 0:
+        return lakes
+    small = [l for l in lakes if l.kind is None and l.interior is not None and l.id not in keep
+             and l.area_acres < cfg.area_max_acres and (l.road_mi is None or l.road_mi > cfg.area_min_road_mi)]
+
+    def miles(a: Lake, b: Lake) -> float:
+        k = math.cos(math.radians((a.lat + b.lat) / 2))
+        return math.hypot((a.lon - b.lon) * 69.17 * k, (a.lat - b.lat) * 69.0)
+
+    band = cfg.area_link_mi / 69.0
+    order = sorted(range(len(small)), key=lambda i: small[i].lat)
+    seen: set[int] = set()
+    groups: list[list[Lake]] = []
+    for start in order:
+        if start in seen:
+            continue
+        seen.add(start)
+        stack, group = [start], []
+        while stack:
+            i = stack.pop()
+            group.append(small[i])
+            for j, other in enumerate(small):
+                if j not in seen and abs(other.lat - small[i].lat) <= band and miles(small[i], other) <= cfg.area_link_mi:
+                    seen.add(j)
+                    stack.append(j)
+        if len(group) >= cfg.area_min_lakes:
+            groups.append(group)
+    gone = {l.id for g in groups for l in g}
+    areas = []
+    for g in groups:
+        biggest = max(g, key=lambda l: l.area_acres)
+        named = max((l for l in g if l.name), key=lambda l: l.area_acres, default=None)
+        geom = unary_union([shape(l.interior) for l in g])
+        pt = geom.representative_point()
+        depths = [l.depth_m for l in g if l.depth_m is not None]
+        roads = [l.road_mi for l in g if l.road_mi is not None]
+        if named:
+            name = f"Small lakes around {named.name}"
+        else:  # no lake in it has a name: the nearest community's (within ~60 mi)
+            near = min((p for p in places if p.get("name")),
+                       key=lambda p: (p["lat"] - pt.y) ** 2 + ((p["lon"] - pt.x) * math.cos(math.radians(pt.y))) ** 2,
+                       default=None)
+            close = near and math.hypot(near["lat"] - pt.y, (near["lon"] - pt.x) * math.cos(math.radians(pt.y))) < 0.9
+            name = f"Small lakes near {near['name']}" if close else "Small lakes"
+        areas.append(Lake(
+            id="g" + biggest.id,
+            name=name,
+            # The ice model sizes freeze-up by a lake's area: the typical member's.
+            area_acres=statistics.median(l.area_acres for l in g),
+            road_mi=min(roads) if roads else None, trail_mi=None, lat=pt.y, lon=pt.x,
+            interior=_plain(geom.simplify(0.0001)),
+            warning=(f"Averaged over {len(g)} small lakes far from a road "
+                     f"({round(sum(l.area_acres for l in g)):,} acres in all). Each lake can differ."),
+            depth_m=statistics.median(depths) if depths else None, kind="lakes"))
+    return [l for l in lakes if l.id not in gone] + areas
+
+
 def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
-                  cfg: Config, drawn: list[dict] = ()) -> list[Lake]:
+                  cfg: Config, drawn: list[dict] = (), places: list[dict] = ()) -> list[Lake]:
     road_idx = LineIndex(_line_geoms(roads))
     trail_idx = LineIndex(_line_geoms(trails))
     f = cfg.filters
     pinned = set(cfg.pinned)
     include = set(cfg.include_lakes)  # named lakes people skate, kept whatever their size or access
+    extra = set(cfg.extra_lakes)  # well-measured lakes outside the region (config extra_lakes)
     lakes: list[Lake] = []
     areas = [replace(a, road_mi=road_idx.nearest_miles(shape(a.interior)),
                      trail_mi=trail_idx.nearest_miles(shape(a.interior)))
@@ -63,22 +152,38 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
         if geom.geom_type not in ("Polygon", "MultiPolygon") or geom.is_empty:
             continue
         lake_id = _lake_id(feat)
-        is_pinned = lake_id in pinned or (feat["properties"].get("tags") or {}).get("name") in include
+        is_pinned = (lake_id in pinned or lake_id in extra
+                     or (feat["properties"].get("tags") or {}).get("name") in include)
         acres = area_acres(geom)
-        smallest = min(f.min_area_acres, f.min_area_acres_at_road)
-        if acres < smallest and not is_pinned:
-            continue
-        road = road_idx.nearest_miles(geom)
-        trail = trail_idx.nearest_miles(geom)
-        near_road = (road is not None and road <= f.max_road_miles
-                     and acres >= min_acres_near_road(road, f))
-        near_trail = (trail is not None and trail <= f.max_trail_miles
-                      and acres >= f.min_area_acres)
-        if not (near_road or near_trail) and not is_pinned:
-            continue
+        if feat["properties"].get("outside"):
+            # Statewide (config statewide): big lakes anywhere, medium ones by a community.
+            # No roads are read out there, so no road or trail distance.
+            keep = (acres >= cfg.statewide_min_acres
+                    or (acres >= cfg.statewide_town_acres and near_town(geom, places, cfg.statewide_town_miles)))
+            if not keep and not is_pinned:
+                continue
+            road = trail = None
+        else:
+            smallest = min(f.min_area_acres, f.min_area_acres_at_road)
+            if acres < smallest and not is_pinned:
+                continue
+            road = road_idx.nearest_miles(geom)
+            trail = trail_idx.nearest_miles(geom)
+            near_road = (road is not None and road <= f.max_road_miles
+                         and acres >= min_acres_near_road(road, f))
+            near_trail = (trail is not None and trail <= f.max_trail_miles
+                          and acres >= f.min_area_acres)
+            if not (near_road or near_trail) and not is_pinned:
+                continue
         inner = interior(geom, cfg.imagery.shore_buffer_m)
         if inner is None and not is_pinned:
             continue
+        if inner is not None and acres > BIG_LAKE_ACRES:
+            # Big lakes: an outline as fine as a satellite pixel is enough (Iliamna's full
+            # shoreline is megabytes). Tolerance grows with the lake: ~2 m at 1,000 acres,
+            # ~50 m at Iliamna, so the map and the satellite statistics barely change.
+            tol_m = math.sqrt(acres * 4046.86) / 1000
+            inner = inner.simplify(tol_m / 111_000, preserve_topology=True)
         pt = geom.representative_point()
         lakes.append(Lake(
             id=lake_id,
@@ -233,7 +338,10 @@ def write_map_catalog(lakes: list[Lake], path: Path) -> None:
         geometry = None  # too narrow for an interior: no outline, as in the catalog
         if lake.interior:
             g = shape(lake.interior)
-            small = g.simplify(MAP_TOLERANCE_DEG, preserve_topology=True)
+            tol = MAP_TOLERANCE_DEG
+            if lake.area_acres > BIG_LAKE_ACRES:  # a big lake is seen zoomed out: ~10 m at 1,000 acres
+                tol = max(tol, math.sqrt(lake.area_acres * 4046.86) / 200 / 111_000)
+            small = g.simplify(tol, preserve_topology=True)
             geom = mapping(small if not small.is_empty else g)
             geometry = {"type": geom["type"], "coordinates": _round_coords(json.loads(json.dumps(geom["coordinates"])))}
         props = {k: v for k, v in lake.__dict__.items() if k != "interior"}
@@ -250,9 +358,19 @@ def load_catalog(path: Path) -> list[Lake]:
 def main() -> None:
     cfg = load_config(Path("config.yaml"))
     pbf = download_extract(EXTRACT_PATH, requests.Session())
+    places: list[dict] = []
     water, roads, trails = read_layers(pbf, cfg.region.bbox, cfg.skate_areas,
-                                       tuple(r["name"] for r in cfg.river_areas))
-    lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn()), load_points())
+                                       tuple(r["name"] for r in cfg.river_areas), cfg.extra_lakes,
+                                       cfg.statewide_bbox, min(cfg.statewide_min_acres, cfg.statewide_town_acres),
+                                       places)
+    lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn(), places), load_points())
+    keep = set(cfg.pinned) | set(cfg.extra_lakes) | {l.id for l in lakes if l.name in cfg.include_lakes}
+    # Lakes skaters have reported on stay on their own (their reports are filed by lake).
+    status_path = Path("site/data/status.json")
+    if status_path.exists():
+        st = json.loads(status_path.read_text(encoding="utf-8")).get("lakes") or {}
+        keep |= {i for i, d in st.items() if d.get("last_report") or d.get("featured_photo")}
+    lakes = average_clusters(lakes, cfg, keep, places)
     write_catalog(lakes, Path("site/data/lakes.geojson"))
     print(f"wrote {len(lakes)} lakes")
 

@@ -65,6 +65,21 @@ class _NoBudget:
         pass
 
 
+def season_weather(lake, day: date, cfg, session, points, snow_cache: dict) -> list:
+    """The lake's weather from season start to `day`, as the daily run sees it: archive
+    weather, wet snow, then measured snow from the nearest station (one fetch per season,
+    kept in `snow_cache`)."""
+    cell = cell_of(lake.lat, lake.lon)
+    wx = fetch_daily([cell], season_start(day, cfg), day, session, archive=True, points=points)[cell]
+    wx = wet_snow([d for d in wx if d.day <= day], cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+    season = season_start(day, cfg)
+    if season not in snow_cache:
+        snow_cache[season] = fetch_observations(session, season, day, cfg)
+    stations, measured = snow_cache[season]
+    st = match_station(lake, stations, cfg)
+    return apply_measured(wx, measured.get(st.id, {})) if st else wx
+
+
 def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] | None = None,
                  variants: dict | None = None):
     """Replay each observation; `items` (from the ice log) replaces the yaml file.
@@ -100,19 +115,7 @@ def run_backtest(obs_path: Path, root: Path, session, client, items: list[dict] 
                 by_variant.setdefault(name, []).append(_error_row(lake_id, day, observed, f"unknown observed {observed!r}"))
             continue
         try:
-            cell = cell_of(lake.lat, lake.lon)
-            wx = fetch_daily([cell], season_start(day, cfg), day, session, archive=True,
-                             points=points)[cell]
-            wx = wet_snow([d for d in wx if d.day <= day], cfg.snow.wet_snow_max_c,
-                          cfg.snow.wet_snow_cm_per_mm)
-            # measured snow, as in the daily run (one fetch per season, kept for the run)
-            season = season_start(day, cfg)
-            if season not in snow_cache:
-                snow_cache[season] = fetch_observations(session, season, day, cfg)
-            stations, measured = snow_cache[season]
-            st = match_station(lake, stations, cfg)
-            if st:
-                wx = apply_measured(wx, measured.get(st.id, {}))
+            wx = season_weather(lake, day, cfg, session, points, snow_cache)
             ice = run_ice_model(wx, cfg, area_acres=lake.area_acres, depth_m=lake.depth_m)
             imaged = shortlist([lake], {lake.id: ice}, pinned, cfg, remaining_requests=2,
                                hidden=hidden)

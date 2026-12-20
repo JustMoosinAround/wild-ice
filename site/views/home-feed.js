@@ -56,6 +56,7 @@ export function renderHome(mount, opts) {
             text: followed ? "♥ Following" : "♡ Follow", onclick: async () => { await opts.onFollow(state.lake); drawHead(n); } })),
         el("div", { class: "row-head" }, el("span", { class: "meta", text: `${n} ${n === 1 ? "post" : "posts"}` }),
           el("button", { type: "button", class: "linkish", text: "Back to this area", onclick: () => api.setLake(null) })),
+        ...(d.no_skating ? [el("p", { class: "warn", text: d.no_skating })] : []),
         sortToggle());
     } else {
       head.replaceChildren(el("div", { class: "row-head" }, el("h2", { text: `Posts in this area · ${n}` })), sortToggle());
@@ -95,7 +96,8 @@ export function renderHome(mount, opts) {
     drawHead(sorted.length);
     list.replaceChildren();
     empty.replaceChildren(...(sorted.length ? [] : state.failed ? [el("p", { class: "meta", text: "Couldn't load posts. Try again later." })]
-      : state.lake ? [el("p", { class: "meta", text: "No posts about this lake yet." }), reportNudge(opts)] : [
+      : state.lake ? [el("p", { class: "meta", text: "No posts about this lake yet." }),
+        ...(status.lakes[state.lake]?.no_skating ? [] : [reportNudge(opts)])] : [
         el("p", { class: "meta", text: "Nothing posted here yet. Zoom out to see more." }),
         el("button", { type: "button", class: "act small", text: "Zoom out", onclick: () => opts.onZoomOut() }),
         reportNudge(opts)]));

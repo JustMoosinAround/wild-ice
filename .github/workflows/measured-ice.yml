@@ -1,0 +1,50 @@
+name: measured-ice
+
+# Daily: collects measured lake ice from the NWS ice thickness map, the Alaska DOT Lake Hood
+# table and the Muni (reference/measured/fetch.py) into reference/measured/observations.yaml.
+# The DOT and Muni pages only show their latest round, so a daily look keeps the history.
+# Walled off: nothing in the daily run reads the file. No notifications.
+# By hand with "compare": also replays the ice model on every reading (REPORT.md in the summary).
+on:
+  schedule:
+    - cron: "40 18 * * *"  # ~9:40 AM Alaska, after the morning measurement updates
+  workflow_dispatch:
+    inputs:
+      compare:
+        description: "Also compare the ice model with every reading"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-writer  # shared with daily.yml and catalog.yml
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Collect readings
+        run: python -m reference.measured.fetch | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare with the ice model
+        if: ${{ inputs.compare }}
+        run: python -m reference.measured.compare >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit new readings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/measured/observations.yaml reference/measured/REPORT.md
+          if git diff --cached --quiet; then echo "no new readings"; exit 0; fi
+          git commit -q -m "data: measured ice readings"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
