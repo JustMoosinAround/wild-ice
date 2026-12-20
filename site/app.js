@@ -23,10 +23,11 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
+import { MUNI_URL, muniLine, newestStatus } from "./muni.js";
 
 const STYLE = {
   open_water: { fill: "#3b82f6", line: "#1d4ed8", text: "Open water" },
@@ -111,6 +112,45 @@ function addSpots(list) {
   }
 }
 
+// --- places the Muni maintains (rinks, the oval, the forest trail): their status is the
+// Muni's own words (owner-pasted), never an A–F grade. Places are in data/maintained.geojson.
+const TONE_COLOR = { open: "#16a34a", fair: "#e07a3f", closed: "#9ca3af", none: "#9ca3af" };
+const MAINTAINED_TYPE = { rink: "Rink", oval: "Skating oval", ribbon: "Skating ribbon", trail: "Skating trail", pond: "Skating pond" };
+const REPORT_TONE = { skated: "open", rough: "fair", snow: "closed", water: "closed" };
+let maintained = null; // the places file, kept for the owner's Muni page
+
+function addMaintained(fc, rows) {
+  maintained = fc;
+  const byId = Object.fromEntries((rows || []).map((r) => [r.place_id, r]));
+  for (const f of fc.features) {
+    const p = f.properties;
+    if (status.lakes[p.id]) continue;
+    const line = f.geometry.type === "LineString" ? f.geometry : null;
+    const [lon, lat] = line ? line.coordinates[0] : f.geometry.coordinates;
+    const row = byId[p.id] || null;
+    status.lakes[p.id] = { name: p.name, label: "unknown", maintained: true, type: p.type, pilot: !!p.pilot,
+      facts: (row && row.facts) || p.facts || "", muni: row, hidden: false, history: [], hazards: [], last_report: null };
+    features.push({ type: "Feature", properties: { id: p.id, name: p.name, lat, lon, maintained: true }, geometry: line });
+  }
+  for (const id of Object.keys(fc.lake_links || {})) if (status.lakes[id] && byId[id]) status.lakes[id].muni = byId[id];
+}
+
+// What colors a maintained place now: the Muni row, or a newer skater report (forest trail).
+function maintainedNow(d) {
+  const n = newestStatus(d.muni, d.last_report);
+  if (n.from === "report") return { tone: REPORT_TONE[d.last_report.rating] || "none", stale: false, text: `${reportSummary(d.last_report)} · skater report, ${shortDay(d.last_report.day)}` };
+  return muniLine(d.muni, todayLocal());
+}
+
+// A place with no Muni row (the forest trail until the Muni lists it) takes its newest report.
+async function maintainedReports() {
+  for (const [id, d] of Object.entries(status.lakes)) {
+    if (!d.maintained || (d.muni && d.muni.source === "muni")) continue;
+    const r = (await loadLake(id, ICELOG).catch(() => null))?.reports?.[0];
+    if (r) d.last_report = { day: r.day, rating: r.rating, grade: r.grade, hazards: r.hazards };
+  }
+}
+
 function lakeStyle(id) {
   const d = info(id);
   const s = STYLE[d ? d.label : "unknown"] || STYLE.unknown;
@@ -124,6 +164,7 @@ function lakeStyle(id) {
 function visible(id) {
   const d = info(id);
   if (VIEW_ONLY && d && d.hidden) return false;
+  if (d && d.maintained) return true; // the city's places aren't wild ice: the ice filters don't apply
   const p = layers.get(id)?.feature.properties;
   return passes(mapFilter, p, d, { runDate: status.run_date });
 }
@@ -134,18 +175,25 @@ function build() {
   for (const f of features) {
     const id = f.properties.id;
     const group = L.layerGroup();
-    const st = lakeStyle(id);
+    const d = info(id);
+    const now = d && d.maintained ? maintainedNow(d) : null;
+    const st = now ? { color: TONE_COLOR[now.tone], weight: 5, opacity: now.stale ? 0.5 : 0.9, fillOpacity: 0 } : lakeStyle(id);
     const outlines = [];
     if (f.geometry) {
       L.geoJSON(f, { style: () => st }).eachLayer((l) => { group.addLayer(l); outlines.push(l); });
     }
-    const d = info(id);
     // A marker for every lake: polygons are invisible at region zoom, and
     // lakes without geometry are only reachable this way. A lake graded this week
     // gets its grade letter; the rest are dots that grow as you zoom in (calmmap.js).
     const graded = mapGrade(d, status.run_date, todayLocal());
     let pin;
-    if (graded) {
+    if (now) {
+      // The city's places: a rounded-square pin in the Muni's color, faded when the status is old.
+      const icon = L.divIcon({ className: "rink-pin tone-" + now.tone + (now.stale ? " faded" : ""), iconSize: [18, 18], html: "<span></span>" });
+      pin = L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name, keyboard: true,
+        alt: `${f.properties.name}: ${now.text}` });
+      group.addLayer(pin);
+    } else if (graded) {
       const hz = graded.hazards && graded.hazards.length ? '<i class="hz" aria-hidden="true">!</i>' : "";
       const icon = L.divIcon({ className: "grade-pin " + gradeClass(graded.grade) + (d && d.hidden ? " faded" : ""),
         iconSize: [30, 30], html: `<b>${graded.grade}</b>${hz}` });
@@ -1589,14 +1637,49 @@ function commentForm(id, list) {
   return form;
 }
 
+// The Muni's line, linked to its page, with its own-risk note.
+function muniBox(text, tone, stale) {
+  const box = el("div", { class: "muni-box tone-" + tone + (stale ? " faded" : "") },
+    el("b", { text }),
+    el("p", { class: "meta" }, "Skate at your own risk. ",
+      el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni ice status ↗" })));
+  return box;
+}
+
+// A place the Muni maintains: its status, facts and the usual reports, photos and notes.
+function renderMaintained(id, d) {
+  const panel = $("panel");
+  const now = maintainedNow(d);
+  const chip = el("span", { class: "chip", text: now.tone === "open" ? "Open" : now.tone === "fair" ? "Fair" : now.tone === "closed" ? "Closed" : "No update" });
+  chip.style.background = TONE_COLOR[now.tone];
+  chip.style.borderColor = TONE_COLOR[now.tone];
+  chip.style.color = "#fff";
+  panel.replaceChildren(
+    el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
+    heroSection({ d, photo: null, chip, art: null, badges: [MAINTAINED_TYPE[d.type] || "Place", "Maintained by the city"], saved: savedIds.has(id),
+      onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
+    muniBox(now.text, now.tone, now.stale));
+  if (d.facts) panel.append(el("p", { class: "meta facts", text: d.facts }));
+  if (d.pilot) panel.append(el("p", { class: "meta pilot", text: "Pilot this winter: it may not be back next year." }));
+  panel.classList.add("page");
+  const loc = locator(id, d);
+  if (loc) panel.append(loc);
+  if (canLog()) panel.append(reportSection(id));
+  if (WORKER_URL) panel.append(iceLogSection(id));
+  panel.hidden = false;
+}
+
 function renderPanel(id, statusText) {
   currentId = id;
   const d = info(id);
   if (d.spot) { renderSpot(id, d); return; }
+  if (d.maintained) { renderMaintained(id, d); return; }
   const s = STYLE[d.label] || STYLE.unknown;
   const panel = $("panel");
   panel.replaceChildren();
   const props = (layers.get(id) || {}).feature?.properties || {};
+  // Maintained lakes (Westchester, Cheney...): the Muni's own status and measured depth first.
+  if (d.muni) { const m = muniLine(d.muni, todayLocal()); panel.append(muniBox(m.text, m.tone, m.stale)); }
   // The number a skater needs first: the estimated ice, and why the lake has its color.
   // Marshes and rivers have no ice model.
   if (!(d.kind === "marsh" || d.kind === "river") && (typeof d.thickness_cm === "number" || d.reason)) {
@@ -1788,6 +1871,9 @@ function addKey() {
       row.append(sw, el("b", { text: s.text })); // names only; the glossary explains each
       box.append(row);
     }
+    const rink = el("div", { class: "key-row" });
+    rink.append(el("i", { class: "sw rink" }), el("b", { text: "Maintained by the city" }));
+    box.append(rink);
     if (!VIEW_ONLY) box.append(el("a", { class: "key-more", href: "#learn", text: "Learn more" }));
     L.DomEvent.disableClickPropagation(box);
     L.DomEvent.disableScrollPropagation(box);
@@ -2544,6 +2630,12 @@ async function main() {
     return;
   }
   if (WORKER_URL) await loadSpots(ICELOG).then(addSpots).catch(() => { /* spots are extra */ });
+  {
+    const places = await fetch("data/maintained.geojson").then((r) => r.json()).catch(() => null);
+    const rows = WORKER_URL ? await loadMuni(ICELOG).catch(() => []) : [];
+    if (places) addMaintained(places, rows);
+    if (places && WORKER_URL) maintainedReports().then(() => { build(); }).catch(() => { /* reports are extra */ });
+  }
   if (WORKER_URL) await loadLakeEdits(ICELOG).then(applyEdits).catch(() => { /* catalog as is */ });
   showBanner();
   $("msg").addEventListener("click", () => { $("msg").hidden = true; });

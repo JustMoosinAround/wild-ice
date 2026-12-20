@@ -97,3 +97,18 @@ export function newestStatus(row, report) {
   if (row) return { from: "muni", day: row.muni_day, text: row.condition };
   return { from: null, day: null, text: null };
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const short = (day) => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
+
+// One line for a status row: "Excellent · Muni, Dec 18"; past 3 days, "… · last Muni update Dec 18".
+export function muniLine(row, today) {
+  if (!row) return { text: "No Muni update yet", tone: "none", stale: false };
+  const stale = isStale(row.muni_day, today);
+  const parts = [];
+  if (row.condition && !/^n\/?a$/i.test(row.condition)) parts.push(row.condition);
+  if (typeof row.depth_in === "number") parts.push(`${row.depth_in} in measured`);
+  const who = row.source === "owner" ? "set by owner" : "Muni";
+  parts.push(stale ? `last ${who === "Muni" ? "Muni update" : "set by owner"} ${short(row.muni_day)}` : `${who}, ${short(row.muni_day)}`);
+  return { text: parts.join(" · "), tone: muniTone(row.condition), stale };
+}

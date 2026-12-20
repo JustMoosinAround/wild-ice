@@ -3,14 +3,14 @@
 // saved here is used only when the network fails. Saved: every file of the app, the
 // map library, the lake data, and each lake's weather graph once it has been opened.
 // Never the worker API, map tiles, fonts or other sites.
-const CACHE = "wildice-shell-v54";
+const CACHE = "wildice-shell-v55";
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
-  "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "paperpage.js", "passes.js", "search.js",
+  "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "muni.js", "paperpage.js", "passes.js", "search.js",
   "track.js", "views/account-view.js", "views/explore-view.js", "views/forum-view.js", "views/home-feed.js",
   "views/lake-page.js", "views/measures.js", "views/mine-view.js", "views/trips-view.js", "views/upload-view.js"];
 const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon-192.png", ...MODULES,
-  "data/lakes.map.geojson", "data/status.json", "data/zones.geojson"];
+  "data/lakes.map.geojson", "data/status.json", "data/zones.geojson", "data/maintained.geojson"];
 // The map library, from its CDN (index.html loads these exact addresses).
 const LIBS = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 const KEEP = /\/data\/series\/[^/]+\.json$/; // a lake's weather graph, saved when first opened

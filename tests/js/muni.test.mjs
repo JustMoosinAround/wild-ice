@@ -63,3 +63,16 @@ test("newestStatus: newer wins, a skater report wins ties", () => {
   assert.equal(newestStatus(row, null).from, "muni");
   assert.equal(newestStatus(null, null).from, null);
 });
+
+test("muniLine: the words, the date, and fading after 3 days", async () => {
+  const { muniLine } = await import("../../site/muni.js");
+  const oval = { condition: "Excellent", depth_in: null, muni_day: "2026-12-18", source: "muni" };
+  assert.deepEqual(muniLine(oval, "2026-12-19"), { text: "Excellent · Muni, Dec 18", tone: "open", stale: false });
+  assert.deepEqual(muniLine(oval, "2026-12-23"), { text: "Excellent · last Muni update Dec 18", tone: "open", stale: true });
+  assert.equal(muniLine({ condition: "Establishing Ice (Closed)", depth_in: 11.5, muni_day: "2026-12-18", source: "muni" }, "2026-12-19").text,
+    "Establishing Ice (Closed) · 11.5 in measured · Muni, Dec 18");
+  assert.deepEqual(muniLine({ condition: "N/A", depth_in: 12, muni_day: "2026-12-18", source: "muni" }, "2026-12-19"),
+    { text: "12 in measured · Muni, Dec 18", tone: "none", stale: false });
+  assert.equal(muniLine({ condition: "Good", depth_in: null, muni_day: "2026-12-19", source: "owner" }, "2026-12-19").text, "Good · set by owner, Dec 19");
+  assert.deepEqual(muniLine(null, "2026-12-19"), { text: "No Muni update yet", tone: "none", stale: false });
+});
