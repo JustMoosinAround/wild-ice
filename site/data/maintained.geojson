@@ -1,0 +1,34 @@
+{
+  "type": "FeatureCollection",
+  "lake_links": {
+    "r2375186": ["westchester"],
+    "w59020753": ["cheney"],
+    "w182788865": ["delong"],
+    "w83584201": ["jewel lake"]
+  },
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.88024, 61.18495] },
+      "properties": { "id": "a-cuddy-pond", "name": "Cuddy skating pond", "type": "pond", "muni_names": ["skating pond"],
+        "facts": "", "pilot": false, "source": "OpenStreetMap pond w255501308 in Cuddy Family Midtown Park" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.88123, 61.18355] },
+      "properties": { "id": "a-cuddy-oval", "name": "Cuddy skating oval", "type": "oval", "muni_names": ["skating oval"],
+        "facts": "", "pilot": false, "source": "OpenStreetMap park r15704562 (center; the oval isn't mapped)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.72465, 61.20782] },
+      "properties": { "id": "a-muldoon-ribbon", "name": "Muldoon skating ribbon", "type": "ribbon", "muni_names": ["skating ribbon"],
+        "facts": "", "pilot": false, "source": "OpenStreetMap park r7908484 (center; the ribbon isn't mapped)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.89764, 61.21311] },
+      "properties": { "id": "a-delaney-rinks", "name": "Delaney Park rinks", "type": "rink", "muni_names": ["delaney"],
+        "facts": "", "pilot": false, "source": "OpenStreetMap park w331784615 (center; the rinks aren't mapped)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.82554, 61.20194] },
+      "properties": { "id": "a-tikishla-rink", "name": "Tikishla rink", "type": "rink", "muni_names": ["tikishla"],
+        "facts": "", "pilot": false, "source": "OpenStreetMap ice rink w332264277 (Scotty Gomez Hockey Rink)" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-149.77859, 61.14028] },
+      "properties": { "id": "a-bonnie-cusack-rinks", "name": "Bonnie Cusack rinks", "type": "rink", "muni_names": ["bonnie cusack"],
+        "facts": "Maintained by Alpine Services", "pilot": false,
+        "source": "OpenStreetMap ice rink w71366183 at Abbott Loop Community Park (check placement)" } },
+    { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[-149.72215, 61.22851], [-149.72233, 61.22808], [-149.72251, 61.22763], [-149.72268, 61.22723], [-149.7229, 61.22667], [-149.72467, 61.22667], [-149.72548, 61.22667], [-149.72555, 61.22668], [-149.72561, 61.22673], [-149.7256, 61.22708], [-149.72558, 61.22742], [-149.72556, 61.22788], [-149.72551, 61.22792], [-149.72543, 61.22795], [-149.72449, 61.22816], [-149.72298, 61.22849], [-149.72272, 61.22852], [-149.72256, 61.22854], [-149.72215, 61.22851]] },
+      "properties": { "id": "a-centennial-forest-trail", "name": "Centennial Park forest trail", "type": "trail",
+        "muni_names": ["centennial", "trail skate"], "facts": "Open 6 a.m.–11 p.m. · Lit · Free · Hot-mopped", "pilot": true,
+        "source": "OpenStreetMap campground loop road w912218634 (loop part)" } }
+  ]
+}
