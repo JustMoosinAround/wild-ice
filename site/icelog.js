@@ -293,6 +293,13 @@ export async function loadLakeEdits({ fetch, base }) {
   return res.data.lakes;
 }
 
+// Muni status rows for maintained places (pasted in by the owner).
+export async function loadMuni({ fetch, base }) {
+  const res = await call(base, "/api/muni", { fetch });
+  if (res.status !== 200) throw new Error("muni");
+  return res.data.rows;
+}
+
 export async function loadSpots({ fetch, base }) {
   const res = await call(base, "/api/spots", { fetch });
   if (res.status !== 200) throw new Error("spots");
