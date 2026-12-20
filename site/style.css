@@ -825,6 +825,7 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .zoned .tiles-plain { filter: saturate(.25) contrast(.95) brightness(1.04); }
 .zone-legend { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 800; }
 .zoned .zone-legend { display: flex; }
+.zone-legend .zone-unknown { background: #9ca3af; outline: 2px dashed #2c3236; outline-offset: -4px; }
 .zone-legend span { flex: 1; height: 30px; line-height: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px;
   text-align: center; font: 700 12px/30px system-ui, sans-serif; color: #0b1a20; text-transform: uppercase; letter-spacing: .03em; }
 .zoned .leaflet-bottom { bottom: 30px; }
