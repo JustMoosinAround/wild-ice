@@ -27,6 +27,7 @@ import {
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
+import { webcamsFor } from "./webcams.js";
 import { whyLines } from "./why.js";
 import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
@@ -1872,6 +1873,8 @@ function renderPanel(id, statusText) {
   }
   const photoStrip = el("div", { class: "featured" }); // skaters' photos, filled by the Field Notes load
   panel.append(photoStrip);
+  const cams = webcamSection(id);
+  if (cams) panel.append(cams);
   const satStrip = satelliteStrip(id, d);
   if (satStrip) panel.append(satStrip);
   const passMount = el("p", { class: "meta next-pass", hidden: true }); // filled from the series file
@@ -2200,6 +2203,16 @@ function whenText(when) {
 function heroCaption(pic) {
   if (!pic || !pic.day) return "";
   return (pic.kind === "sat" ? "Satellite · " : "Photo · ") + shortDate(pic.day);
+}
+
+// Links to webcams that show this lake; null when there are none.
+function webcamSection(id) {
+  const cams = webcamsFor(id);
+  if (!cams.length) return null;
+  return el("div", { class: "webcams" }, el("h4", { class: "strip-head", text: "Webcams" }),
+    ...cams.flatMap((c) => [
+      el("a", { href: c.url, target: "_blank", rel: "noopener", text: c.name + " ↗" }),
+      el("p", { class: "meta", text: c.note })]));
 }
 
 // A lake's clear-day satellite pictures, newest first, each with its date.
