@@ -57,3 +57,11 @@ test("popularLakes: reported first (newest), then photos, then the biggest named
   ], 4);
   assert.deepEqual(got.map((l) => l.id), ["new", "old", "photo", "big"]);
 });
+
+test("crowdGroups: pins a finger can't tell apart share a group; the first one leads", async () => {
+  const { crowdGroups } = await import("../../site/calmmap.js");
+  const pts = [{ id: "a", x: 100, y: 100 }, { id: "b", x: 110, y: 105 }, { id: "c", x: 300, y: 300 }, { id: "d", x: 130, y: 100 }];
+  assert.deepEqual(crowdGroups(pts), [["a", "b", "d"], ["c"]]);
+  assert.deepEqual(crowdGroups(pts, 5), [["a"], ["b"], ["c"], ["d"]]);
+  assert.deepEqual(crowdGroups([]), []);
+});

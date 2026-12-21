@@ -6,7 +6,7 @@ import { heroSection } from "./views/lake-page.js";
 import { GLOSSARY } from "./glossary.js";
 import { ASHTON, CRACKS, EXAMPLE_MARKERS, EXAMPLE_STORY, FIELD_LOG, FIELD_LOG_PAGES, METHOD, METHOD_LIMITS, SOURCES, exampleSeries } from "./learn.js";
 import {
-  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, dotLook, gradeClass, inZone, mapGrade, nameLines, popularLakes, zoneLabel, zoneLakes,
+  AREAS_ZOOM, AREA_LOOK, NAMES_ZOOM, TOWNS, crowdGroups, dotLook, gradeClass, inZone, mapGrade, nameLines, popularLakes, zoneLabel, zoneLakes,
 } from "./calmmap.js";
 import { renderMine } from "./views/mine-view.js";
 import { composeForm, renderForum, renderLakeTopics, renderThread } from "./views/forum-view.js";
@@ -208,7 +208,7 @@ function build() {
     let pin;
     if (now) {
       // The city's places: a rounded-square pin in the Muni's color, faded when the status is old.
-      const icon = L.divIcon({ className: "rink-pin tone-" + now.tone + (now.stale ? " faded" : ""), iconSize: [18, 18], html: "<span></span>" });
+      const icon = L.divIcon({ className: "rink-pin tone-" + now.tone + (now.stale ? " faded" : ""), iconSize: [28, 28], html: "<span></span>" });
       pin = L.marker([f.properties.lat, f.properties.lon], { icon, title: f.properties.name, keyboard: true,
         alt: `${f.properties.name}: ${now.text}` });
       group.addLayer(pin);
@@ -231,7 +231,8 @@ function build() {
       group.addLayer(pin);
     }
     // A tap opens the lake's page: forecast, photos, reports and comments in one place.
-    group.eachLayer((l) => l.on("click", () => openLake(id, false)));
+    // A rink pin standing for others too close to tap apart zooms in on them instead (crowdRinks).
+    group.eachLayer((l) => l.on("click", () => (l.crowd ? map.fitBounds(l.crowd, { padding: [60, 60], maxZoom: 15 }) : openLake(id, false))));
     layers.set(id, { group, feature: f, pin, outlines, st, edge: null });
     drawOutline(id, false); // an outline fetched earlier (lake outlines come in tiles: outlines.js)
   }
@@ -420,7 +421,7 @@ function placeZoneNames() {
   const span = (b) => (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth());
   for (const { f } of [...zones.shown].sort((a, b) => span(bounds(b.f)) - span(bounds(a.f)))) {
     const lines = nameLines(f.properties.name);
-    probe.replaceChildren(...lines.flatMap((t, i) => (i ? [el("br"), t] : [t])));
+    probe.replaceChildren(...lines.flatMap((t, i) => (i ? [" ", el("br"), t] : [t])));
     const w = probe.offsetWidth, h = probe.offsetHeight;
     const boxAt = (c) => ({ c, x0: c.x - w / 2 - 3, x1: c.x + w / 2 + 3, y0: c.y - h / 2 - 3, y1: c.y + h / 2 + 3 });
     const fits = (b) => {
@@ -582,6 +583,27 @@ function calmByZoom() {
     } else if (!want && pin.getTooltip()) {
       pin.unbindTooltip();
     }
+  }
+  crowdRinks();
+}
+
+// Anchorage's rinks sit a few hundred meters apart: zoomed out, their pins pile up and a
+// finger can't pick one. Each pile shows one pin with a count; a tap on it zooms in.
+function crowdRinks() {
+  const rinks = [...layers.values()].filter((v) => v.pin && v.pin.getElement?.()?.classList.contains("rink-pin")
+    && map.hasLayer(v.group));
+  const at = new Map(rinks.map((v) => [v.feature.properties.id, v]));
+  const pts = rinks.map((v) => ({ id: v.feature.properties.id, ...map.latLngToContainerPoint(v.pin.getLatLng()) }));
+  for (const ids of crowdGroups(pts)) {
+    ids.forEach((id, i) => {
+      const { pin } = at.get(id), elt = pin.getElement();
+      elt.classList.toggle("crowd-hidden", i > 0);
+      elt.tabIndex = i > 0 ? -1 : 0;
+      pin.crowd = i === 0 && ids.length > 1 ? L.latLngBounds(ids.map((k) => at.get(k).pin.getLatLng())) : null;
+      elt.dataset.count = i === 0 && ids.length > 1 ? String(ids.length) : "";
+      elt.setAttribute("aria-label", pin.crowd ? `${ids.length} maintained places: zoom in`
+        : pin.options.alt || pin.options.title || "");
+    });
   }
 }
 
@@ -1260,7 +1282,7 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     }
     for (const p of ph || []) {
       const fig = el("figure", {},
-        el("img", { src: `${WORKER_URL}/api/photos/${encodeURIComponent(p.public_id)}`, alt: "Photo of the lake", loading: "lazy" }),
+        el("img", { src: photoThumb(p.public_id), alt: "Photo of the lake", loading: "lazy" }),
         el("figcaption", {}, avatarEl(avatarUrl(WORKER_URL, p.avatar), p.credit || "A skater", 20),
           document.createTextNode(" " + (p.credit || "A skater") + ", " + photoDay(p.created_at))));
       if (isOwner()) {
@@ -1439,7 +1461,7 @@ document.addEventListener("click", (e) => {
   // the row it's in (a Photos or Satellite strip), or just this one
   const row = hit.closest(".featured");
   const imgs = row ? [...row.querySelectorAll("img")] : [hit];
-  openViewer(imgs.map((m) => ({ src: m.currentSrc || m.src, alt: m.alt, caption: captionOf(m) })), Math.max(0, imgs.indexOf(hit)));
+  openViewer(imgs.map((m) => ({ src: fullPhoto(m.currentSrc || m.src), alt: m.alt, caption: captionOf(m) })), Math.max(0, imgs.indexOf(hit)));
 });
 
 // --- owner tools: rename or remove a lake, pick its cover, delete photos, comments,
@@ -1534,7 +1556,7 @@ function tripOpts(withLake) {
   return {
     lakeName: (id) => info(id)?.name || "A lake",
     openLake: withLake ? (id) => openLake(id, true) : null,
-    photoUrl: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+    photoUrl: photoThumb,
     videoUrl: (vid) => `${WORKER_URL}/api/videos/${encodeURIComponent(vid)}`,
     avatar: (r) => avatarEl(avatarUrl(WORKER_URL, r.avatar), r.name, 36),
     canKudos: !!getDevice(store),
@@ -1929,7 +1951,7 @@ function loadChart(id, mount, passMount) {
     // The pass forecast is the owner's until config.yaml's site.pass_forecast_public is on.
     const lines = s && (isOwner() || status.pass_forecast_public) ? passLines(s.passes) : [];
     if (passMount && lines.length) {
-      passMount.replaceChildren(...lines.flatMap((t, i) => (i ? [el("br"), t] : [t])));
+      passMount.replaceChildren(...lines.flatMap((t, i) => (i ? [" ", el("br"), t] : [t])));
       passMount.hidden = false;
     }
   });
@@ -2133,10 +2155,22 @@ async function toggleSave(id) {
 }
 
 
+// Skater photos come in two sizes: a small copy (~640 px wide) for cards, strips and the
+// feed, and the full upload for the photo viewer and a lake's header.
+function photoThumb(pid) {
+  return `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}/thumb`;
+}
+const fullPhoto = (src) => String(src).replace(/(\/api\/photos\/[\w-]+)\/thumb$/, "$1");
+// A small copy that won't load (e.g. a worker without /thumb yet) falls back to the full photo.
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t instanceof HTMLImageElement && /\/api\/photos\/[\w-]+\/thumb$/.test(t.src)) t.src = fullPhoto(t.src);
+}, true);
+
 // Where a lead picture lives: skater photos on the worker, satellite pictures in data/sat/.
-function pictureSrc(pic, id) {
+function pictureSrc(pic, id, small = false) {
   if (!pic) return "";
-  if (pic.kind === "photo") return WORKER_URL ? `${WORKER_URL}/api/photos/${encodeURIComponent(pic.id)}` : "";
+  if (pic.kind === "photo") return !WORKER_URL ? "" : small ? photoThumb(pic.id) : `${WORKER_URL}/api/photos/${encodeURIComponent(pic.id)}`;
   return `data/sat/${encodeURIComponent(id)}/${pic.day}.jpg`;
 }
 
@@ -2190,7 +2224,7 @@ function bestAvailable(d) {
 
 // Cards: the newest skater photo or clear satellite picture; "" shows the lake's outline.
 function photoUrl(d) {
-  return pictureSrc(leadPicture(d), d.id);
+  return pictureSrc(leadPicture(d), d.id, true);
 }
 
 // --- Forum (Mountain Project style) ---
@@ -2245,7 +2279,7 @@ function renderTab() {
       status, props, ctx: { runDate: status.run_date, skated },
       onReport: () => showTab("report"),
       trip: tripOpts(true),
-      photoSrc: (pid) => `${WORKER_URL}/api/photos/${encodeURIComponent(pid)}`,
+      photoSrc: photoThumb,
       loadFeed: () => (WORKER_URL ? Promise.all([
         loadFeed(ICELOG).catch(() => null),
         fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),

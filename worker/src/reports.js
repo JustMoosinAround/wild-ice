@@ -156,15 +156,57 @@ export async function postReport(env, request) {
   return json({ id });
 }
 
-export async function getPhoto(env, request, publicId) {
+async function photoShown(env, publicId) {
   const p = await env.DB.prepare("SELECT status FROM photos WHERE public_id = ?").bind(publicId).first();
   // Members' photos show at once (the owner can remove them in Review); removed ones don't.
-  const allowed = p && p.status !== "rejected";
-  const bytes = allowed ? await env.PHOTOS.get(`photo:${publicId}`, "arrayBuffer") : null;
-  if (!bytes) throw new HttpError(404, "No such photo");
+  return Boolean(p && p.status !== "rejected");
+}
+
+function jpeg(bytes, maxAge) {
   return new Response(bytes, {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" },
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": `public, max-age=${maxAge}` },
   });
+}
+
+export async function getPhoto(env, request, publicId) {
+  const bytes = (await photoShown(env, publicId)) ? await env.PHOTOS.get(`photo:${publicId}`, "arrayBuffer") : null;
+  if (!bytes) throw new HttpError(404, "No such photo");
+  return jpeg(bytes, 3600);
+}
+
+// Feed cards and photo strips show photos a few hundred pixels wide, but uploads are
+// ~300 KB each. The first request makes a small copy with the Images binding (free plan:
+// 5,000 new resizes a month, one per photo here) and saves it in KV; later requests get
+// the saved copy. If resizing fails or isn't set up, the full photo is served instead.
+const THUMB_WIDTH = 640;
+
+export async function getPhotoThumb(env, request, publicId) {
+  if (!(await photoShown(env, publicId))) throw new HttpError(404, "No such photo");
+  const saved = await env.PHOTOS.get(`thumb:${publicId}`, "arrayBuffer");
+  if (saved) return jpeg(saved, 86400);
+  const full = await env.PHOTOS.get(`photo:${publicId}`, "arrayBuffer");
+  if (!full) throw new HttpError(404, "No such photo");
+  if (env.IMAGES) {
+    try {
+      const out = await env.IMAGES.input(new Blob([full]).stream())
+        .transform({ width: THUMB_WIDTH, fit: "scale-down" })
+        .output({ format: "image/jpeg", quality: 75 });
+      const small = await out.response().arrayBuffer();
+      // Already small: save the original so it is never resized again.
+      const keep = small.byteLength > 0 && small.byteLength < full.byteLength ? small : full;
+      await env.PHOTOS.put(`thumb:${publicId}`, keep);
+      return jpeg(keep, 86400);
+    } catch (err) {
+      console.error("thumbnail failed:", err && err.message);
+    }
+  }
+  return jpeg(full, 3600);
+}
+
+// Remove a photo's bytes and its small copy.
+export async function deletePhotoBytes(env, publicId) {
+  await env.PHOTOS.delete(`photo:${publicId}`);
+  await env.PHOTOS.delete(`thumb:${publicId}`);
 }
 
 // A trip report's video. Browsers (Safari above all) fetch video in byte ranges, so

@@ -1,6 +1,7 @@
 // The owner's review queue: waiting comments and photos, friends, and pin/hide prefs.
 import { dropTracks } from "./tracks.js";
 import { requireOwner } from "./auth.js";
+import { deletePhotoBytes } from "./reports.js";
 import { HttpError, json, now, readJson, PLACE_ID } from "./http.js";
 
 export const MAX_FEATURED = 40; // the lake page shows them as a swipeable strip
@@ -58,7 +59,7 @@ export async function reviewComment(env, request, id) {
 }
 
 async function dropPhoto(env, publicId, id) {
-  await env.PHOTOS.delete(`photo:${publicId}`);
+  await deletePhotoBytes(env, publicId);
   await env.DB.prepare("UPDATE photos SET status = 'rejected', decided_at = ? WHERE id = ?")
     .bind(now(), id).run();
 }

@@ -33,7 +33,8 @@ export function renderHome(mount, opts) {
     const snow = snowComing(d, status.snow_warn_cm);
     return el("span", { class: "card-sub" },
       isJustIn(d, ctx.runDate) ? el("span", { class: "new", text: "Just in · no one's been yet" }) : evidenceLine(d, ctx.runDate).text,
-      acres(d) ? el("br") : null, acres(d), snow ? el("br") : null, snow ? el("span", { class: "snow-warn", text: "❄ " + snow }) : null);
+      acres(d) ? el("span", { class: "sr-only", text: " · " }) : null, acres(d) ? el("br") : null, acres(d),
+      snow ? el("span", { class: "sr-only", text: " · " }) : null, snow ? el("br") : null, snow ? el("span", { class: "snow-warn", text: "❄ " + snow }) : null);
   };
   const inView = (id) => {
     if (state.lake) return id === state.lake;

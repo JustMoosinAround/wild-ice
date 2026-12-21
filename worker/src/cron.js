@@ -1,6 +1,7 @@
 // Daily: free photo space and, at most once a week, remind the owner of items that
 // have waited more than a week. Nothing else ever notifies the owner from here.
 import { pendingCounts } from "./review.js";
+import { deletePhotoBytes } from "./reports.js";
 
 const DAY = 86400_000;
 const KEEP_PENDING_DAYS = 21;
@@ -17,7 +18,7 @@ async function cleanPhotos(env) {
   ).bind(ago(KEEP_PENDING_DAYS)).all();
   for (const p of results) {
     try {
-      await env.PHOTOS.delete(`photo:${p.public_id}`);
+      await deletePhotoBytes(env, p.public_id);
     } catch (err) {
       console.error("photo cleanup failed:", err && err.name);
       continue;
