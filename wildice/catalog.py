@@ -305,17 +305,18 @@ def write_catalog(lakes: list[Lake], path: Path) -> None:
     write_map_catalog(lakes, map_path(path))
 
 
-# The map's copy (lakes.map.geojson beside the catalog): coordinates to 5 decimals (~1 m)
-# and outlines simplified by ~1 m, about a sixth of the download. Only the app reads it;
-# the model keeps using the full catalog, so forecasts don't change.
+# The map's copies, beside the catalog (only the app reads them; the model keeps using the
+# full catalog, so forecasts don't change). For slow connections the map starts from a small
+# points file (lakes.points.json: every lake's properties, no outline) and fetches outlines
+# in tiles (outlines/<tile>.json) as you zoom into an area. Lakes of BIG_TILE_ACRES or more
+# share one tile, "big", fetched after the map is up: they show zoomed out.
+# Outline encoding: each polygon is a list of rings; a ring is a flat list of integers,
+# x and y times COORD_SCALE (~5 m), the first point whole and each next one as the change
+# from the one before. Outlines are simplified by ~1 m first (bigger lakes more).
 MAP_TOLERANCE_DEG = 1e-5
 MAP_DIGITS = 5
-
-
-def _round_coords(c):
-    if isinstance(c[0], (int, float)):
-        return [round(c[0], MAP_DIGITS), round(c[1], MAP_DIGITS)]
-    return [_round_coords(x) for x in c]
+COORD_SCALE = 20_000
+BIG_TILE_ACRES = 5000
 
 
 def _map_props(props: dict) -> dict:
@@ -329,25 +330,70 @@ def _map_props(props: dict) -> dict:
 
 def map_path(path: Path) -> Path:
     path = Path(path)
-    return path.with_name(path.name.replace(".geojson", ".map.geojson"))
+    return path.with_name(path.name.replace(".geojson", ".points.json"))
+
+
+def tile_of(lake: Lake) -> str:
+    """The outline tile a lake is in: 1 degree of latitude by 2 of longitude, by its point."""
+    if lake.area_acres >= BIG_TILE_ACRES:
+        return "big"
+    return f"{math.floor(lake.lat)}_{math.floor(lake.lon / 2) * 2}"
+
+
+def encode_ring(ring) -> list[int]:
+    out: list[int] = []
+    prev = None
+    for x, y in ring:
+        q = (round(x * COORD_SCALE), round(y * COORD_SCALE))
+        if prev is None:
+            out += q
+        elif q != prev:
+            out += [q[0] - prev[0], q[1] - prev[1]]
+        else:
+            continue
+        prev = q
+    return out
+
+
+def decode_ring(flat: list[int]) -> list[list[float]]:
+    pts, x, y = [], 0, 0
+    for i in range(0, len(flat), 2):
+        x, y = (flat[i], flat[i + 1]) if i == 0 else (x + flat[i], y + flat[i + 1])
+        pts.append([x / COORD_SCALE, y / COORD_SCALE])
+    return pts
+
+
+def encode_outline(geom: dict) -> list:
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    return [[encode_ring(r) for r in poly] for poly in polys]
 
 
 def write_map_catalog(lakes: list[Lake], path: Path) -> None:
-    features = []
+    path = Path(path)
+    tiles: dict[str, dict] = {}
+    points = []
     for lake in lakes:
-        geometry = None  # too narrow for an interior: no outline, as in the catalog
+        props = _map_props({k: v for k, v in lake.__dict__.items() if k != "interior"})
+        props["tile"] = None  # too narrow for an interior: no outline, as in the catalog
         if lake.interior:
             g = shape(lake.interior)
             tol = MAP_TOLERANCE_DEG
             if lake.area_acres > BIG_LAKE_ACRES:  # a big lake is seen zoomed out: ~10 m at 1,000 acres
                 tol = max(tol, math.sqrt(lake.area_acres * 4046.86) / 200 / 111_000)
             small = g.simplify(tol, preserve_topology=True)
-            geom = mapping(small if not small.is_empty else g)
-            geometry = {"type": geom["type"], "coordinates": _round_coords(json.loads(json.dumps(geom["coordinates"])))}
-        props = {k: v for k, v in lake.__dict__.items() if k != "interior"}
-        features.append({"type": "Feature", "geometry": geometry, "properties": _map_props(props)})
-    Path(path).write_text(json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")),
-                          encoding="utf-8", newline="\n")
+            props["tile"] = tile_of(lake)
+            tiles.setdefault(props["tile"], {})[lake.id] = encode_outline(mapping(small if not small.is_empty else g))
+        points.append({"type": "Feature", "geometry": None, "properties": props})
+    compact = {"separators": (",", ":")}
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": points}, **compact),
+                    encoding="utf-8", newline="\n")
+    out = path.parent / "outlines"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.json"):  # tiles no lake is in any more
+        if old.stem not in tiles:
+            old.unlink()
+    for key, outlines in tiles.items():
+        (out / f"{key}.json").write_text(json.dumps(outlines, **compact), encoding="utf-8", newline="\n")
 
 
 def load_catalog(path: Path) -> list[Lake]:
@@ -362,7 +408,7 @@ def main() -> None:
     water, roads, trails = read_layers(pbf, cfg.region.bbox, cfg.skate_areas,
                                        tuple(r["name"] for r in cfg.river_areas), cfg.extra_lakes,
                                        cfg.statewide_bbox, min(cfg.statewide_min_acres, cfg.statewide_town_acres),
-                                       places)
+                                       places, cfg.region.more)
     lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn(), places), load_points())
     keep = set(cfg.pinned) | set(cfg.extra_lakes) | {l.id for l in lakes if l.name in cfg.include_lakes}
     # Lakes skaters have reported on stay on their own (their reports are filed by lake).

@@ -151,6 +151,13 @@ def write_outputs(status: dict, site_data: Path, run_date: date) -> None:
         # dated clear-day satellite pictures, newest first (site/data/sat/<lake>/<day>.jpg)
         sat = site_data / "sat" / lake_id
         entry["sat"] = sorted((f.stem for f in sat.glob("*.jpg")), reverse=True) if sat.is_dir() else []
+        # Light startup file (slow connections): the label history isn't read by the app, and
+        # the timeline goes to the lake's own series file (write_series), read when it's opened.
+        # Only the newest crack sighting stays, for the lake cards.
+        entry.pop("history", None)
+        timeline = entry.pop("timeline", None) or []
+        entry["crack_day"] = next((e["day"] for e in timeline if e.get("kind") == "image"
+                                   and e.get("text") in ("Cracks seen", "Crack network seen")), None)
     _write_json(site_data / "status.json", out)
     _write_json(site_data / "history" / f"{run_date.isoformat()}.json",
                 {k: v["label"] for k, v in out["lakes"].items()})

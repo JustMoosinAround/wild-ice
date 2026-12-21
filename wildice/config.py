@@ -15,6 +15,8 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class RegionCfg:
     bbox: tuple[float, float, float, float]
+    # More boxes with the region's own road and trail rules (a highway corridor north of it)
+    more: tuple[tuple[float, float, float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -231,7 +233,8 @@ def load_config(path: Path) -> Config:
         raise ConfigError("region.bbox must have 4 numbers")
 
     return Config(
-        region=RegionCfg(bbox=tuple(float(x) for x in bbox)),
+        region=RegionCfg(bbox=tuple(float(x) for x in bbox),
+                         more=tuple(tuple(float(x) for x in b) for b in (region.get("more") or []))),
         filters=_section(raw, "filters", FiltersCfg,
                          dict(min_area_acres=float, max_road_miles=float, max_trail_miles=float,
                               min_area_acres_at_road=float)),

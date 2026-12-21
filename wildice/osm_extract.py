@@ -73,7 +73,8 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
                 river_names: tuple[str, ...] = (),
                 extra_ids: tuple[str, ...] = (), statewide: Bbox | None = None,
                 statewide_min_acres: float = 0.0,
-                places: list[dict] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
+                places: list[dict] | None = None,
+                more_boxes: tuple[Bbox, ...] = ()) -> tuple[list[dict], list[dict], list[dict]]:
     """(water, roads, trails) features that touch bbox, read from an OSM file. Named
     wetlands in `area_names` (marshes people skate) come with the water, marked skate_area.
     Lakes in `extra_ids` ("w123", "r456") come with the water wherever they are. With
@@ -85,8 +86,9 @@ def read_layers(pbf_path: Path, bbox: Bbox, area_names: tuple[str, ...] = (),
     wide = prep(box(statewide[1], statewide[0], statewide[3], statewide[2])) if statewide else None
     wanted = set(area_names)
     rivers = set(river_names)  # named river/slough lines, skated as a strip (catalog.river_areas)
-    south, west, north, east = bbox
-    region = prep(box(west, south, east, north))
+    from shapely.ops import unary_union
+    boxes = [bbox] + list(more_boxes)
+    region = prep(unary_union([box(w, s, e, n) for s, w, n, e in boxes]))
     factory = osmium.geom.WKBFactory()
     water: list[dict] = []
     roads: list[dict] = []

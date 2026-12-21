@@ -143,3 +143,8 @@ def test_small_remote_lakes_in_a_cluster_become_one_area():
     area = out["gw1"]
     assert area.kind == "lakes" and area.name == "Small lakes around Drake Lake"
     assert "3 small lakes" in area.warning and area.area_acres == 40
+
+
+def test_more_region_boxes_come_from_config():
+    cfg = load_config(Path(__file__).parent.parent / "config.yaml")
+    assert (62.8, -149.0, 63.45, -145.4) in cfg.region.more  # Denali Highway corridor

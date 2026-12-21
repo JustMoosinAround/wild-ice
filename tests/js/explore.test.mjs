@@ -84,3 +84,10 @@ test("snow coming: flagged at the owner's 2 in, in inches", () => {
   assert.match(snowComing({ snow_48h_cm: 7.6 }, 5), /^Snow coming: ~3 in by \w{3}$/);
   assert.ok(badges({ id: "a", snow_48h_cm: 10 }, {}, { runDate: "2026-12-12", snowWarnCm: 5 }).some((b) => b.startsWith("Snow coming")));
 });
+
+test("crack_day counts as the crack sighting", async () => {
+  const { evidenceLine } = await import("../../site/explore.js");
+  const a = evidenceLine({ crack_day: "2026-11-20" }, "2026-11-22");
+  const b = evidenceLine({ timeline: [{ day: "2026-11-20", kind: "image", text: "Cracks seen" }] }, "2026-11-22");
+  assert.deepEqual(a, b);
+});

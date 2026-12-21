@@ -84,7 +84,9 @@ function evidence(d) {
   const r = skatedReport(d);
   if (r) ev.push({ day: r.day, rank: 0, r });
   // "Crack network seen" is the old wording, still in data from before Dec 2026.
-  const crack = (d.timeline || []).find((e) => e.kind === "image" && (e.text === "Cracks seen" || e.text === "Crack network seen"));
+  // crack_day since Dec 2026 (the timeline moved to the lake's own file); timeline before.
+  const crack = d.crack_day ? { day: d.crack_day }
+    : (d.timeline || []).find((e) => e.kind === "image" && (e.text === "Cracks seen" || e.text === "Crack network seen"));
   if (crack) ev.push({ day: crack.day, rank: 1 });
   if (d.last_clear_day) ev.push({ day: d.last_clear_day, rank: 2 });
   ev.sort((a, b) => b.day.localeCompare(a.day) || a.rank - b.rank);

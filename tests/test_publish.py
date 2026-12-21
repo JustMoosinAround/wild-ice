@@ -33,6 +33,9 @@ def test_status_schema(tmp_path):
     assert b"\r\n" not in raw and "·".encode() in raw
     out = json.loads(raw)
     assert out["lakes"]["w123"]["thumb"] is None
+    # history and timeline stay out of the startup file; the newest crack day stays in
+    assert "history" not in out["lakes"]["w123"] and "timeline" not in out["lakes"]["w123"]
+    assert out["lakes"]["w123"]["crack_day"] is None
     assert json.loads((site / "history" / "2025-11-12.json").read_text(encoding="utf-8")) == {"w123": "likely_black_ice"}
 
 

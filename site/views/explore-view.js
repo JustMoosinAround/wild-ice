@@ -76,6 +76,12 @@ export function lakeCard(d, opts, sub) {
   const art = src ? el("img", { class: "card-photo", src, alt: "", loading: "lazy" })
     : best ? hybridArt(best.src, best.box, opts.geometry(d.id), st) : outlineArt(opts.geometry(d.id), st);
   if (src) art.addEventListener("error", () => art.replaceWith(outlineArt(opts.geometry(d.id), st)), { once: true });
+  // Outlines come in tiles (outlines.js): a card drawn before its tile is in gets it when it lands.
+  if (!src && !opts.geometry(d.id) && opts.outlineOf) {
+    opts.outlineOf(d.id).then((g) => {
+      if (g && art.isConnected) art.replaceWith(best ? hybridArt(best.src, best.box, g, st) : outlineArt(g, st));
+    });
+  }
   const chip = el("span", { class: "dot-chip" }, el("i", { style: `background:${st.fill};border-color:${st.line}` }), st.text);
   return el("li", {}, el("button", { type: "button", class: "card", onclick: () => opts.openLake(d.id) },
     art, el("span", { class: "card-body" }, el("b", { class: "card-name", text: d.name }), chip,
