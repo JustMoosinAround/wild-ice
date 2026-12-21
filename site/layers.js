@@ -4,17 +4,18 @@
 
 const RAD = Math.PI / 180;
 
+// Streets and Dark: USGS Topo, public domain, no key or account. Not OpenStreetMap's own
+// tile servers (their policy bars app traffic: operations.osmfoundation.org/policies/tiles)
+// and not CARTO (its free tiles now need an API key).
+const USGS_TOPO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
+
 export const BASES = [
-  { id: "dark", name: "Dark", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, dark: true,
-    attr: "&copy; OpenStreetMap contributors" },
-  { id: "streets", name: "Streets", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19,
-    attr: "&copy; OpenStreetMap contributors" },
+  { id: "dark", name: "Dark", url: USGS_TOPO, max: 16, dark: true, attr: "USGS The National Map" },
+  { id: "streets", name: "Streets", url: USGS_TOPO, max: 16, attr: "USGS The National Map" },
   { id: "satellite", name: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", max: 19,
     attr: "Imagery &copy; Esri, Maxar, Earthstar Geographics" },
   { id: "topo", name: "Topo", url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", max: 17, sub: "abc",
     attr: "&copy; OpenTopoMap (CC-BY-SA), OpenStreetMap contributors, SRTM" },
-  { id: "usgs", name: "USGS Topo", url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", max: 16,
-    attr: "USGS The National Map" },
 ];
 
 export const OVERLAYS = [

@@ -5,27 +5,26 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v58";
+const CACHE = "wildice-shell-v59";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
   "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "muni.js", "paperpage.js", "passes.js", "search.js",
   "outlines.js", "track.js", "why.js", "views/account-view.js", "views/explore-view.js", "views/forum-view.js", "views/home-feed.js",
   "views/lake-page.js", "views/measures.js", "views/mine-view.js", "views/trips-view.js", "views/upload-view.js"];
-const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon-192.png", ...MODULES,
+// The map library, served with the site (index.html loads these exact paths).
+const LIBS = ["vendor/leaflet-1.9.4/leaflet.css", "vendor/leaflet-1.9.4/leaflet.js"];
+const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon-192.png", ...MODULES, ...LIBS,
   "data/lakes.points.json", "data/outlines/big.json", "data/status.json", "data/zones.geojson", "data/maintained.geojson"];
-// The map library, from its CDN (index.html loads these exact addresses).
-const LIBS = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 // a lake's weather graph and an area's outline tile, saved when first opened
 const KEEP = /\/data\/(series|outlines)\/[^/]+\.json$/;
 // Saved copy first, refreshed behind it: the map library and the outline tiles.
-const STEADY = /\/data\/outlines\/[^/]+\.json$/;
+const STEADY = /\/(data\/outlines\/[^/]+\.json|vendor\/.+)$/;
 
 self.addEventListener("install", (e) => {
   // One file failing (a flaky signal) mustn't stop the rest from being saved.
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
     ...SHELL.map((u) => c.add(u).catch(() => {})),
-    ...LIBS.map((u) => fetch(new Request(u, { mode: "no-cors" })).then((r) => c.put(u, r)).catch(() => {})),
   ])));
   self.skipWaiting();
 });
@@ -37,7 +36,6 @@ self.addEventListener("activate", (e) => {
 
 function saved(url) {
   const u = new URL(url);
-  if (LIBS.includes(u.href)) return true;
   if (u.origin !== self.location.origin) return false;
   const scope = new URL(self.registration.scope);
   const rel = u.pathname.startsWith(scope.pathname) ? u.pathname.slice(scope.pathname.length) : null;
@@ -65,7 +63,7 @@ self.addEventListener("fetch", (e) => {
     if (req.mode === "navigate") return (await caches.match("index.html")) || Response.error();
     return Response.error();
   };
-  if (LIBS.includes(key) || STEADY.test(new URL(key).pathname)) {
+  if (STEADY.test(new URL(key).pathname)) {
     e.respondWith(caches.match(key, { ignoreVary: true }).then((hit) => hit || net).catch(fallback));
     return;
   }

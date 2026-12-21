@@ -1,7 +1,7 @@
 // Wild Ice "Ice Log" worker: routing only. See docs/superpowers/specs/2026-11-20-ice-log-design.md.
 import { bootstrap, invite, join, me, redeem, revoke } from "./auth.js";
 import { HttpError, json, preflight, withCors } from "./http.js";
-import { getExport, getPhoto, getVideo, postReport } from "./reports.js";
+import { getExport, getPhoto, getPhotoThumb, getVideo, postReport } from "./reports.js";
 import { readPage } from "./readpage.js";
 import { postComment } from "./comments.js";
 import { getLake } from "./lakes.js";
@@ -79,6 +79,7 @@ const ROUTES = [
   ["POST", /^\/api\/reports$/, postReport],
   ["POST", /^\/api\/read-page$/, readPage],
   ["GET", /^\/api\/photos\/([\w-]+)$/, getPhoto],
+  ["GET", /^\/api\/photos\/([\w-]+)\/thumb$/, getPhotoThumb],
   ["GET", /^\/api\/videos\/([\w-]+)$/, getVideo],
   ["GET", /^\/api\/export$/, getExport],
   ["POST", /^\/api\/comments$/, postComment],

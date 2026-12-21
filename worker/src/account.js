@@ -2,7 +2,7 @@
 import { clearHeat, dropTracks } from "./tracks.js";
 import { checkNameFree, createInvite, hash, newToken, requireDevice } from "./auth.js";
 import { HttpError, json, now, readJson } from "./http.js";
-import { decodePhoto } from "./reports.js";
+import { decodePhoto, deletePhotoBytes } from "./reports.js";
 
 const FORMER = "Former skater";
 
@@ -55,7 +55,7 @@ export async function myReports(env, request) {
 async function removePhoto(env, photoId) {
   if (!photoId) return;
   const p = await env.DB.prepare("SELECT public_id FROM photos WHERE id = ?").bind(photoId).first();
-  if (p) await env.PHOTOS.delete(`photo:${p.public_id}`);
+  if (p) await deletePhotoBytes(env, p.public_id);
   await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(photoId).run();
 }
 

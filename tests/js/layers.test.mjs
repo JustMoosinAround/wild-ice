@@ -40,3 +40,11 @@ test("pixel size", () => {
   assert.ok(Math.abs(metersPerPixel(0, 0) - 156543) < 1);
   assert.ok(Math.abs(metersPerPixel(61.2, 12) - 18.4) < 0.2);
 });
+
+test("no base map uses OpenStreetMap's own tile servers (their policy bars app traffic)", async () => {
+  const { BASES, previewTile } = await import("../../site/layers.js");
+  for (const b of BASES) {
+    assert.ok(!/tile\.openstreetmap\.org/.test(b.url), b.id);
+    assert.ok(!/[{}]/.test(previewTile(b)), `${b.id} preview has no placeholders left`);
+  }
+});

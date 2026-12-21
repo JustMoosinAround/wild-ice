@@ -1,6 +1,7 @@
 // Owner tools: rename or hide a lake, pick its cover photo, delete photos and comments,
 // add a spot anywhere. Everything here needs the owner's device key.
 import { newPublicId, requireOwner } from "./auth.js";
+import { deletePhotoBytes } from "./reports.js";
 import { HttpError, json, now, readJson } from "./http.js";
 
 const KINDS = ["marsh", "river", "slough", "pond", "other"];
@@ -51,7 +52,7 @@ export async function deletePhoto(env, request, publicId) {
   await requireOwner(env, request);
   const p = await env.DB.prepare("SELECT id FROM photos WHERE public_id = ? AND status != 'rejected'").bind(publicId).first();
   if (!p) throw new HttpError(404, "No such photo");
-  await env.PHOTOS.delete(`photo:${publicId}`);
+  await deletePhotoBytes(env, publicId);
   await env.DB.prepare("UPDATE photos SET status = 'rejected', decided_at = ? WHERE id = ?").bind(now(), p.id).run();
   await env.DB.prepare("UPDATE lake_edits SET cover = NULL WHERE cover = ?").bind(publicId).run();
   return json({ ok: true });

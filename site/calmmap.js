@@ -113,3 +113,16 @@ export const TOWNS = [["Anchorage", 61.218, -149.9], ["Wasilla", 61.58, -149.44]
   ["Talkeetna", 62.32, -150.11], ["Willow", 61.75, -150.04], ["Big Lake", 61.52, -149.96], ["Soldotna", 60.49, -151.06],
   ["Kenai", 60.55, -151.26], ["Sterling", 60.54, -150.77], ["Seward", 60.1, -149.44], ["Homer", 59.64, -151.55],
   ["Girdwood", 60.94, -149.17], ["Valdez", 61.13, -146.35], ["Glennallen", 62.11, -145.55], ["Cordova", 60.54, -145.76]];
+
+// Pins closer than `gap` pixels on screen can't be told apart by a finger. Groups them:
+// each group is a list of ids, the first one leading (it stays and stands for the rest).
+// points: [{ id, x, y }] in screen pixels. Greedy and order-kept, so the same view gives
+// the same groups.
+export function crowdGroups(points, gap = 28) {
+  const groups = [];
+  for (const p of points) {
+    const g = groups.find((gr) => gr.some((q) => Math.abs(q.x - p.x) < gap && Math.abs(q.y - p.y) < gap));
+    if (g) g.push(p); else groups.push([p]);
+  }
+  return groups.map((g) => g.map((p) => p.id));
+}
