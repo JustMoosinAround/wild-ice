@@ -4492,5 +4492,33 @@
     "grey": 1.0,
     "white": 0.0,
     "mixed": false
+  },
+  "w244860862": {
+    "day": "2026-12-19",
+    "black": 0.983,
+    "grey": 0.017,
+    "white": 0.0,
+    "mixed": false
+  },
+  "r8893502": {
+    "day": "2026-12-19",
+    "black": 0.002,
+    "grey": 0.898,
+    "white": 0.1,
+    "mixed": false
+  },
+  "r16819773": {
+    "day": "2026-12-19",
+    "black": 0.118,
+    "grey": 0.627,
+    "white": 0.256,
+    "mixed": false
+  },
+  "r3311171": {
+    "day": "2026-12-19",
+    "black": 0.129,
+    "grey": 0.845,
+    "white": 0.026,
+    "mixed": false
   }
 }
