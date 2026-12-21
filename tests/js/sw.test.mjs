@@ -42,3 +42,30 @@ test("the service worker script runs (a load-time error means no offline app at 
   new Function("self", "caches", "fetch", src)(self, {}, () => {});
   assert.deepEqual(Object.keys(listeners).sort(), ["activate", "fetch", "install"]);
 });
+
+test("app files are checked with the server, not taken from the browser's 10-minute cache", async () => {
+  const src = readFileSync(join(SITE, "sw.js"), "utf8");
+  const listeners = {};
+  const asked = [];
+  const self = { addEventListener: (t, f) => { listeners[t] = f; }, location: { origin: "https://x" },
+    registration: { scope: "https://x/wild-ice/" }, skipWaiting() {}, clients: { claim() {} } };
+  const cache = { add: async (r) => { asked.push(["install", r.url, r.cache]); }, put: async () => {} };
+  const caches = { open: async () => cache, match: async () => undefined, keys: async () => [] };
+  const fetch = async (r) => { asked.push(["fetch", r.url, r.cache]); return new Response("x"); };
+  // a browser resolves "./" against the worker's own address; node needs it spelled out
+  class Req extends Request { constructor(u, o) { super(typeof u === "string" ? new URL(u, "https://x/wild-ice/") : u, o); } }
+  new Function("self", "caches", "fetch", "Request", src)(self, caches, fetch, Req);
+  // install: every saved file straight from the server
+  let wait; listeners.install({ waitUntil: (p) => { wait = p; } }); await wait;
+  const installs = asked.filter((a) => a[0] === "install");
+  assert.ok(installs.length > 10 && installs.every((a) => a[2] === "reload"), "install bypasses the HTTP cache");
+  // a module request: revalidated (no-cache); the map library: as asked (it never changes)
+  for (const [url, mode, want] of [["https://x/wild-ice/calmmap.js", "cors", "no-cache"], ["https://x/wild-ice/", "navigate", "no-cache"],
+    ["https://x/wild-ice/vendor/leaflet-1.9.4/leaflet.js", "no-cors", "default"]]) {
+    asked.length = 0;
+    const req = new Request(url, mode === "navigate" ? {} : { mode });
+    if (mode === "navigate") Object.defineProperty(req, "mode", { value: "navigate" });
+    let res; listeners.fetch({ request: req, respondWith: (p) => { res = p; } }); await res;
+    assert.equal(asked.find((a) => a[0] === "fetch")?.[2], want, url);
+  }
+});

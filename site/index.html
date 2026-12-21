@@ -60,6 +60,20 @@
 </nav>
 <div id="msg" hidden></div>
 <section id="panel" hidden aria-live="polite"></section>
+<script>
+// Self-repair, once per tab: if the app's modules don't fit together (an old cached file next
+// to a new one, right after a deploy), the app stops on a module error and the page stays
+// blank. Fetch every app file fresh from the server, then reload.
+addEventListener("error", (e) => {
+  if (!(e.error instanceof SyntaxError) || !/module|export|import/i.test(e.message || "")) return;
+  try { if (sessionStorage.getItem("wildice.repaired")) return; sessionStorage.setItem("wildice.repaired", "1"); } catch (_) { return; }
+  const files = [location.href.split("#")[0], ...performance.getEntriesByType("resource").map((r) => r.name)
+    .filter((u) => u.startsWith(location.origin) && /\.(js|css)(\?|$)/.test(u))];
+  const again = () => location.reload();
+  setTimeout(again, 8000); // a slow signal: reload anyway
+  Promise.all(files.map((u) => fetch(u, { cache: "reload" }).catch(() => {}))).then(again);
+});
+</script>
 <script defer src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script type="module" src="app.js"></script>
 </body>
