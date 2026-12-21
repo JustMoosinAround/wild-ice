@@ -28,7 +28,7 @@ OUT = ROOT / "site/data/zones.geojson"
 NWS = "https://api.weather.gov/zones"
 WBD = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/5/query"  # HUC10
 HEADERS = {"User-Agent": "wild-ice-map (ice condition map)", "Accept": "application/geo+json"}
-SIMPLIFY = 0.003  # degrees; borders stay smooth at the zooms the zones show
+SIMPLIFY = 0.005  # degrees (~3 px at zoom 9, the closest zones show); a smaller download
 
 # Whole watersheds (HUC10) added to a zone and cut out of its neighbors (owner's picks).
 GROW = {
@@ -86,7 +86,7 @@ def keep(zones: list[dict], points: list[tuple[float, float]]) -> list[dict]:
         at = polylabel(biggest, 0.005)
         out.append({"type": "Feature",
                     "properties": {"id": z["id"], "name": z["name"], "label_at": [round(at.x, 4), round(at.y, 4)]},
-                    "geometry": json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 4))})
+                    "geometry": json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 3))})  # ~100 m
     return out
 
 

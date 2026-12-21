@@ -920,6 +920,9 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .ice-line b { font-size: 17px; }
 .ice-line .why summary { cursor: pointer; color: var(--accent, #5fc4d6); font-size: 14px; margin-top: 4px; }
 .ice-line .why p { margin: 6px 0 0; }
+.why-list { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+.why-list dt { color: var(--muted, #8fa3ad); font-weight: 600; }
+.why-list dd { margin: 0; }
 .past-seasons summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; }
 .avatar-none { display: inline-flex; align-items: center; justify-content: center; }
 .report-preview { margin: 8px 0 16px; padding-left: 20px; line-height: 1.5; }

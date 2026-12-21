@@ -1,5 +1,8 @@
 region:
   bbox: [59.3, -152.5, 62.8, -144.0]  # south, west, north, east
+  # Same road and trail rules here too (owner, Dec 2026):
+  more:
+    - [62.8, -149.0, 63.45, -145.4]  # Denali Highway (AK-8), Paxson to Cantwell
 # Beyond the region, all of Alaska (owner, Dec 2026): lakes of min_acres anywhere, and of
 # town_acres within town_miles of a community (OpenStreetMap city, town, village or hamlet).
 # The region keeps its own road and trail rules. West of 180 (the far Aleutians) is left out.

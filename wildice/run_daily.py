@@ -851,6 +851,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     clouds = _pass_forecast_clouds(lake_list, passes, session)
     publish.write_series(site_data, {
         lake.id: {**publish.lake_series(lake_wx[lake.id], traces[lake.id]),
+                  "timeline": status["lakes"].get(lake.id, {}).get("timeline", []),
                   "passes": [[s, t.isoformat(timespec="minutes"),
                               clouds.get(cell_of(lake.lat, lake.lon), {}).get(t.strftime("%Y-%m-%dT%H"))
                               if s in PHOTO_SENSORS else None]

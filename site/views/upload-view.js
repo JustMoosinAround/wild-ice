@@ -290,6 +290,7 @@ function trackCard(file, getPoints, opts, via) {
     let matches, points;
     try {
       points = await getPoints();
+      if (opts.outlinesFor) await opts.outlinesFor(points); // outlines come in tiles (outlines.js)
       matches = matchLakes(points, opts.features);
     } catch (e) {
       card.replaceChildren(el("b", { text: file.name }),

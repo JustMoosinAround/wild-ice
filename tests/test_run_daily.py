@@ -209,9 +209,10 @@ def test_second_run_same_result_no_alert(tmp_repo, mocked):
 def test_rerun_same_day_excludes_today_from_history(tmp_repo, mocked):
     cold_weather(mocked)
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    first = status_of(tmp_repo)["lakes"]["w1"]["came_in"]
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
-    days = [h["day"] for h in status_of(tmp_repo)["lakes"]["w1"]["history"]]
-    assert "2025-11-12" not in days
+    # today's own history entry, written by the first run, doesn't move "came in" on a rerun
+    assert status_of(tmp_repo)["lakes"]["w1"]["came_in"] == first
 
 
 def test_no_candidates_no_push(tmp_repo, mocked):
@@ -761,7 +762,7 @@ def test_chart_series_written_per_lake(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session()) == 0
     s = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
     assert s["day"][-1] == RUN.isoformat() and len(s["day"]) == 35
-    assert {len(v) for k, v in s.items() if k != "passes"} == {35}
+    assert {len(v) for k, v in s.items() if k not in ("passes", "timeline")} == {35}
     assert s["passes"] == []  # no catalog without Copernicus credentials
     assert s["t_mean"][-1] == -5.0 and s["water_c"][-1] == 0.0 and s["ice_cm"][-1] > 10
 
@@ -968,7 +969,8 @@ def test_status_has_explore_fields_from_reports_and_photos(tmp_repo, mocked):
     w1 = status_of(tmp_repo)["lakes"]["w1"]
     assert w1["featured_photo"] == "new"
     assert w1["came_in"] == RUN.isoformat()  # in today, no earlier history
-    assert w1["timeline"][0]["text"] == "Cracks seen"
+    series = json.loads((tmp_repo / "site" / "data" / "series" / "w1.json").read_text(encoding="utf-8"))
+    assert series["timeline"][0]["text"] == "Cracks seen" and w1["crack_day"] == series["timeline"][0]["day"]
 
 
 def test_lake_photo_saved_with_the_thumbnail_and_published(tmp_repo, mocked):

@@ -27,6 +27,8 @@ import {
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
+import { whyLines } from "./why.js";
+import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
 
 const STYLE = {
@@ -95,6 +97,20 @@ function el(tag, props = {}, ...kids) {
 }
 
 function info(id) { return status.lakes[id]; }
+
+// Lakes whose colored fill the skater turned off on the lake page (outline stays), kept on this device.
+const SHADE_KEY = "wildice.unshaded";
+const unshaded = (() => { try { return new Set(JSON.parse(localStorage.getItem(SHADE_KEY)) || []); } catch { return new Set(); } })();
+const fillOf = (id, st) => (unshaded.has(id) ? 0 : st.fillOpacity);
+function toggleShade(id) {
+  if (unshaded.has(id)) unshaded.delete(id); else unshaded.add(id);
+  try { localStorage.setItem(SHADE_KEY, JSON.stringify([...unshaded])); } catch { /* storage blocked */ }
+  const rec = layers.get(id);
+  if (!rec) return;
+  const out = zoned();
+  for (const o of rec.outlines || []) if (o.options.opacity > 0 || !out) o.setStyle({ fillOpacity: fillOf(id, rec.st) });
+  rec.edge?.setStyle({ fillOpacity: unshaded.has(id) ? 0 : 0.08 });
+}
 
 // --- member-added spots: marshes, rivers, sloughs, ponds (reports only, no satellite) ---
 const SPOT_KIND = { marsh: "Marsh", river: "River", slough: "Slough", pond: "Pond", other: "Place" };
@@ -185,9 +201,6 @@ function build() {
     const now = d && d.maintained ? maintainedNow(d) : null;
     const st = now ? { color: TONE_COLOR[now.tone], weight: 5, opacity: now.stale ? 0.5 : 0.9, fillOpacity: 0 } : lakeStyle(id);
     const outlines = [];
-    if (f.geometry) {
-      L.geoJSON(f, { style: () => st }).eachLayer((l) => { group.addLayer(l); outlines.push(l); });
-    }
     // A marker for every lake: polygons are invisible at region zoom, and
     // lakes without geometry are only reachable this way. A lake graded this week
     // gets its grade letter; the rest are dots that grow as you zoom in (calmmap.js).
@@ -217,19 +230,92 @@ function build() {
       pin.dot = { label: d ? d.label : "unknown", opacity: st.opacity, fillOpacity: st.fillOpacity };
       group.addLayer(pin);
     }
-    // On Home a tap narrows the feed to this lake (its name there opens the lake page).
-    group.eachLayer((l) => l.on("click", () => {
-      // With a lake page open (desktop) the feed is hidden, so a tap switches the page instead.
-      if (home && tab === "home" && !VIEW_ONLY && !document.body.classList.contains("side-open")) {
-        home.setLake(id);
-        if (document.body.dataset.sheet === "peek") setSheet("half");
-      } else openLake(id, false);
-    }));
-    layers.set(id, { group, feature: f, pin, outlines, st });
+    // A tap opens the lake's page: forecast, photos, reports and comments in one place.
+    group.eachLayer((l) => l.on("click", () => openLake(id, false)));
+    layers.set(id, { group, feature: f, pin, outlines, st, edge: null });
+    drawOutline(id, false); // an outline fetched earlier (lake outlines come in tiles: outlines.js)
   }
   applyFilter();
   calmByZoom.zoom = null; // new markers: style them all
   calmByZoom();
+  setTimeout(() => loadTile("big").then(addOutlines), 1500); // big lakes show zoomed out: fetch once the map is up
+  outlinesInView();
+}
+
+// Draw a lake's outline once its geometry is in (feature.geometry). `live`: the map is
+// already styled for this zoom, so match it (build() styles everything after).
+function drawOutline(id, live = true) {
+  const rec = layers.get(id);
+  const f = rec?.feature;
+  if (!f || !f.geometry || rec.outlines.length) return;
+  const { group, st } = rec;
+  L.geoJSON(f, { style: () => ({ ...st, fillOpacity: fillOf(id, st) }) }).eachLayer((l) => {
+    l.on("click", () => openLake(id, false));
+    group.addLayer(l);
+    rec.outlines.push(l);
+  });
+  // An averaged area (small lakes far from a road, tracked as one): a dashed line around them all.
+  if (f.properties.kind === "lakes") {
+    const ring = hull(allCoords(f.geometry.coordinates));
+    if (ring.length > 2) {
+      const edge = L.polygon(ring.map(([x, y]) => [y, x]), { color: st.color, weight: 2, dashArray: "6 5", opacity: 0.9, fillColor: st.fillColor, fillOpacity: unshaded.has(id) ? 0 : 0.08 });
+      edge.on("click", () => openLake(id, false));
+      group.addLayer(edge);
+      rec.edge = edge;
+    }
+  }
+  if (live && map && zoned()) {
+    const z = map.getZoom();
+    const big = rec.outlines.some((o) => bigOnScreen(o, z));
+    for (const o of rec.outlines) { if (!big) o.setStyle({ opacity: 0, fillOpacity: 0 }); o.options.interactive = big; }
+  }
+}
+
+// Outlines arriving from a tile: {id: encoded}.
+function addOutlines(tile) {
+  for (const [id, enc] of Object.entries(tile || {})) {
+    const rec = layers.get(id);
+    if (!rec || rec.feature.geometry) continue;
+    rec.feature.geometry = decodeOutline(enc);
+    drawOutline(id);
+  }
+}
+
+// Fetch the outline tiles for what's on screen. Zoomed far out, lakes are dots and zones,
+// so only the big lakes' tile is needed (build() fetches it).
+const OUTLINE_ZOOM = 9;
+function outlinesInView() {
+  if (!map || map.getZoom() < OUTLINE_ZOOM) return;
+  const b = map.getBounds().pad(0.3);
+  for (const key of tilesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast())) loadTile(key).then(addOutlines);
+}
+
+// Every outline a track could be on: fetch the tiles its points cross (and the big lakes').
+async function outlinesFor(points) {
+  let s = 90, w = 180, n = -90, e = -180;
+  for (const p of points) { if (p.lat < s) s = p.lat; if (p.lat > n) n = p.lat; if (p.lon < w) w = p.lon; if (p.lon > e) e = p.lon; }
+  if (s > n) return;
+  const keys = ["big", ...tilesFor(s, w, n, e)];
+  const got = await Promise.all(keys.map((k) => loadTile(k)));
+  for (const tile of got) {
+    for (const [id, enc] of Object.entries(tile)) {
+      const f = layers.get(id)?.feature || features.find((x) => x.properties.id === id);
+      if (f && !f.geometry) { f.geometry = decodeOutline(enc); if (layers.has(id)) drawOutline(id); }
+    }
+  }
+}
+
+// One lake's outline, fetching its tile if need be (null: the lake has none).
+async function outlineOf(id) {
+  const rec = layers.get(id);
+  const f = rec?.feature || features.find((x) => x.properties.id === id);
+  if (!f) return null;
+  if (!f.geometry && f.properties.tile) {
+    const tile = await loadTile(f.properties.tile);
+    if (!f.geometry && tile[id]) f.geometry = decodeOutline(tile[id]);
+    if (rec) drawOutline(id);
+  }
+  return f.geometry || null;
 }
 
 // Zoomed out, lakes are shown as zones, like an avalanche forecast map (calmmap.js): NWS
@@ -439,6 +525,31 @@ function zoneLegend() {
   return bar;
 }
 
+// Every [lon, lat] in a GeoJSON coordinate array, and their convex hull (monotone chain).
+function allCoords(c) { return typeof c[0] === "number" ? [c] : c.flatMap(allCoords); }
+function hull(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const out = [];
+    for (const q of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+      out.push(q);
+    }
+    out.pop();
+    return out;
+  };
+  return p.length < 3 ? p : [...half(p), ...half([...p].reverse())];
+}
+
+// Long side of a lake outline on screen, in pixels, at zoom z.
+const BIG_PX = 60;
+function bigOnScreen(o, z) {
+  const b = o.getBounds();
+  const a = map.project(b.getNorthWest(), z), c = map.project(b.getSouthEast(), z);
+  return Math.max(Math.abs(c.x - a.x), Math.abs(c.y - a.y)) >= BIG_PX;
+}
+
 // Dots grow and lake names appear as you zoom in (calmmap.js). Names only for lakes in view.
 function calmByZoom() {
   if (!map) return;
@@ -451,10 +562,13 @@ function calmByZoom() {
   if (!map.getContainer().querySelector(".zone-legend")) map.getContainer().append(zoneLegend());
   const restyle = calmByZoom.zoom !== z + "" + out; // a pan alone only changes the names
   calmByZoom.zoom = z + "" + out;
-  for (const { feature, pin, outlines, st } of layers.values()) {
+  for (const [id, { feature, pin, outlines, st }] of layers) {
+    // Zoomed out, a lake big enough to see (Lake Clark, Iliamna) keeps its outline and its tap.
+    const big = out && restyle && (outlines || []).some((o) => bigOnScreen(o, z));
+    const hide = out && !big;
     // On the canvas a shape has no element of its own: the canvas checks this flag on each tap.
-    const tappable = (l) => { l.options.interactive = !out; };
-    if (restyle) for (const o of outlines || []) { o.setStyle(out ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: st.fillOpacity }); tappable(o); }
+    const tappable = (l) => { l.options.interactive = !hide; };
+    if (restyle) for (const o of outlines || []) { o.setStyle(hide ? { opacity: 0, fillOpacity: 0 } : { opacity: st.opacity, fillOpacity: fillOf(id, st) }); tappable(o); }
     if (!pin) continue;
     if (pin.dot && restyle) {
       const look = dotLook(pin.dot.label, z), fade = out ? 0 : look.fade; // zoomed out: the areas show instead
@@ -756,9 +870,12 @@ function zoomTo(id) {
   const f = rec.feature;
   // leave room for the docked lake page on the left
   const pad = document.body.classList.contains("side-open") ? { paddingTopLeft: [500, 40], paddingBottomRight: [40, 40] } : { padding: [40, 40] };
-  if (f.geometry) {
-    map.invalidateSize();
-    map.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 14, ...pad });
+  const fit = () => { map.invalidateSize(); map.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 14, ...pad }); };
+  if (f.geometry) fit();
+  else if (f.properties.tile) {
+    // Outline not fetched yet: go to the lake now, fit it once its tile is in.
+    map.setView([f.properties.lat, f.properties.lon], 12);
+    outlineOf(id).then((g) => { if (g) fit(); });
   } else {
     map.setView([f.properties.lat, f.properties.lon], 15);
   }
@@ -781,7 +898,9 @@ function locator(id, d) {
           href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" }))),
     mount);
   // Leaflet needs the box in the page and sized: build it on the next frame.
-  requestAnimationFrame(() => {
+  requestAnimationFrame(async () => {
+    if (!mount.isConnected) return;
+    if (f && !f.geometry && p.tile) await outlineOf(id); // its tile may not be in yet
     if (!mount.isConnected) return;
     if (miniMap) { miniMap.remove(); miniMap = null; }
     miniMap = L.map(mount, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.5 });
@@ -1694,20 +1813,40 @@ function renderPanel(id, statusText) {
     const ice = typeof d.thickness_cm === "number"
       ? (d.thickness_cm > 0 ? `Ice about ${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet") : null;
     const line = el("div", { class: "ice-line" });
-    if (ice) line.append(el("b", { text: ice }), el("span", { class: "meta", text: " estimate, not a measurement" }));
-    if (d.reason) line.append(el("details", { class: "why" }, el("summary", { text: "Why this color?" }), el("p", { class: "meta", text: d.reason })));
+    if (ice) line.append(el("b", { text: ice }));
+    if (d.reason) line.append(el("details", { class: "why" }, el("summary", { text: "Why this color?" }),
+      el("dl", { class: "why-list" }, ...whyLines(d.reason).flatMap((w) => [el("dt", { text: w.label }), el("dd", { text: w.text })]))));
     panel.append(line);
   }
   {
     // What we last saw and when, then size and depth.
     let size = evidenceLine(d, status.run_date).text;
-    if (props.area_acres) size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
-    if (props.depth_m) size += " · " + Math.round(props.depth_m * 3.281) + " ft deep";
+    // An averaged area's acres and depth are its typical lake's: its own note says what it covers.
+    if (props.area_acres && props.kind !== "lakes") size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
+    if (props.depth_m && props.kind !== "lakes") size += " · " + Math.round(props.depth_m * 3.281) + " ft deep";
     const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
       ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Copernicus ↗" }) : null;
     panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
+    if (props.kind === "lakes" && props.warning && !d.warning) panel.append(el("p", { class: "meta", text: props.warning }));
+    // Turn this lake's colored fill off to see the map under it (outline stays).
+    if (layers.get(id)?.outlines?.length) {
+      const shade = el("button", { type: "button", class: "linkish shade-toggle", "aria-pressed": String(!unshaded.has(id)),
+        text: unshaded.has(id) ? "Show shading" : "Hide shading" });
+      shade.onclick = () => {
+        toggleShade(id);
+        shade.textContent = unshaded.has(id) ? "Show shading" : "Hide shading";
+        shade.setAttribute("aria-pressed", String(!unshaded.has(id)));
+      };
+      panel.append(shade);
+    }
     const loc = locator(id, d);
     if (loc) panel.append(loc);
+  }
+  if (d.awaiting) panel.append(el("p", { class: "warn", text: "New on the map: its first forecast comes with the next daily run (each morning)." }));
+  // The feed's post box, for this lake: joined skaters jump to the grade buttons below.
+  if (!VIEW_ONLY && WORKER_URL) {
+    panel.append(el("button", { type: "button", class: "post-box", onclick: () => (canLog() ? reportOn(id) : showTab("report")) },
+      el("span", { text: `What's the ice like at ${d.name || "this lake"}?` }), el("b", { text: "Post" })));
   }
   const photoStrip = el("div", { class: "featured" }); // skaters' photos, filled by the Field Notes load
   panel.append(photoStrip);
@@ -1786,7 +1925,7 @@ function loadChart(id, mount, passMount) {
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   seriesCache.get(id).then((s) => {
-    if (s && s.day && mount.isConnected) renderWeatherChart(s, mount, chartMarkers(info(id)?.timeline));
+    if (s && s.day && mount.isConnected) renderWeatherChart(s, mount, chartMarkers(s.timeline || info(id)?.timeline));
     // The pass forecast is the owner's until config.yaml's site.pass_forecast_public is on.
     const lines = s && (isOwner() || status.pass_forecast_public) ? passLines(s.passes) : [];
     if (passMount && lines.length) {
@@ -2006,8 +2145,12 @@ function pictureSrc(pic, id) {
 function heroArt(id, d, st) {
   const geom = layers.get(id)?.feature.geometry || null;
   const best = bestAvailable(d);
-  if (!best) return outlineArt(geom, st);
-  return el("div", { class: "hybrid-wrap" }, hybridArt(best.src, best.box, geom, st),
+  const draw = (g) => (best ? hybridArt(best.src, best.box, g, st) : outlineArt(g, st));
+  const art = draw(geom);
+  // outline not fetched yet (it comes in a tile): swap it in when it lands
+  if (!geom) outlineOf(id).then((g) => { if (g && art.isConnected) art.replaceWith(draw(g)); });
+  if (!best) return art;
+  return el("div", { class: "hybrid-wrap" }, art,
     best.when ? el("span", { class: "hero-cap", text: "Satellite · " + whenText(best.when) }) : null);
 }
 
@@ -2113,7 +2256,7 @@ function renderTab() {
       openForum: () => showTab("forum"),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
       styleOf: (l) => STYLE[l] || STYLE.unknown,
-      geometry: (id) => layers.get(id)?.feature.geometry || null,
+      geometry: (id) => layers.get(id)?.feature.geometry || null, outlineOf,
       pointOf: (id) => {
         const p = layers.get(id)?.feature.properties || props[id] || status.lakes[id];
         return p && p.lon != null ? [p.lon, p.lat] : null;
@@ -2121,7 +2264,7 @@ function renderTab() {
       onZoomOut: () => map.zoomOut(2),
       isFollowed: (id) => savedIds.has(id),
       onFollow: (id) => toggleSave(id),
-      pickLake: (id) => { home.setLake(id); zoomTo(id); },
+      pickLake: (id) => openLake(id, true),
       onFocusPost: (id) => { highlightLake(id); home.focus(id); },
       replies: WORKER_URL ? { list: (t) => replies.list(ICELOG, t), post: (t, text) => replies.post(ICELOG, t, text),
         hide: (id) => replies.hide(ICELOG, id) } : null,
@@ -2133,11 +2276,11 @@ function renderTab() {
   } else if (tab === "mine") {
     renderMine($("mine-view"), { glossaryHref: "#learn", status, saved: [...savedIds], skated: skatedRows, joined: !!getDevice(store),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable, styleOf: (l) => STYLE[l] || STYLE.unknown,
-      geometry: (id) => layers.get(id)?.feature.geometry || null });
+      geometry: (id) => layers.get(id)?.feature.geometry || null, outlineOf });
   } else if (tab === "report") {
     renderUpload($("upload-view"), { joined: canLog(),
       lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed)),
-      openLake: reportOn, features: [...features, ...spotFeatures], storage: store,
+      openLake: reportOn, features: [...features, ...spotFeatures], storage: store, outlinesFor,
       sharedLink: takeShared(),
       page: WORKER_URL ? {
         lakes: () => {
@@ -2661,11 +2804,18 @@ function showInviteLink(out, url, text) {
 async function load() {
   const [g, s] = await Promise.all([
     // The map's copy of the catalog (rounded, outlines simplified ~1 m): a sixth of the download.
-    fetch("data/lakes.map.geojson").then((r) => { if (!r.ok) throw new Error("lakes"); return r.json(); }),
+    // Every lake's point and facts, no outlines: those come in tiles as you zoom in (outlines.js).
+    fetch("data/lakes.points.json").then((r) => { if (!r.ok) throw new Error("lakes"); return r.json(); }),
     fetch("data/status.json").then((r) => { if (!r.ok) throw new Error("status"); return r.json(); }),
   ]);
   features = g.features;
   status = s;
+  // A lake new to the catalog has no forecast until the next daily run: show it by its
+  // map name, marked as waiting, instead of a nameless page.
+  for (const f of features) {
+    const p = f.properties;
+    if (!status.lakes[p.id]) status.lakes[p.id] = { name: p.name || "Unnamed lake", label: "unknown", awaiting: true, kind: p.kind || null };
+  }
   // Pins are personal: the public map shows every lake the same way.
   if (VIEW_ONLY) for (const d of Object.values(status.lakes)) d.pinned = false;
 }
@@ -2673,7 +2823,7 @@ async function load() {
 async function main() {
   // One canvas for every lake outline and dot: ~2,500 separate SVG shapes held up the page for seconds on a phone.
   map = L.map("map", { preferCanvas: true }).setView([61.2, -149.5], 8);
-  map.on("moveend", () => { if (home && tab === "home") home.setArea(viewArea()); });
+  map.on("moveend", () => { if (home && tab === "home") home.setArea(viewArea()); outlinesInView(); });
   map.on("zoomend moveend", calmByZoom);
   map.attributionControl.addAttribution("lake depths: <a href=\"https://www.hydrosheds.org/products/hydrolakes\">HydroLAKES</a> (CC BY 4.0)");
   setBase(layerState.base);

@@ -105,24 +105,43 @@ def test_catalog_roundtrip_null_interior(tmp_path):
     assert load_catalog(p) == lakes
 
 
-def test_catalog_writes_a_smaller_map_copy(tmp_path, layers, cfg):
+def test_catalog_writes_points_and_outline_tiles(tmp_path, layers, cfg):
+    from wildice.catalog import decode_ring
     lakes = build_catalog(*layers, replace(cfg, pinned=("w1003",)))
     p = tmp_path / "lakes.geojson"
     write_catalog(lakes, p)
-    full, small = json.loads(p.read_text()), json.loads((tmp_path / "lakes.map.geojson").read_text())
-    assert [f["properties"]["id"] for f in small["features"]] == [l.id for l in lakes]
-    for a, b in zip(full["features"], small["features"]):
-        assert b["properties"]["name"] == a["properties"]["name"]
-        assert abs(b["properties"]["lat"] - a["properties"]["lat"]) < 1e-5
-        assert shape(b["geometry"]).area == pytest.approx(shape(a["geometry"]).area, rel=0.05)
+    full = json.loads(p.read_text())
+    points = json.loads((tmp_path / "lakes.points.json").read_text())
+    assert [f["properties"]["id"] for f in points["features"]] == [l.id for l in lakes]
+    for a, b in zip(full["features"], points["features"]):
+        pb = b["properties"]
+        assert b["geometry"] is None and pb["name"] == a["properties"]["name"]
+        assert abs(pb["lat"] - a["properties"]["lat"]) < 1e-5
+        if a["geometry"] is None:
+            assert pb["tile"] is None
+            continue
+        enc = json.loads((tmp_path / "outlines" / f"{pb['tile']}.json").read_text())[pb["id"]]
+        polys = [{"type": "Polygon", "coordinates": [decode_ring(r) for r in poly]} for poly in enc]
+        area = sum(shape(g).area for g in polys)
+        assert area == pytest.approx(shape(a["geometry"]).area, rel=0.05)
 
 
-def test_site_map_copy_matches_the_catalog():
-    # The app draws lakes.map.geojson; it must list the same lakes as the catalog.
+def test_outline_ring_round_trips_to_about_5_m():
+    from wildice.catalog import decode_ring, encode_ring
+    ring = [[-149.12345, 61.54321], [-149.1, 61.54321], [-149.1, 61.5], [-149.12345, 61.54321]]
+    back = decode_ring(encode_ring(ring))
+    assert all(abs(x - u) < 5e-5 and abs(y - v) < 5e-5 for (x, y), (u, v) in zip(ring, back))
+
+
+def test_site_points_match_the_catalog():
+    # The app starts from lakes.points.json; it must list the same lakes as the catalog.
     root = Path(__file__).resolve().parents[1] / "site" / "data"
     full = json.loads((root / "lakes.geojson").read_text())
-    small = json.loads((root / "lakes.map.geojson").read_text())
+    small = json.loads((root / "lakes.points.json").read_text())
     assert [f["properties"]["id"] for f in small["features"]] == [f["properties"]["id"] for f in full["features"]]
+    for f in small["features"]:
+        t = f["properties"]["tile"]
+        assert t is None or (root / "outlines" / f"{t}.json").exists()
 
 
 def test_min_acres_slides_with_road_distance(cfg):
