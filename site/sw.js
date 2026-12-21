@@ -5,12 +5,12 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v60";
+const CACHE = "wildice-shell-v61";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
   "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "muni.js", "paperpage.js", "passes.js", "search.js",
-  "outlines.js", "track.js", "why.js", "views/account-view.js", "views/explore-view.js", "views/forum-view.js", "views/home-feed.js",
+  "outlines.js", "track.js", "webcams.js", "why.js", "views/account-view.js", "views/explore-view.js", "views/forum-view.js", "views/home-feed.js",
   "views/lake-page.js", "views/measures.js", "views/mine-view.js", "views/trips-view.js", "views/upload-view.js"];
 // The map library, served with the site (index.html loads these exact paths).
 const LIBS = ["vendor/leaflet-1.9.4/leaflet.css", "vendor/leaflet-1.9.4/leaflet.js"];
