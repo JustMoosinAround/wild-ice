@@ -5,7 +5,7 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v59";
+const CACHE = "wildice-shell-v60";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
@@ -22,9 +22,10 @@ const KEEP = /\/data\/(series|outlines)\/[^/]+\.json$/;
 const STEADY = /\/(data\/outlines\/[^/]+\.json|vendor\/.+)$/;
 
 self.addEventListener("install", (e) => {
-  // One file failing (a flaky signal) mustn't stop the rest from being saved.
+  // One file failing (a flaky signal) mustn't stop the rest from being saved. Straight from
+  // the server: a copy the browser kept from before the deploy would mix old and new files.
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
-    ...SHELL.map((u) => c.add(u).catch(() => {})),
+    ...SHELL.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})),
   ])));
   self.skipWaiting();
 });
@@ -42,6 +43,13 @@ function saved(url) {
   return rel !== null && (rel === "" || SHELL.includes(rel) || KEEP.test(u.pathname));
 }
 
+// The same request, but revalidated with the server instead of taken from the browser's
+// HTTP cache. A page load (mode "navigate") can't be copied with options, so ask by URL.
+function fresh(req) {
+  return req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" })
+    : new Request(req, { cache: "no-cache" });
+}
+
 function save(req, res) {
   if (res.ok || res.type === "opaque") {
     const copy = res.clone();
@@ -54,7 +62,10 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || !saved(req.url)) return;
   const key = req.url.split("?")[0];
-  const net = fetch(req).then((res) => save(req, res));
+  // Always check with the server (a 304 when nothing changed). GitHub Pages lets browsers
+  // reuse a file for 10 minutes, so without this a deploy could pair a new app.js with an
+  // old cached module, and the app would stop on a missing export (a blank page).
+  const net = fetch(STEADY.test(new URL(key).pathname) ? req : fresh(req)).then((res) => save(req, res));
   net.catch(() => {}); // a failed refresh behind a saved copy is fine
   const fallback = async () => {
     const hit = await caches.match(key, { ignoreVary: true });
