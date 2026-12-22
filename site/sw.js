@@ -5,7 +5,7 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v61";
+const CACHE = "wildice-shell-v62";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
@@ -22,10 +22,12 @@ const KEEP = /\/data\/(series|outlines)\/[^/]+\.json$/;
 const STEADY = /\/(data\/outlines\/[^/]+\.json|vendor\/.+)$/;
 
 self.addEventListener("install", (e) => {
-  // One file failing (a flaky signal) mustn't stop the rest from being saved. Straight from
+  // One file failing (a flaky signal) mustn't stop the rest from being saved. Checked with
   // the server: a copy the browser kept from before the deploy would mix old and new files.
+  // "no-cache", not "reload": a file the page just loaded comes back as a tiny 304, so a
+  // first visit doesn't download the whole app twice.
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
-    ...SHELL.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})),
+    ...SHELL.map((u) => c.add(new Request(u, { cache: "no-cache" })).catch(() => {})),
   ])));
   self.skipWaiting();
 });

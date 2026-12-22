@@ -287,6 +287,13 @@ export async function giveKudos(reportId, { fetch, storage, base }) {
 
 // Member-added spots (marshes, rivers, sloughs, ponds) with their newest recent report.
 // Owner edits over the catalog: {lakeId: {name, cover, hidden}}.
+// The newest report at each of several places, in one request: { lakeId: {day, rating,
+// grade, hazards} }. null when the worker doesn't offer it yet (the caller asks one by one).
+export async function loadLatest(ids, { fetch, base }) {
+  const res = await call(base, `/api/lakes-latest?ids=${ids.map(encodeURIComponent).join(",")}`, { fetch });
+  return res.status === 200 ? res.data.latest : null;
+}
+
 export async function loadLakeEdits({ fetch, base }) {
   const res = await call(base, "/api/lake-edits", { fetch });
   if (res.status !== 200) throw new Error("edits");

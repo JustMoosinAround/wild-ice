@@ -35,6 +35,22 @@ export function outlineArt(geometry, st) {
   return svg;
 }
 
+// Card pictures load once the card is near the screen. loading="lazy" isn't enough: Chrome
+// counts ~1,250 px as near, so a folded feed fetched ~1 MB of them at startup, and an SVG
+// picture has no lazy loading at all. The observer also sees what a folded panel clips.
+const lazyArt = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    const t = e.target;
+    const img = t.matches("img") ? t : t.querySelector("image[data-href]");
+    if (img) {
+      const key = img.matches("img") ? "src" : "href";
+      img.setAttribute(key, img.getAttribute("data-" + key)); img.removeAttribute("data-" + key);
+    }
+    lazyArt.unobserve(t);
+  }
+}, { rootMargin: "200px" }) : null;
+
 // A cloudy "best available" satellite picture with the lake's outline drawn on top in
 // its condition color, so the lake shows even where cloud hides the shore.
 // box: [west, south, east, north] the picture covers.
@@ -48,7 +64,7 @@ export function hybridArt(src, box, geometry, st, cls = "card-art") {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Best available satellite picture, with the lake outlined");
   const img = document.createElementNS(SVG, "image");
-  img.setAttribute("href", src);
+  if (lazyArt) { img.setAttribute("data-href", src); lazyArt.observe(svg); } else img.setAttribute("href", src);
   img.setAttribute("width", W); img.setAttribute("height", H);
   img.setAttribute("preserveAspectRatio", "none");
   svg.append(img);
@@ -69,11 +85,16 @@ export function hybridArt(src, box, geometry, st, cls = "card-art") {
   return svg;
 }
 
+function lazyImg(img, src) {
+  if (lazyArt) { img.setAttribute("data-src", src); lazyArt.observe(img); } else img.src = src;
+  return img;
+}
+
 export function lakeCard(d, opts, sub) {
   const st = opts.styleOf(d.label);
   const src = opts.photoUrl(d);
   const best = !src && opts.bestAvailable ? opts.bestAvailable(d) : null;
-  const art = src ? el("img", { class: "card-photo", src, alt: "", loading: "lazy" })
+  const art = src ? lazyImg(el("img", { class: "card-photo", alt: "", loading: "lazy" }), src)
     : best ? hybridArt(best.src, best.box, opts.geometry(d.id), st) : outlineArt(opts.geometry(d.id), st);
   if (src) art.addEventListener("error", () => art.replaceWith(outlineArt(opts.geometry(d.id), st)), { once: true });
   // Outlines come in tiles (outlines.js): a card drawn before its tile is in gets it when it lands.
