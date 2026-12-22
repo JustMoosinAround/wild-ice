@@ -195,6 +195,129 @@ extra_lakes:
   - w43308872   # Dredge Lake, Juneau (Forest Service skating area)
   - r14877165   # Mendenhall Lake, Juneau, by the Skater's Cabin (glacial: outburst floods)
 hidden: []
+# Lakes with no public access: off the map and lists, with no forecast or satellite checks.
+# Search still finds them; their page shows the shoreline, property lines and discussion
+# (site/data/private). `python -m wildice.access` suggests lakes in state/access_review.md;
+# only ids the owner approves go here (these 103: Dec 2026). public_lakes are always shown
+# and never suggested again.
+private_lakes:
+  - w209197787  # Anchor Point 3
+  - w201279132  # Anchor Point 5
+  - w571312704  # Anchorage 4
+  - w187842131  # Baptist Pond
+  - w510540147  # Beaverhouse Lake
+  - w489602382  # Big Lake 41
+  - w1421022718  # Big Lake 42
+  - w1148268409  # Big Lake 6
+  - w389304573  # Birch Lake
+  - w996358718  # Bolo Lake
+  - w451049849  # Caswell 3
+  - w491651410  # Caves Lake
+  - w264456884  # Chickaloon 2
+  - w264441784  # Chickaloon 3
+  - w265367497  # Clam Gulch 6
+  - w218897509  # Dandy Lake
+  - w352018566  # Dogbone Lake
+  - w264441759  # Drill Lake
+  - w218897494  # Dry Lake
+  - w264704161  # Echo Lake
+  - w483147485  # Emil Lake
+  - w646641923  # Farmer Lake
+  - w221509448  # Foster Lake
+  - w218897541  # Gooding Lake
+  - w218897526  # Hart Lake
+  - w187842125  # Houston 11
+  - w1148251269  # Houston 14
+  - w1147993796  # Houston 3
+  - w187842144  # Houston 5
+  - w187842137  # Houston 6
+  - w389324541  # Houston 9
+  - w442358122  # Hundred Mile Lake
+  - w389311191  # Jade Lake
+  - w265376081  # Kasilof 1
+  - w1254819974  # Kasilof 17
+  - w519125857  # Kasilof 18
+  - w350628867  # Kasilof 21
+  - w522745438  # Kasilof 23
+  - w519125860  # Kasilof 26
+  - w265376086  # Kasilof 4
+  - w426730472  # Kasilof 5
+  - w265376106  # Kasilof 7
+  - w265376079  # Kasilof 8
+  - w1148155511  # Knik 10
+  - w1148155494  # Knik 12
+  - w510545401  # Knik 2
+  - w389568879  # Knik 3
+  - w1419894792  # Knik 4
+  - w491651408  # Knik 5
+  - w491651407  # Knik 6
+  - w491651409  # Lake Beth
+  - w483128692  # Li'l Honey Bee Lale
+  - w392386784  # Liten Lake
+  - w510297821  # Little Lonely Lake
+  - w1148268413  # Lloyds Pond
+  - w218897524  # Meir's Lake
+  - w297010903  # Minuteman Lake
+  - w371707196  # Misty Lake
+  - w573800385  # Nikiski 12
+  - w609345989  # Nikiski 17
+  - w573756544  # Nikiski 19
+  - w352018557  # Nikiski 20
+  - w573930292  # Nikiski 24
+  - w573800389  # Nikiski 29
+  - w1415190591  # Nikiski 49
+  - w609346703  # Nikiski 5
+  - w609345981  # Nikiski 6
+  - w573930304  # Nikiski 7
+  - w609345982  # Nikiski 8
+  - w932206210  # Palmer 1
+  - r11189332  # Palmer 11
+  - w964473991  # Palmer 2
+  - w964473990  # Palmer 3
+  - w964473992  # Palmer 4
+  - w942314305  # Palmer 5
+  - w218897519  # Palmer 7
+  - w218897537  # Paradise Lake
+  - w207518156  # Point MacKenzie 3
+  - w207518150  # Point MacKenzie 4
+  - w431781148  # Porcupine Lake
+  - w187842121  # Scott Lake
+  - w431725992  # Soldotna 11
+  - w431706807  # Soldotna 16
+  - r12329186  # Spruce Lake
+  - w431076997  # Sterling 1
+  - w160438343  # Stonesteps Pond
+  - r3948484  # Sunshine 12
+  - w509472896  # Sunshine 3
+  - w509472897  # Sunshine 4
+  - w296812469  # Sunshine 9
+  - w296887845  # Talkeetna 3
+  - r10764316  # Talkeetna 6
+  - w777271367  # Talkeetna 7
+  - w60785590  # Wallace Lake
+  - w218897511  # Wasilla 11
+  - w332250451  # Wasilla 18
+  - w493775036  # Wasilla 2
+  - w218897484  # Wasilla 20
+  - w218897476  # Wasilla 22
+  - w996218913  # Wasilla 3
+  - w218897506  # Wasilla 5
+  - w1147990586  # Wasilla 9
+  - w483128679  # Willow 1
+public_lakes: []
+# Native corporations with land at lakes on the map (state/land_permits.json says which
+# lakes). The lake page names the corporation and links to how to get in: `permit: true`
+# where it publishes a permit, otherwise a contact. `match`: how its name starts in the
+# boroughs' records. Links checked Dec 2026.
+land_permits:
+  - {match: COOK INLET REGION, name: "Cook Inlet Region, Inc. (CIRI)", permit: true, url: "https://www.ciri.com/lands/land-use/"}
+  - {match: TYONEK NATIVE CORP, name: Tyonek Native Corporation, permit: true, url: "https://www.tyonek.com/tyonek-native-corporation-application-for-land-access/"}
+  - {match: PORT GRAHAM CORP, name: Port Graham Corporation, permit: true, url: "https://www.nps.gov/kefj/planyourvisit/port-graham-corporation-lands.htm"}
+  - {match: EKLUTNA, name: "Eklutna, Inc.", permit: true, url: "https://www.eklutnainc.com/land-access-permit/"}
+  - {match: SALAMATOF, name: Salamatof Native Association, url: "https://www.salamatof.com/"}
+  - {match: SNAI, name: Salamatof Native Association, url: "https://www.salamatof.com/"}  # its settlement trust
+  - {match: KNIKATNU, name: "Knikatnu, Inc.", url: "https://knikatnuinc.org/"}
+  - {match: KENAI NATIVES, name: Kenai Natives Association, url: "tel:+19072834851"}
 # Lakes where skating isn't allowed (lake id: why). The map shows them as off-limits with
 # the reason, gives them no ice forecast, and the daily run spends no satellite checks on them.
 no_skating:

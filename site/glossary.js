@@ -49,7 +49,7 @@ export const GLOSSARY = [
       { term: "Dark image", text: "Black ice or open water. Can't tell alone.", mark: "mk-dark" },
       { term: "Cracks seen", text: "White lines on the ice in a satellite photo. Means bare ice.", mark: "mk-crack" },
       { term: "Freeze-up", text: "The day ice first formed.", mark: "mk-reset" },
-      { term: "Estimates", text: "Ice data can be wrong. Check it yourself." },
+      { term: "Estimates", text: "Worked out from weather and lake size, not measured on the ice." },
     ],
   },
 ];

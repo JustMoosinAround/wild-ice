@@ -166,6 +166,9 @@ class Config:
     pinned: tuple[str, ...]
     hidden: tuple[str, ...]
     no_skating: dict = field(default_factory=dict)  # lake id -> why skating isn't allowed
+    private_lakes: tuple[str, ...] = ()  # no public access (owner-approved): off the map, with a page only
+    public_lakes: tuple[str, ...] = ()   # always shown, whatever wildice/access.py finds
+    land_permits: tuple[dict, ...] = ()  # Native corporations: ({match, name, url, permit}, ...)
     skate_areas: tuple[str, ...] = ()
     include_lakes: tuple[str, ...] = ()  # lake names kept whatever their size or road distance
     extra_lakes: tuple[str, ...] = ()  # OSM lake ids kept outside the region (well-measured lakes)
@@ -282,6 +285,10 @@ def load_config(path: Path) -> Config:
         area_min_lakes=int((raw.get("lake_areas") or {}).get("min_lakes", 0)),
         hidden=tuple(str(x) for x in (_get(raw, "hidden") or [])),
         no_skating={str(k): str(v) for k, v in (raw.get("no_skating") or {}).items()},
+        private_lakes=tuple(str(x) for x in (raw.get("private_lakes") or [])),
+        public_lakes=tuple(str(x) for x in (raw.get("public_lakes") or [])),
+        land_permits=tuple({"match": str(p["match"]).upper(), "name": str(p["name"]), "url": str(p["url"]),
+                            "permit": bool(p.get("permit"))} for p in (raw.get("land_permits") or [])),
         river_areas=tuple({"name": str(r["name"]), "id": str(r["id"]), "width_m": float(r.get("width_m", 60))}
                           for r in (raw.get("river_areas") or [])),
         stand_in_radius_mi=float((raw.get("stand_ins") or {}).get("radius_mi", 0)),

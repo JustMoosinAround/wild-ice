@@ -13,10 +13,11 @@ from wildice.depths import attach_depths, load_points
 from wildice.config import Config, load_config
 from wildice.geo import LineIndex, area_acres, interior
 from wildice.models import Lake
-from wildice.osm_extract import download_extract, read_layers
+from wildice.osm_extract import download_extract, is_private_way, read_layers
 
 NARROW_WARNING = "Lake too narrow for satellite readings"
 EXTRACT_PATH = Path(".cache/osm/alaska-latest.osm.pbf")
+PRIVATE_PATH = Path("state/private_lakes.geojson")
 DRAWN_PATH = Path("areas.geojson")  # hand-drawn skate areas (marsh, river...) the map lacks
 
 
@@ -34,6 +35,10 @@ def _line_geoms(feats: list[dict]) -> list:
         if not g.is_empty:
             geoms.append(g)
     return geoms
+
+
+def _public(feats: list[dict]) -> list[dict]:
+    return [f for f in feats if not is_private_way(f["properties"].get("tags") or {})]
 
 
 def _plain(geom) -> dict:
@@ -137,13 +142,16 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
                   cfg: Config, drawn: list[dict] = (), places: list[dict] = ()) -> list[Lake]:
     road_idx = LineIndex(_line_geoms(roads))
     trail_idx = LineIndex(_line_geoms(trails))
+    # Every road decides which lakes are kept; only public ones count as a lake's access.
+    public_road_idx = LineIndex(_line_geoms(_public(roads)))
+    public_trail_idx = LineIndex(_line_geoms(_public(trails)))
     f = cfg.filters
     pinned = set(cfg.pinned)
     include = set(cfg.include_lakes)  # named lakes people skate, kept whatever their size or access
     extra = set(cfg.extra_lakes)  # well-measured lakes outside the region (config extra_lakes)
     lakes: list[Lake] = []
-    areas = [replace(a, road_mi=road_idx.nearest_miles(shape(a.interior)),
-                     trail_mi=trail_idx.nearest_miles(shape(a.interior)))
+    areas = [replace(a, road_mi=public_road_idx.nearest_miles(shape(a.interior)),
+                     trail_mi=public_trail_idx.nearest_miles(shape(a.interior)))
              for a in skate_areas(water, cfg) + river_areas(water, cfg) + drawn_areas(drawn)]
     for feat in water:
         if feat["properties"].get("skate_area"):
@@ -175,6 +183,8 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
                           and acres >= f.min_area_acres)
             if not (near_road or near_trail) and not is_pinned:
                 continue
+            road = public_road_idx.nearest_miles(geom)
+            trail = public_trail_idx.nearest_miles(geom)
         inner = interior(geom, cfg.imagery.shore_buffer_m)
         if inner is None and not is_pinned:
             continue
@@ -401,6 +411,15 @@ def load_catalog(path: Path) -> list[Lake]:
     return [Lake(interior=f["geometry"], **f["properties"]) for f in data["features"]]
 
 
+def write_private(lakes: list[Lake], path: Path) -> None:
+    """Outlines of the private lakes, which aren't in the catalog: wildice/access.py makes
+    their pages from these."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": l.interior, "properties": {k: v for k, v in l.__dict__.items() if k != "interior"}}
+        for l in lakes]}), encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     cfg = load_config(Path("config.yaml"))
     pbf = download_extract(EXTRACT_PATH, requests.Session())
@@ -410,6 +429,8 @@ def main() -> None:
                                        cfg.statewide_bbox, min(cfg.statewide_min_acres, cfg.statewide_town_acres),
                                        places, cfg.region.more)
     lakes = attach_depths(build_catalog(water, roads, trails, cfg, load_drawn(), places), load_points())
+    write_private([l for l in lakes if l.id in cfg.private_lakes], PRIVATE_PATH)
+    lakes = [l for l in lakes if l.id not in cfg.private_lakes]
     keep = set(cfg.pinned) | set(cfg.extra_lakes) | {l.id for l in lakes if l.name in cfg.include_lakes}
     # Lakes skaters have reported on stay on their own (their reports are filed by lake).
     status_path = Path("site/data/status.json")

@@ -63,6 +63,32 @@ def _is_trail(tags) -> bool:
     return bool(_TRAIL.match(tags.get("highway", ""))) or tags.get("snowmobile") in _SNOWMOBILE
 
 
+def is_private_way(tags) -> bool:
+    """A road or trail the public can't use: a gated road, or somebody's driveway."""
+    access = tags.get("access")
+    return access in ("private", "no") or (tags.get("service") == "driveway" and access is None)
+
+
+def read_public_ways(pbf_path: Path, boxes: tuple[Bbox, ...]) -> list:
+    """Shapes of the public roads and trails that touch any of the boxes."""
+    from shapely.ops import unary_union
+    region = prep(unary_union([box(w, s, e, n) for s, w, n, e in boxes]))
+    factory = osmium.geom.WKBFactory()
+    out = []
+    for obj in (osmium.FileProcessor(str(pbf_path)).with_locations()
+                .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))):
+        tags = obj.tags
+        if not (_is_road(tags) or _is_trail(tags)) or is_private_way(tags) or len(obj.nodes) < 2:
+            continue
+        try:
+            geom = wkb.loads(factory.create_linestring(obj), hex=True)
+        except (RuntimeError, osmium.InvalidLocationError):
+            continue
+        if region.intersects(geom):
+            out.append(geom)
+    return out
+
+
 def _feature(kind: str, osm_id: int, tags, geom) -> dict:
     return {"type": "Feature",
             "properties": {"type": kind, "id": osm_id, "tags": dict(tags)},
