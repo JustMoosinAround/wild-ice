@@ -12,8 +12,8 @@ const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.
   "glossary.js", "icelog.js", "layers.js", "learn.js", "mapfilter.js", "muni.js", "paperpage.js", "passes.js", "private.js", "search.js",
   "outlines.js", "track.js", "webcams.js", "why.js", "views/account-view.js", "views/explore-view.js", "views/forum-view.js", "views/home-feed.js",
   "views/lake-page.js", "views/measures.js", "views/mine-view.js", "views/trips-view.js", "views/upload-view.js"];
-// The map library, served with the site (index.html loads these exact paths).
-const LIBS = ["vendor/leaflet-1.9.4/leaflet.css", "vendor/leaflet-1.9.4/leaflet.js"];
+// The map library and title font, served with the site (index.html and style.css load these exact paths).
+const LIBS = ["vendor/leaflet-1.9.4/leaflet.css", "vendor/leaflet-1.9.4/leaflet.js", "vendor/montserrat/montserrat-latin.woff2"];
 const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon-192.png", ...MODULES, ...LIBS,
   "data/lakes.points.json", "data/outlines/big.json", "data/status.json", "data/private/index.json", "data/zones.geojson", "data/maintained.geojson"];
 // a lake's weather graph, an area's outline tile and a private lake's property lines, saved when first opened
