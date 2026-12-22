@@ -2011,7 +2011,14 @@
       "photo": "thumbs/r1540748-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w108514057": {
       "name": "Cranberry Lake",
@@ -5005,7 +5012,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "w162151357": {
       "name": "Sterling 16",
@@ -5067,7 +5081,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "r3561457": {
       "name": "Fish Lake",
@@ -5375,7 +5396,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "w162258066": {
       "name": "Sterling 27",
@@ -5466,7 +5494,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "r8972063": {
       "name": "Cow Lake",
@@ -8138,7 +8173,14 @@
       "photo": "thumbs/w196468450-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Port Graham Corporation",
+          "url": "https://www.nps.gov/kefj/planyourvisit/port-graham-corporation-lands.htm",
+          "permit": true
+        }
+      ]
     },
     "w196468647": {
       "name": "Homer 10",
@@ -20476,7 +20518,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Salamatof Native Association",
+          "url": "https://www.salamatof.com/",
+          "permit": false
+        }
+      ]
     },
     "w265142754": {
       "name": "Elephant Lake",
@@ -20540,7 +20589,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "r3563049": {
       "name": "Beaver Lake",
@@ -21133,7 +21189,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w265149168": {
       "name": "Nikiski 44",
@@ -21166,7 +21229,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w265149169": {
       "name": "Nikiski 50",
@@ -25045,7 +25115,14 @@
       "sat": [
         "2026-11-05"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w296835302": {
       "name": "Sunshine 6",
@@ -25324,7 +25401,14 @@
       "sat": [
         "2026-11-05"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w296895883": {
       "name": "Benka Lake",
@@ -26720,7 +26804,14 @@
       "photo": "thumbs/w332250453-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w332414061": {
       "name": "Lake Louise 91",
@@ -27070,7 +27161,14 @@
       "photo": "thumbs/w332991510-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w332991511": {
       "name": "Anchorage 16",
@@ -27099,7 +27197,14 @@
       "photo": "thumbs/w332991511-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w333482316": {
       "name": "Situk Lake",
@@ -27354,7 +27459,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w352018560": {
       "name": "Nikiski 22",
@@ -27538,7 +27650,19 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Salamatof Native Association",
+          "url": "https://www.salamatof.com/",
+          "permit": false
+        },
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w352025510": {
       "name": "Crane Lake",
@@ -27699,7 +27823,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w355285885": {
       "name": "Lake Louise 85",
@@ -28070,7 +28201,14 @@
       "photo": "thumbs/w362432292-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w363411386": {
       "name": "Eagle River 3",
@@ -28262,7 +28400,14 @@
       "sat": [
         "2026-11-14"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "r3122243": {
       "name": "Flat Lake",
@@ -28527,7 +28672,14 @@
       "photo": "thumbs/w371902281-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w372002732": {
       "name": "Houston 10",
@@ -29121,7 +29273,14 @@
       "photo": "thumbs/w389306908-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w389311178": {
       "name": "Dawn Lake",
@@ -29179,7 +29338,14 @@
       "photo": "thumbs/w389311184-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w389311185": {
       "name": "Knik 9",
@@ -30905,7 +31071,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "r6415983": {
       "name": "Gagara Lake",
@@ -30934,7 +31107,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Kenai Natives Association",
+          "url": "tel:+19072834851",
+          "permit": false
+        }
+      ]
     },
     "w431331754": {
       "name": "Sevena Lake",
@@ -31151,7 +31331,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w431725992": {
       "name": "Soldotna 11",
@@ -32172,7 +32359,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w442358122": {
       "name": "Hundred Mile Lake",
@@ -41240,7 +41434,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w520705190": {
       "name": "Muleshoe Lake",
@@ -45419,7 +45620,14 @@
       "photo": null,
       "photo_when": null,
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "r8155230": {
       "name": "Nikiski 27",
@@ -45450,7 +45658,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w573930292": {
       "name": "Nikiski 24",
@@ -46559,7 +46774,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": "2026-11-22"
+      "crack_day": "2026-11-22",
+      "land_permits": [
+        {
+          "name": "Salamatof Native Association",
+          "url": "https://www.salamatof.com/",
+          "permit": false
+        }
+      ]
     },
     "w609345989": {
       "name": "Nikiski 17",
@@ -47213,7 +47435,14 @@
       "photo": "thumbs/r8974581-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Salamatof Native Association",
+          "url": "https://www.salamatof.com/",
+          "permit": false
+        }
+      ]
     },
     "w646641923": {
       "name": "Farmer Lake",
@@ -66490,7 +66719,19 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Tyonek Native Corporation",
+          "url": "https://www.tyonek.com/tyonek-native-corporation-application-for-land-access/",
+          "permit": true
+        },
+        {
+          "name": "Native Village Of Tyonek",
+          "url": null,
+          "permit": false
+        }
+      ]
     },
     "w1046234844": {
       "name": "Second Lake",
@@ -67743,7 +67984,14 @@
       "photo": "thumbs/w1148155506-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        }
+      ]
     },
     "w1148155507": {
       "name": "Knik 14",
@@ -67830,7 +68078,19 @@
       "photo": "thumbs/w1148251268-p6.jpg",
       "photo_when": "2026-12",
       "sat": [],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Knikatnu, Inc.",
+          "url": "https://knikatnuinc.org/",
+          "permit": false
+        },
+        {
+          "name": "Cook Inlet Region, Inc. (CIRI)",
+          "url": "https://www.ciri.com/lands/land-use/",
+          "permit": true
+        }
+      ]
     },
     "w1148251269": {
       "name": "Houston 14",
@@ -71511,7 +71771,14 @@
       "sat": [
         "2026-11-22"
       ],
-      "crack_day": null
+      "crack_day": null,
+      "land_permits": [
+        {
+          "name": "Salamatof Native Association",
+          "url": "https://www.salamatof.com/",
+          "permit": false
+        }
+      ]
     },
     "w1411792499": {
       "name": "Anchor Point 274",
