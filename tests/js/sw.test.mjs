@@ -58,7 +58,7 @@ test("app files are checked with the server, not taken from the browser's 10-min
   // install: every saved file straight from the server
   let wait; listeners.install({ waitUntil: (p) => { wait = p; } }); await wait;
   const installs = asked.filter((a) => a[0] === "install");
-  assert.ok(installs.length > 10 && installs.every((a) => a[2] === "reload"), "install bypasses the HTTP cache");
+  assert.ok(installs.length > 10 && installs.every((a) => a[2] === "no-cache"), "install checks each file with the server");
   // a module request: revalidated (no-cache); the map library: as asked (it never changes)
   for (const [url, mode, want] of [["https://x/wild-ice/calmmap.js", "cors", "no-cache"], ["https://x/wild-ice/", "navigate", "no-cache"],
     ["https://x/wild-ice/vendor/leaflet-1.9.4/leaflet.js", "no-cors", "default"]]) {
