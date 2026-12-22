@@ -230,3 +230,35 @@ def test_aggregate_names_no_lake_or_day():
     out = aggregate(rows)
     assert "skated  1/2 matched" in out and "misses: 1" in out
     assert "w123" not in out and "2025-01-02" not in out
+
+
+def test_variants_compare_the_live_rules_with_the_fix():
+    from wildice.backtest import snow_variants
+    from wildice.config import load_config
+    v = snow_variants(load_config(REPO / "config.yaml"))
+    old, new = v["before the fix"], v["fix"]
+    assert not old.snow.fresh_look_only and old.imagery.radar_proves_bare
+    assert new.snow.fresh_look_only and not new.imagery.radar_proves_bare and not new.reset.wind_proves_bare
+    assert v["fix, but wind counts as clearing"].reset.wind_proves_bare
+    assert v["fix, but radar counts"].imagery.radar_proves_bare
+    assert new.snow.light_fades_cm > 0 and v["fix, but no snow fades"].snow.light_fades_cm == 0
+
+
+@pytest.mark.parametrize("args, posts", [(["--icelog", "--variants"], 0), (["--icelog"], 1)])
+def test_a_trial_comparison_leaves_the_review_page_alone(root, monkeypatch, capsys, args, posts):
+    from types import SimpleNamespace
+    from wildice import icelog
+    row = Row("w1", DAY, "skated", Label.UNKNOWN, Confidence.LOW, "r", False)
+    posted = []
+    monkeypatch.chdir(root)
+    for k in ("CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("ICELOG_URL", "http://example.test")
+    monkeypatch.setenv("ICELOG_TOKEN", "x")
+    monkeypatch.setattr(icelog, "fetch_export", lambda *a: SimpleNamespace(reports=[]))
+    monkeypatch.setattr(backtest, "run_backtest",
+                        lambda *a, variants=None, **k: {n: [row] for n in variants} if variants else [row])
+    monkeypatch.setattr(backtest, "post_results", lambda *a: posted.append(a))
+    assert backtest.main(args) == 0
+    assert len(posted) == posts
+    assert "w1" not in capsys.readouterr().out

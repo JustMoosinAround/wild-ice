@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from wildice.config import Config
 from wildice.icemodel import in_low_sun
 from wildice.models import (
-    Confidence, IceState, ImageryStats, Label, Lake, LSObs, ResetKind, S1Obs, S2Obs, Score,
+    Confidence, IceState, ImageryStats, Label, Lake, LSObs, ResetEvent, ResetKind, S1Obs, S2Obs, Score,
     SurfaceClass,
 )
 from wildice.units import inches
@@ -116,19 +116,27 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
     # open water seen on Landsat's thermal band; older looks may have frozen over since
     seen_water = (latest_cls is SurfaceClass.WATER and last_clear_day is not None
                   and last_clear_day >= window_start)
-    radar_frozen = bool(latest_s1 and not s2_in_window
+    radar_frozen = bool(cfg.imagery.radar_proves_bare and latest_s1 and not s2_in_window
                         and s1_frozen(latest_s1, imagery.s1_baseline_db, cfg))
 
     # A dark image can be black ice or open water: it counts only with frozen radar.
     dark_confirmed = bool(latest_cls is SurfaceClass.DARK and latest_s1 is not None
                           and s1_frozen(latest_s1, imagery.s1_baseline_db, cfg))
 
-    snow = ice.snow_since_reset_cm
     cover = cfg.snow.cover_cm
     if ice.last_snow_day is None:
         s2_after_snow = last_clear_day is not None
     else:
         s2_after_snow = last_clear_day is not None and last_clear_day > ice.last_snow_day
+
+    snow, since = ice.snow_since_reset_cm, ice.last_reset
+    faded = False  # light snow, long enough ago to have blown off or settled
+    if cfg.snow.fresh_look_only:
+        snow, since = ice.snow_since_bare_cm, ice.last_bare
+        if s2_after_snow and latest_cls in (SurfaceClass.CRACKED, SurfaceClass.ICE):
+            # a stand-in's look isn't in this lake's own ice model: its date settles it
+            snow, since = 0.0, ResetEvent(last_clear_day, ResetKind.CONFIRMED)
+        faded = cover < snow <= cfg.snow.light_fades_cm and ice.recent_snow_cm <= cover
 
     # White with no snowfall for days before the image: frost on bare ice, not snow.
     frost = (cfg.snow.white_is_frost_days > 0 and latest_cls is SurfaceClass.WHITE
@@ -143,7 +151,7 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
         label = Label.SNOW_COVERED
     elif h < cfg.ice.skate_cm:
         label = Label.FREEZING
-    elif snow <= cover and (latest_cls in (SurfaceClass.CRACKED, SurfaceClass.ICE)
+    elif (snow <= cover or faded) and (latest_cls in (SurfaceClass.CRACKED, SurfaceClass.ICE)
                             or frost or dark_confirmed or radar_frozen):
         label = Label.LIKELY_BLACK_ICE
     else:
@@ -157,7 +165,7 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
     else:
         conf = Confidence.LOW
     if (label is Label.LIKELY_BLACK_ICE and conf is Confidence.HIGH
-            and ice.last_reset is not None and ice.last_reset.kind is ResetKind.LIKELY):
+            and (faded or (ice.last_reset is not None and ice.last_reset.kind is ResetKind.LIKELY))):
         conf = Confidence.MEDIUM
 
     # A dark S2 alone can be open water (radar disagrees) or low-sun shading.
@@ -175,15 +183,16 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
     # owner: past 2" (skate_cm) the thickness no longer matters for skating
     parts = ["2+ in of ice (est.)" if h >= cfg.ice.skate_cm else f"~{inches(h)} est."]
     if snow > 0:
-        if ice.last_reset:
-            parts.append(f"{inches(snow)} snow since {_fmt(ice.last_reset.day)}")
+        if since:
+            parts.append(f"{inches(snow)} snow since {_fmt(since.day)}"
+                         + (f", little in the last {cfg.snow.light_fades_days} days" if faded else ""))
         elif ice.last_snow_day:
             parts.append(f"{inches(snow)} snow, last on {_fmt(ice.last_snow_day)}")
         else:
             parts.append(f"{inches(snow)} snow")
-    elif ice.last_reset is not None:
-        phrase = _RESET_PHRASE.get(ice.last_reset.kind, "reset")
-        parts.append(f"no snow since {phrase} on {_fmt(ice.last_reset.day)}")
+    elif since is not None:
+        phrase = _RESET_PHRASE.get(since.kind, "reset")
+        parts.append(f"no snow since {phrase} on {_fmt(since.day)}")
     else:
         parts.append("no snow recorded")
     image = "Landsat image" if sensor == "ls" else "image"

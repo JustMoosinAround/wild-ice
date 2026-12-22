@@ -45,6 +45,13 @@ class SnowCfg:
     # A white image with no snowfall in the N days before it is frost (hoarfrost, frost
     # flowers) on bare ice, not snow (0: white always means snow). Owner's videos, Dec 2026.
     white_is_frost_days: int = 0
+    # Bare ice needs proof newer than the last real snowfall: no more than cover_cm since the
+    # ice froze, thawed and refroze, or looked bare on a satellite image.
+    fresh_look_only: bool = False
+    # ...except light snow: up to light_fades_cm since then stops counting once no more than
+    # cover_cm of it fell in the last light_fades_days (0: snow never fades).
+    light_fades_cm: float = 0.0
+    light_fades_days: int = 0
     # New snow forecast in the next 48 hours that flags a lake on Explore (owner: 2 in).
     warn_cm: float = 5.0
 
@@ -60,6 +67,8 @@ class ResetCfg:
     # A gust this strong clears snow up to wind_clear_cm (0: wind never clears snow).
     wind_clear_gust_kmh: float = 0.0
     wind_clear_cm: float = 0.0
+    # Does that wind also prove the ice bare (fresh_look_only)?
+    wind_proves_bare: bool = False
 
 
 @dataclass(frozen=True)
@@ -90,6 +99,7 @@ class ImageryCfg:
     ls_open_water_c: float  # a dark Landsat look at or above this is open water
     ls_ice_c: float         # ...at or below this is ice; between the two it can't tell
     radar: bool = True              # ask Sentinel-1 radar at all
+    radar_proves_bare: bool = True  # frozen on radar alone counts as bare ice
     clear_needs_figure: bool = False  # a photo pass needs a cloud figure under max_pass_cloud_pct
     crack_min_acres: float = 0.0    # no crack check on smaller lakes (shore and shadow noise)
 
@@ -244,10 +254,13 @@ def load_config(path: Path) -> Config:
         ice=_section(raw, "ice", IceCfg, dict(ashton_h=float, skate_cm=float, open_cm=float,
                                                          water_start_c=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
-                                                 wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int, warn_cm=float)),
+                                                 wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int, warn_cm=float,
+                                                                                      fresh_look_only=bool, light_fades_cm=float,
+                                                                                      light_fades_days=int)),
         reset=_section(raw, "reset", ResetCfg,
                        dict(rain_mm=float, thaw_days=int, wind_gust_kmh=float, light_snow_cm=float),
-                       dict(snow_age_days=int, wind_clear_gust_kmh=float, wind_clear_cm=float)),
+                       dict(snow_age_days=int, wind_clear_gust_kmh=float, wind_clear_cm=float,
+                            wind_proves_bare=bool)),
         imagery=_section(raw, "imagery", ImageryCfg, dict(
             min_valid_fraction=float, fresh_days=int, shore_buffer_m=float,
             snow_ndsi=float, snow_brightness=float, dark_brightness=float,
@@ -256,7 +269,7 @@ def load_config(path: Path) -> Config:
             crack_min_frac=float, crack_res_m=float, crack_max_px=int, crack_checks_per_run=int,
             low_sun_start=_mmdd, low_sun_end=_mmdd,
             ls_snow_brightness=float, ls_dark_brightness=float, ls_open_water_c=float, ls_ice_c=float),
-            dict(radar=bool, clear_needs_figure=bool, crack_min_acres=float)),
+            dict(radar=bool, radar_proves_bare=bool, clear_needs_figure=bool, crack_min_acres=float)),
         ridges=_section(raw, "ridges", RidgesCfg, dict(
             min_span_mi=float, warmup_c=float, window_days=int, thaw_gust_kmh=float,
             points_index=float, big_ice_mi=float, lead_min_span_mi=float,

@@ -23,9 +23,9 @@ export const METHOD = [
   { term: "Weather", text: "Every morning the app pulls air temperature, snowfall, rain and wind for each lake. If a snow station or volunteer observer is nearby, their measured snowfall replaces the weather model's." },
   { term: "Water temperature", text: "A lake can't freeze until its water reaches 32 °F. Big, deep lakes hold summer heat for weeks, so they freeze later than small ponds in the same cold snap." },
   { term: "Ice growth", text: "Once the water is at 32 °F, each freezing day adds ice. The estimate uses Ashton's thin-ice equation, below: ice grows fast at first and slower as it thickens. Days above freezing take ice away.", equation: true },
-  { term: "Snow", text: "Snow that falls after freeze-up piles up on the ice. Past about 3/4 in, the lake shows as snow covered." },
-  { term: "Refreezes", text: "Rain, or two days above freezing, followed by a hard freeze can turn snow into a skateable crust. Strong wind after a light snow can also blow the ice bare." },
-  { term: "Satellites", text: "In Sentinel-2 and Landsat photos, snow looks white and bare ice looks dark. Sentinel-1 radar sees through cloud and helps tell ice from open water." },
+  { term: "Snow", text: "Snow that falls after freeze-up piles up on the ice. Once more than about 3/4 in has fallen since the ice was last known to be bare, the lake stops showing as skateable. Up to 4 in stops counting after a week with almost no new snow. Deeper snow counts until a thaw, a new photo or a skater shows it's gone." },
+  { term: "Refreezes", text: "Rain, or two days above freezing, followed by a hard freeze can turn snow into a skateable crust. Strong wind can also blow light snow off, but the app doesn't count on it without a photo or a skater's report." },
+  { term: "Satellites", text: "In Sentinel-2 and Landsat photos, snow looks white and bare ice looks dark. A photo of bare ice counts only until the next real snowfall." },
   { term: "Cracks", text: "Every new clear photo of a lake thick enough to skate gets checked for thin white crack lines. If they cover at least 1% of the lake, it counts as bare ice, even in low December sun.",
     photos: [
       { src: "learn/skilak-cracks-closeup.jpg", caption: "Skilak Lake, Feb 12, 2025, at full 10 m detail. Each white line is a crack or ridge that caught frost.", alt: "Close-up satellite photo of Skilak Lake ice crossed by many thin white crack lines" },
@@ -63,7 +63,7 @@ export const ASHTON = {
 
 export const METHOD_LIMITS = [
   "Thickness is estimated from the weather. Nobody measured it, and springs, inlets, currents and snow on top all leave thinner ice in places.",
-  { text: "In December the sun is too low for most satellite photos, so the forecast leans on weather and radar and is less sure.",
+  { text: "In December the sun is too low for most satellite photos, so the forecast leans on the weather and is less sure.",
     photo: { src: "learn/skilak-december.jpg", caption: "Skilak Lake, Dec 17, 2025, with the sun under 6° above the horizon. A mountain shadow covers most of the lake, and everything in it turns the same dark blue.", alt: "Skilak Lake in December, with a large jagged mountain shadow across most of the lake" } },
   "Clouds can hide a lake for days. Until the next clear look, its color comes from the last good evidence.",
 ];

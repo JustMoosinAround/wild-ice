@@ -189,18 +189,17 @@ def icelog_items(reports: list[dict], lakes: dict) -> list[dict]:
 
 
 def snow_variants(cfg) -> dict:
-    """The current settings and the three snow changes the owner asked to try (Dec 2026)."""
+    """The live rules against the ones they replaced on Dec 21, 2026 (bare ice needs proof newer
+    than the last real snowfall), and the same fix with one part of it left out."""
     from dataclasses import replace
-    age = replace(cfg, reset=replace(cfg.reset, snow_age_days=7))
-    wind = replace(cfg, reset=replace(cfg.reset, wind_clear_gust_kmh=45, wind_clear_cm=10))
-    image = replace(cfg, snow=replace(cfg.snow, needs_image=True))
-    allc = replace(cfg, reset=replace(cfg.reset, snow_age_days=7, wind_clear_gust_kmh=45, wind_clear_cm=10),
-                   snow=replace(cfg.snow, needs_image=True))
-    frost = replace(cfg, snow=replace(cfg.snow, white_is_frost_days=5))
-    all4 = replace(allc, snow=replace(allc.snow, white_is_frost_days=5))
-    return {"current": cfg, "snow ages out (7 d)": age, "wind clears snow (45 km/h, <=10 cm)": wind,
-            "snow needs an image": image, "white is frost (no snow 5 d before)": frost,
-            "all three": allc, "all four": all4}
+    return {
+        "before the fix": replace(cfg, snow=replace(cfg.snow, fresh_look_only=False),
+                                  imagery=replace(cfg.imagery, radar_proves_bare=True)),
+        "fix": cfg,
+        "fix, but no snow fades": replace(cfg, snow=replace(cfg.snow, light_fades_cm=0)),
+        "fix, but wind counts as clearing": replace(cfg, reset=replace(cfg.reset, wind_proves_bare=True)),
+        "fix, but radar counts": replace(cfg, imagery=replace(cfg.imagery, radar_proves_bare=True)),
+    }
 
 
 def aggregate(rows: list[Row]) -> str:
@@ -271,10 +270,9 @@ def main(argv: list[str] | None = None) -> int:
             for name, vrows in res.items():
                 print(f"\n== {name} ==")
                 print(aggregate(vrows))
-            rows = res["all four"]
-        else:
-            rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
-            print(aggregate(rows))
+            return 0  # a trial: the Review page keeps the last regular run's results
+        rows = run_backtest(Path("-"), Path.cwd(), session, client, items=items)
+        print(aggregate(rows))
         post_results(rows, base, token, session)
         print("per-trip results: on the Review page")
         return 0

@@ -21,3 +21,8 @@ test("other parts keep their words", () => {
   assert.equal(out[1].text, "Dark, Nov 12 (Landsat): could be ice or open water");
   assert.ok(!out.some((w) => /est\./.test(w.text)));
 });
+
+test("light snow that stopped counting still shows how much fell", () => {
+  assert.deepEqual(whyLines("3 in snow since Jan 28, little in the last 7 days"),
+    [{ label: "Snow", text: "3 in since Jan 28, little in the last 7 days" }]);
+});

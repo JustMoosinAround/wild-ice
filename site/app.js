@@ -45,7 +45,7 @@ const STYLE = {
 };
 // Map key, best skating first.
 const KEY = [
-  ["likely_black_ice", "Thick enough, little snow, and cracks, a cold satellite reading, radar or a skater confirm ice"],
+  ["likely_black_ice", "Thick enough, little snow, and cracks, a cold satellite reading or a skater confirm bare ice"],
   ["rough_ice", "Someone skated it but graded the ice D or worse"],
   ["freezing", "Ice forming, still too thin to skate"],
   ["unknown", "Thick enough, but nothing confirms it yet: a dark image alone could be open water"],

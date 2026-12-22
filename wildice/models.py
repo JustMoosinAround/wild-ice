@@ -80,6 +80,11 @@ class IceState:
     last_snow_day: date | None
     possible_resets: tuple[ResetEvent, ...]
     water_c: float = 0.0  # estimated surface water temperature (0 under ice)
+    # Snow since the ice was last known bare: froze, thawed and refroze, or looked bare from
+    # space. Unlike snow_since_reset_cm, time and (by default) wind don't clear it.
+    snow_since_bare_cm: float = 0.0
+    last_bare: ResetEvent | None = None
+    recent_snow_cm: float = 0.0  # ...the part of it from the last snow.light_fades_days
 
 
 @dataclass(frozen=True)
