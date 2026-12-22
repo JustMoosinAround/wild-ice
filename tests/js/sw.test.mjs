@@ -34,6 +34,15 @@ test("the service worker saves the map library index.html loads", () => {
   assert.ok(!/unpkg\.com/.test(html), "no map library from a CDN");
 });
 
+test("the title font is served with the site and saved for offline, not fetched from Google", () => {
+  const sw = readFileSync(join(SITE, "sw.js"), "utf8");
+  const css = readFileSync(join(SITE, "style.css"), "utf8");
+  const fonts = [...css.matchAll(/url\("([^"]+\.woff2)"\)/g)].map((m) => m[1]);
+  assert.ok(fonts.length, "style.css loads the title font");
+  for (const url of fonts) { assert.ok(readFileSync(join(SITE, url)).length > 0, url); assert.ok(sw.includes(`"${url}"`), url); }
+  assert.ok(!/googleapis|gstatic/.test(css + readFileSync(join(SITE, "index.html"), "utf8")), "nothing from Google Fonts");
+});
+
 test("the service worker script runs (a load-time error means no offline app at all)", () => {
   const src = readFileSync(join(SITE, "sw.js"), "utf8");
   const listeners = {};

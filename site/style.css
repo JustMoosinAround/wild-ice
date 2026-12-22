@@ -5,6 +5,9 @@
   --good: #6ad8b0; --warn-bg: #33270b; --warn-fg: #f2c46b; --bad-bg: #3a1416; --bad-fg: #f3a9a9; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow-x: hidden; }
+/* The title font, served with the site (vendor/montserrat, OFL). The phone's own font shows until it's in. */
+@font-face { font-family: "Montserrat"; font-weight: 500 600; font-display: swap;
+  src: url("vendor/montserrat/montserrat-latin.woff2") format("woff2"); }
 body { display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
 #banner { background: var(--warn-bg); color: var(--warn-fg); padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px; font-size: 14px; }
 #bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: calc(8px + env(safe-area-inset-top)) calc(var(--gutter) + env(safe-area-inset-right)) 8px calc(var(--gutter) + env(safe-area-inset-left)); border-bottom: 1px solid var(--line); position: relative; z-index: 1100; }

@@ -30,6 +30,5 @@ title = "WILD ICE"; f = font(78, 600); cx = x
 for ch in title:  # letterspaced like the app header
     d.text((cx, y), ch, font=f, fill=(236, 244, 247)); cx += d.textlength(ch, font=f) + 10
 f2 = font(32, 500)
-d.text((x, y + 108), "Skateable lake ice in", font=f2, fill=(160, 205, 215))
-d.text((x, y + 150), "Southcentral Alaska", font=f2, fill=(160, 205, 215))
+d.text((x, y + 108), "Skateable lake ice in Alaska", font=f2, fill=(160, 205, 215))
 img.save(out, "JPEG", quality=85, optimize=True, progressive=True)
