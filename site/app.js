@@ -1048,7 +1048,13 @@ function overlayReported() {
   try { store.setItem(REPORTED_KEY, JSON.stringify(all)); } catch { /* storage blocked */ }
 }
 
-const ICELOG = { fetch: (...a) => fetch(...a), storage: store, base: WORKER_URL };
+// Sending anything (a report, reply, kudos, sign-in) drops the shared Home feed load, before
+// and after, so the next look at Home shows it (homeFeed).
+const ICELOG = { storage: store, base: WORKER_URL, fetch: (url, opts) => {
+  if (!opts?.method || opts.method === "GET") return fetch(url, opts);
+  feedLoad = null;
+  return fetch(url, opts).finally(() => { feedLoad = null; });
+} };
 
 function canLog() { return !VIEW_ONLY && WORKER_URL && getDevice(store); }
 
