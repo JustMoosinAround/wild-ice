@@ -162,16 +162,21 @@ async function photoShown(env, publicId) {
   return Boolean(p && p.status !== "rejected");
 }
 
+// A photo never changes once uploaded, so phones keep it for a month instead of asking the
+// worker again (each ask counts against the free plan's daily requests). A removed photo
+// drops out of every list at once, so a kept copy isn't shown anywhere new.
+const PHOTO_KEEP = 30 * 86400;
+
 function jpeg(bytes, maxAge) {
   return new Response(bytes, {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": `public, max-age=${maxAge}` },
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": `public, max-age=${maxAge}${maxAge === PHOTO_KEEP ? ", immutable" : ""}` },
   });
 }
 
 export async function getPhoto(env, request, publicId) {
   const bytes = (await photoShown(env, publicId)) ? await env.PHOTOS.get(`photo:${publicId}`, "arrayBuffer") : null;
   if (!bytes) throw new HttpError(404, "No such photo");
-  return jpeg(bytes, 3600);
+  return jpeg(bytes, PHOTO_KEEP);
 }
 
 // Feed cards and photo strips show photos a few hundred pixels wide, but uploads are
@@ -183,7 +188,7 @@ const THUMB_WIDTH = 640;
 export async function getPhotoThumb(env, request, publicId) {
   if (!(await photoShown(env, publicId))) throw new HttpError(404, "No such photo");
   const saved = await env.PHOTOS.get(`thumb:${publicId}`, "arrayBuffer");
-  if (saved) return jpeg(saved, 86400);
+  if (saved) return jpeg(saved, PHOTO_KEEP);
   const full = await env.PHOTOS.get(`photo:${publicId}`, "arrayBuffer");
   if (!full) throw new HttpError(404, "No such photo");
   if (env.IMAGES) {
@@ -195,7 +200,7 @@ export async function getPhotoThumb(env, request, publicId) {
       // Already small: save the original so it is never resized again.
       const keep = small.byteLength > 0 && small.byteLength < full.byteLength ? small : full;
       await env.PHOTOS.put(`thumb:${publicId}`, keep);
-      return jpeg(keep, 86400);
+      return jpeg(keep, PHOTO_KEEP);
     } catch (err) {
       console.error("thumbnail failed:", err && err.message);
     }

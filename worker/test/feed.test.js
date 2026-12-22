@@ -86,3 +86,23 @@ describe("trip report videos", () => {
     expect(await env.PHOTOS.get("video:v1")).toBeNull();
   });
 });
+
+describe("latest reports for several places", () => {
+  it("one request gives each place's newest report, and turns away bad lists", async () => {
+    const fk = await friend(await owner(), "Pat");
+    const ago = (n) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
+    for (const [lake_id, day, grade] of [["w123", ago(4), "C"], ["w123", ago(1), "A"], ["w456", ago(2), "B"]])
+      expect((await call("POST", "/api/reports", { body: report({ lake_id, day, grade }), token: fk })).status).toBe(200);
+    const res = await call("GET", "/api/lakes-latest?ids=w123,w456,w789");
+    expect(res.status).toBe(200);
+    const { latest } = await res.json();
+    expect(Object.keys(latest).sort()).toEqual(["w123", "w456"]);
+    expect(latest.w123).toMatchObject({ day: ago(1), grade: "A" });
+    expect(latest.w456).toMatchObject({ day: ago(2), grade: "B" });
+    expect(latest.w123.story).toBeUndefined();
+    expect((await call("GET", "/api/lakes-latest")).status).toBe(400);
+    expect((await call("GET", "/api/lakes-latest?ids=w1,../x")).status).toBe(400);
+    const many = Array.from({ length: 51 }, (_, i) => "w" + (i + 1)).join(",");
+    expect((await call("GET", `/api/lakes-latest?ids=${many}`)).status).toBe(400);
+  });
+});

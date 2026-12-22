@@ -23,7 +23,7 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
   GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
-  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
+  queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadLatest, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
@@ -167,12 +167,13 @@ function maintainedNow(d) {
 
 // A place with no Muni row (the forest trail until the Muni lists it) takes its newest report.
 async function maintainedReports() {
-  // All at once: one after another, a dozen places kept the page busy for seconds.
-  await Promise.all(Object.entries(status.lakes).map(async ([id, d]) => {
-    if (!d.maintained || (d.muni && d.muni.source === "muni")) return;
-    const r = (await loadLake(id, ICELOG).catch(() => null))?.reports?.[0];
-    if (r) d.last_report = { day: r.day, rating: r.rating, grade: r.grade, hazards: r.hazards };
-  }));
+  const ids = Object.entries(status.lakes).filter(([, d]) => d.maintained && !(d.muni && d.muni.source === "muni")).map(([id]) => id);
+  if (!ids.length) return;
+  const keep = (id, r) => { if (r) status.lakes[id].last_report = { day: r.day, rating: r.rating, grade: r.grade, hazards: r.hazards }; };
+  // One request for every rink; a worker from before that request existed gets one per rink.
+  const latest = ids.length <= 50 ? await loadLatest(ids, ICELOG).catch(() => null) : null;
+  if (latest) { for (const id of ids) keep(id, latest[id]); return; }
+  await Promise.all(ids.map(async (id) => keep(id, (await loadLake(id, ICELOG).catch(() => null))?.reports?.[0])));
 }
 
 function lakeStyle(id) {
@@ -403,6 +404,15 @@ function filterHint(out, shown) {
 // clear of names already placed and of town names, on a light card so borders never run
 // through the letters. At the zone's middle (label_at, from tools/zones.py) if it fits
 // there, else the nearest spot in view that does. Placed again after every zoom and pan.
+// A zone's bounds, worked out once: making a Leaflet layer for it on every sort step and
+// every zoom held up a phone for a quarter second.
+const ZONE_BOUNDS = new WeakMap();
+function zoneBounds(f) {
+  let b = ZONE_BOUNDS.get(f);
+  if (!b) { b = L.geoJSON(f).getBounds(); ZONE_BOUNDS.set(f, b); }
+  return b;
+}
+
 function placeZoneNames() {
   if (!map) return;
   if (!zones.names) {
@@ -420,9 +430,10 @@ function placeZoneNames() {
   const probe = el("div", { class: "zone-name" });
   probe.style.visibility = "hidden";
   map.getContainer().append(probe);
-  const bounds = (f) => L.geoJSON(f).getBounds();
+  const bounds = zoneBounds;
   const span = (b) => (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth());
   for (const { f } of [...zones.shown].sort((a, b) => span(bounds(b.f)) - span(bounds(a.f)))) {
+    const zb = bounds(f); // a box test first: most spots tried are outside it, and the outline test is slow
     const lines = nameLines(f.properties.name);
     probe.replaceChildren(...lines.flatMap((t, i) => (i ? [" ", el("br"), t] : [t])));
     const w = probe.offsetWidth, h = probe.offsetHeight;
@@ -432,12 +443,12 @@ function placeZoneNames() {
       if (taken.some((t) => b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0)) return false;
       const { c } = b;
       return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1], [c.x, b.y0], [c.x, b.y1], [b.x0, c.y], [b.x1, c.y]]
-        .every(([x, y]) => { const ll = map.containerPointToLatLng([x, y]); return inZone(ll.lng, ll.lat, f.geometry); });
+        .every(([x, y]) => { const ll = map.containerPointToLatLng([x, y]); return zb.contains(ll) && inZone(ll.lng, ll.lat, f.geometry); });
     };
     const home = map.latLngToContainerPoint(L.latLng(f.properties.label_at[1], f.properties.label_at[0]));
     let box = boxAt(home);
     if (!fits(box)) {
-      const b = bounds(f), a = map.latLngToContainerPoint(b.getNorthWest()), z = map.latLngToContainerPoint(b.getSouthEast());
+      const b = zb, a = map.latLngToContainerPoint(b.getNorthWest()), z = map.latLngToContainerPoint(b.getSouthEast());
       const spots = [];
       for (let x = Math.max(a.x, 0); x <= Math.min(z.x, size.x); x += 10)
         for (let y = Math.max(a.y, 0); y <= Math.min(z.y, size.y); y += 10) spots.push(L.point(x, y));
@@ -1005,10 +1016,13 @@ function reportOn(id) {
   setTimeout(stop, 2500);
 }
 
+// Made once: building a date formatter is slow, and the map asks for today once per lake
+// (2,000+) every time it draws. A new one each call took 1.7 s of a phone's startup.
+const ALASKA_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
+});
 function todayLocal() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  return ALASKA_DAY.format(new Date());
 }
 
 function readReported() {
@@ -2201,9 +2215,10 @@ function paintSave(id) {
 }
 
 // This viewer's own saved lakes come first in Explore (no stars anywhere).
+// Saved lakes only sort the lists (explore.js); the map draws them like any other, so it
+// isn't rebuilt (a rebuild of every lake held up a phone's startup).
 function markSaved() {
   for (const [id, d] of Object.entries(status.lakes)) d.pinned = !VIEW_ONLY && savedIds.has(id);
-  if (map) build();
 }
 
 async function toggleSave(id) {
@@ -2349,6 +2364,24 @@ function showCompose(cat, lakeId) {
     done: (id) => { history.replaceState(null, "", "#forum=" + id); showThread(id); } }));
 }
 
+// The Home feed's three lists. The tab renders twice as the app starts (again once the
+// saved lakes arrive): renders within FEED_REUSE_MS share one load, which keeps the free
+// plan's daily worker requests for visitors, not repeats.
+const FEED_REUSE_MS = 10000;
+let feedLoad = null;
+function homeFeed() {
+  if (feedLoad && Date.now() - feedLoad.at < FEED_REUSE_MS) return feedLoad.p;
+  const p = (WORKER_URL ? Promise.all([
+    loadFeed(ICELOG).catch(() => null),
+    fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
+    forum.list(ICELOG, { sort: "active" }).then((d) => d?.threads || []).catch(() => []),
+  ]) : Promise.resolve([null, [], []])).then(([feed, photos, threads]) =>
+    ({ reports: feed ? feed.reports : null, comments: feed ? feed.comments : [], replies: feed ? feed.replies : {}, photos, threads }));
+  feedLoad = { at: Date.now(), p };
+  p.then((d) => { if (!d || d.reports === null) feedLoad = null; }); // a failed load is tried again next time
+  return p;
+}
+
 function renderTab() {
   if (tab === "home") {
     const props = propsById();
@@ -2357,12 +2390,7 @@ function renderTab() {
       onReport: () => showTab("report"),
       trip: tripOpts(true),
       photoSrc: photoThumb,
-      loadFeed: () => (WORKER_URL ? Promise.all([
-        loadFeed(ICELOG).catch(() => null),
-        fetch(`${WORKER_URL}/api/photos-recent`).then((r) => r.json()).then((d) => d.photos || []).catch(() => []),
-        forum.list(ICELOG, { sort: "active" }).then((d) => d?.threads || []).catch(() => []),
-      ]) : Promise.resolve([null, [], []])).then(([feed, photos, threads]) =>
-        ({ reports: feed ? feed.reports : null, comments: feed ? feed.comments : [], replies: feed ? feed.replies : {}, photos, threads })),
+      loadFeed: homeFeed,
       openThread: (id) => { location.hash = "#forum=" + id; },
       openForum: () => showTab("forum"),
       openLake: (id) => openLake(id, true), photoUrl, bestAvailable,
