@@ -22,10 +22,12 @@ const KEEP = /\/data\/(series|outlines|private)\/[^/]+\.json$/;
 const STEADY = /\/(data\/outlines\/[^/]+\.json|vendor\/.+)$/;
 
 self.addEventListener("install", (e) => {
-  // One file failing (a flaky signal) mustn't stop the rest from being saved. Straight from
+  // One file failing (a flaky signal) mustn't stop the rest from being saved. Checked with
   // the server: a copy the browser kept from before the deploy would mix old and new files.
+  // "no-cache", not "reload": a file the page just loaded comes back as a tiny 304, so a
+  // first visit doesn't download the whole app twice.
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
-    ...SHELL.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})),
+    ...SHELL.map((u) => c.add(new Request(u, { cache: "no-cache" })).catch(() => {})),
   ])));
   self.skipWaiting();
 });

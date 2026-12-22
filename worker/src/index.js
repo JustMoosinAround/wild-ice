@@ -4,7 +4,7 @@ import { HttpError, json, preflight, withCors } from "./http.js";
 import { getExport, getPhoto, getPhotoThumb, getVideo, postReport } from "./reports.js";
 import { readPage } from "./readpage.js";
 import { postComment } from "./comments.js";
-import { getLake } from "./lakes.js";
+import { getLake, latestReports } from "./lakes.js";
 import { getReview, postPref, recentPhotos, reviewComment, reviewPhoto, reviewReport } from "./review.js";
 import { scheduled } from "./cron.js";
 import { getStats, ping, tally } from "./stats.js";
@@ -83,6 +83,7 @@ const ROUTES = [
   ["GET", /^\/api\/videos\/([\w-]+)$/, getVideo],
   ["GET", /^\/api\/export$/, getExport],
   ["POST", /^\/api\/comments$/, postComment],
+  ["GET", /^\/api\/lakes-latest$/, latestReports],
   ["GET", /^\/api\/lakes\/([\w-]+)$/, getLake],
   ["GET", /^\/api\/review$/, getReview],
   ["POST", /^\/api\/review\/comments\/([\w-]+)$/, reviewComment],
