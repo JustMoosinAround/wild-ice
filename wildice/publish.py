@@ -42,6 +42,23 @@ def _photo_box(lake: Lake):
         return None
 
 
+def land_permits(owners: Mapping[str, list[str]], known: tuple[dict, ...]) -> dict[str, list[dict]]:
+    """Lake id -> [{name, url, permit}] for lakes on Native corporation land. `owners` is
+    state/land_permits.json; `known` config land_permits. One not in config has no link."""
+    out: dict[str, list[dict]] = {}
+    for lake_id, names in owners.items():
+        entries: list[dict] = []
+        for raw in names:
+            hit = next((k for k in known if raw.upper().startswith(k["match"])), None)
+            entry = ({"name": hit["name"], "url": hit["url"], "permit": hit["permit"]} if hit
+                     else {"name": raw.title(), "url": None, "permit": False})
+            if entry not in entries:
+                entries.append(entry)
+        if entries:
+            out[lake_id] = entries
+    return out
+
+
 def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[str],
                  hidden: frozenset[str], history: dict[str, list[dict]], run_date: date,
                  stale_since: date | None, explore: Mapping[str, dict] | None = None,

@@ -99,6 +99,7 @@ function when(day, runDate) {
 }
 
 export function evidenceLine(d, runDate) {
+  if (d && d.private) return { text: "No public access", old: true };
   const e = evidence(d);
   // Marshes, rivers and spots have no satellite check: only skaters' reports.
   if (!e) return { text: d && (d.spot || d.kind) ? "No reports yet" : "No clear image yet", old: true };

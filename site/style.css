@@ -22,6 +22,7 @@ body { display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-ser
 .est { font-size: 18px; font-weight: 600; margin: 8px 0 0; }
 .disc { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
 .warn { font-size: 13px; color: var(--warn-fg); }
+.permit-note { font-size: 14px; border-left: 4px solid #b7791f; padding: 6px 10px; margin: 8px 0; background: var(--surface2); border-radius: 6px; }
 .strip-head { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
 .strip { display: flex; gap: 2px; margin: 0; }
 .strip span { flex: 1; height: 14px; border-radius: 2px; border: 1px solid var(--line2); }
@@ -363,6 +364,7 @@ button.kudos { align-self: flex-start; min-height: 36px; padding: 0 12px; border
   background: none; color: var(--fg); font: inherit; font-size: 14px; cursor: pointer; }
 button.kudos.on { background: var(--teal); border-color: var(--teal); }
 .icelog h4 { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
+#panel .icelog h4[hidden] { display: none; }
 .details textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .measures summary { color: var(--accent); cursor: pointer; padding: 6px 0; font-size: 14px; }
 .measures[open] { display: flex; flex-direction: column; gap: 6px; }
@@ -588,6 +590,9 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .locator-links { display: flex; gap: 14px; font-size: 14px; }
 .mini-map { height: 220px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
 @media (min-width: 900px) { .mini-map { height: 280px; } }
+.land-map { height: 320px; }
+.land-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; }
+.land-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 
 /* map layers sheet */
 #layer-sheet h4 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -617,8 +622,9 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
   #panel.side .hero-photo { border-radius: 16px 16px 0 0; aspect-ratio: 16 / 9; }
   #panel.side .hero-art .card-art, #panel.side svg.hybrid { aspect-ratio: 16 / 9; border-radius: 16px 16px 0 0; }
   #panel.side .close { position: absolute; top: 8px; right: 8px; }
-  #panel.side .mini-map { display: none; } /* the real map is right there */
+  #panel.side .mini-map:not(.land-map) { display: none; } /* the real map is right there */
   #panel.side .locator .row-head h4 { display: none; }
+  #panel.side .locator:has(.land-map) .row-head h4 { display: block; }
 }
 @media (min-width: 900px) {
   body.side-open #map .leaflet-top.leaflet-left { left: 484px; }

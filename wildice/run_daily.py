@@ -630,6 +630,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
     cfg = load_config(root / "config.yaml")
     # Unnamed lakes get "Place N" names (wildice/numbering.py), saved so they never change.
     lake_list = apply_numbers(load_catalog(site_data / "lakes.geojson"), state / "lake_numbers.json")
+    lake_list = [lake for lake in lake_list if lake.id not in cfg.private_lakes]
     lakes = {lake.id: lake for lake in lake_list}
     reports = load_reports(root / "ratings", run_date, season_start(run_date, cfg))
     # Ice Log (friends' and owner's reports, pins, review count) from the worker, if set up.
@@ -837,6 +838,12 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         if p.get("mixed") and p.get("day") == entry.get("last_clear_day"):
             entry["patch_thumb"] = f"thumbs/{lake_id}-patch.png"
             entry["patch_low_sun"] = in_low_sun(date.fromisoformat(p["day"]), cfg)
+    permits_path = state / "land_permits.json"  # written monthly by wildice/access.py
+    if permits_path.exists():
+        owners = json.loads(permits_path.read_text(encoding="utf-8"))
+        for lake_id, entries in publish.land_permits(owners, cfg.land_permits).items():
+            if lake_id in status["lakes"]:
+                status["lakes"][lake_id]["land_permits"] = entries
     status["pass_forecast_public"] = cfg.site.pass_forecast_public
     _photos_to_jpeg(site_data / "thumbs")
     status["snow_warn_cm"] = cfg.snow.warn_cm

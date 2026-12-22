@@ -29,6 +29,7 @@ import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
 import { webcamsFor } from "./webcams.js";
 import { whyLines } from "./why.js";
+import { LAND, addPrivate, landKinds } from "./private.js";
 import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
 
@@ -39,6 +40,7 @@ const STYLE = {
   rough_ice: { fill: "#e07a3f", line: "#facc15", text: "Skateable, rough" },  // burnt orange: apart from Unknown grey
   snow_covered: { fill: "#f8fafc", line: "#6b7280", text: "Snow covered" },
   unknown: { fill: "#9ca3af", line: "#6b7280", text: "Unknown" },
+  private: { fill: "#4b5563", line: "#9ca3af", text: "Private" },  // no public access: a page, never on the map
   no_skating: { fill: "#4b5563", line: "#dc2626", text: "No skating" },  // seaplane bases and the like (config.yaml no_skating)
 };
 // Map key, best skating first.
@@ -889,6 +891,8 @@ function applyFilter() {
 
 function zoomTo(id) {
   const rec = layers.get(id);
+  const own = info(id);
+  if (!rec && own?.private) map.setView([own.lat, own.lon], 14); // not on the map: just go there
   if (!rec) return;
   const f = rec.feature;
   // leave room for the docked lake page on the left
@@ -1095,7 +1099,7 @@ function showGradeGuide() {
     el("h3", { text: "Ice grades" }),
     el("dl", { class: "grade-list" }, ...GRADE_GUIDE.flatMap(([g, text]) => [el("dt", { text: g }), el("dd", { text })])),
     el("p", { class: "meta", text: "+ and − fine-tune within a letter. Hazards like cracks, pressure ridges or open water are flagged separately." }),
-    el("p", { class: "disc", text: "A grade rates the skating, not how thick the ice is. Check the ice yourself every time." }),
+    el("p", { class: "disc", text: "A grade rates the skating, not how thick the ice is." }),
     el("a", { class: "linkish", href: "#learn", text: "Learn more", onclick: () => close() }));
   const box = el("div", { class: "grade-guide", role: "dialog", "aria-modal": "true", "aria-label": "Ice grades",
     onclick: (e) => { if (e.target === box) close(); } }, sheet);
@@ -1242,16 +1246,19 @@ async function sendQueue() {
 function iceLogSection(id, photos = el("div", { class: "featured" }), hero = null) {
   const box = el("section", { class: "icelog", "aria-label": "Field Notes" });
   const trips = el("ol", { class: "trips" });
+  const tripsHead = el("h4", { text: "Trip reports" });
+  const quiet = !!info(id)?.private; // no reports are taken here: show the heading only for old ones
+  tripsHead.hidden = quiet;
   const list = el("ol", { class: "comments" });
   if (!photos.isConnected) box.append(photos);
   const topics = el("div", { class: "lake-topics" }); // forum topics about this lake
-  box.append(el("h4", { text: "Trip reports" }), trips, topics, el("h4", { text: "Comments" }), list, commentForm(id, list));
+  box.append(tripsHead, trips, topics, el("h4", { text: "Comments" }), list, commentForm(id, list));
   if (WORKER_URL && !VIEW_ONLY) renderLakeTopics(topics, id, forumOpts());
-  if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt("Join Wild Ice to post ice reports and photos"));
+  if (!VIEW_ONLY && WORKER_URL && !getDevice(store)) box.append(joinPrompt(quiet ? "Join Wild Ice to join the discussion" : "Join Wild Ice to post ice reports and photos"));
   loadLake(id, ICELOG).catch(() => null).then((got) => {
     if (!box.isConnected) return;
     if (!got) { // no signal, or the server is down
-      for (const l of [trips, list]) l.replaceChildren(el("li", { class: "meta", text: "Couldn't load. Try again later." }));
+      for (const l of quiet ? [list] : [trips, list]) l.replaceChildren(el("li", { class: "meta", text: "Couldn't load. Try again later." }));
       return;
     }
     const { comments, photos: ph, reports = [] } = got;
@@ -1273,7 +1280,8 @@ function iceLogSection(id, photos = el("div", { class: "featured" }), hero = nul
     const now = new Date();
     const seasonStart = `${now.getFullYear() - (now.getMonth() < 7 ? 1 : 0)}-08-01`;
     const current = reports.filter((r) => r.day >= seasonStart), past = reports.filter((r) => r.day < seasonStart);
-    if (!current.length) trips.append(el("li", { class: "meta", text: past.length ? "None this season yet." : "None yet." }));
+    if (reports.length) tripsHead.hidden = false;
+    if (!current.length && !tripsHead.hidden) trips.append(el("li", { class: "meta", text: past.length ? "None this season yet." : "None yet." }));
     for (const r of current) trips.append(tripCard(r, tripOpts(false)));
     if (past.length) {
       // Folded: years of old reports would bury this season's.
@@ -1786,12 +1794,12 @@ function commentForm(id, list) {
   return form;
 }
 
-// The Muni's line, linked to its page, with its own-risk note.
+// The Muni's line, linked to its page.
 function muniBox(text, tone, stale, muni = true) {
   const box = el("div", { class: "muni-box tone-" + tone + (stale ? " faded" : "") },
     el("b", { text }),
-    el("p", { class: "meta" }, "Skate at your own risk. ",
-      muni ? el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni ice status ↗" }) : null));
+    muni ? el("p", { class: "meta" },
+      el("a", { href: MUNI_URL, target: "_blank", rel: "noopener", text: "Muni ice status ↗" })) : null);
   return box;
 }
 
@@ -1824,6 +1832,7 @@ function renderPanel(id, statusText) {
   if (d.spot) { renderSpot(id, d); return; }
   if (d.maintained) { renderMaintained(id, d); return; }
   if (d.no_skating) { renderNoSkating(id, d); return; }
+  if (d.private) { renderPrivate(id, d); return; }
   const s = STYLE[d.label] || STYLE.unknown;
   const panel = $("panel");
   panel.replaceChildren();
@@ -1865,6 +1874,7 @@ function renderPanel(id, statusText) {
     const loc = locator(id, d);
     if (loc) panel.append(loc);
   }
+  if (d.land_permits) panel.append(...d.land_permits.map(permitNote));
   if (d.awaiting) panel.append(el("p", { class: "warn", text: "New on the map: its first forecast comes with the next daily run (each morning)." }));
   // The feed's post box, for this lake: joined skaters jump to the grade buttons below.
   if (!VIEW_ONLY && WORKER_URL) {
@@ -1923,6 +1933,15 @@ function renderPanel(id, statusText) {
   panel.hidden = false;
 }
 
+// A lake on Native corporation land: whose it is, and where to get a permit or ask.
+function permitNote(p) {
+  const phone = /^tel:\+1(\d{3})(\d{3})(\d{4})$/.exec(p.url || "");
+  const text = p.permit ? "Get a permit ↗" : phone ? `Call (${phone[1]}) ${phone[2]}-${phone[3]}` : "Contact them ↗";
+  return el("p", { class: "permit-note" },
+    `Private land: ${p.name.replace(/\.$/, "")}. ${p.permit ? "You need a permit to go here." : "Ask for permission before you go."} `,
+    p.url ? el("a", phone ? { href: p.url, text } : { href: p.url, target: "_blank", rel: "noopener", text }) : null);
+}
+
 // A lake where skating isn't allowed (config.yaml no_skating): why, and nothing that invites a trip.
 function renderNoSkating(id, d) {
   const s = STYLE.no_skating;
@@ -1940,6 +1959,51 @@ function renderNoSkating(id, d) {
   panel.classList.add("page");
   if (!VIEW_ONLY && isOwner()) panel.append(lakeOwnerTools(id, d));
   panel.hidden = false;
+}
+
+// A lake with no public access: its shoreline, the property lines around it and what people
+// say. No forecast, no satellite, no ice reports.
+function renderPrivate(id, d) {
+  const s = STYLE.private;
+  const panel = $("panel");
+  const chip = el("span", { class: "chip", text: s.text });
+  chip.style.background = s.fill;
+  chip.style.borderColor = s.line;
+  chip.style.color = "#fff";
+  panel.replaceChildren(
+    el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }),
+    heroSection({ d, photo: null, chip, art: null, badges: d.acres ? [`${d.acres.toLocaleString()} ac`] : [], saved: savedIds.has(id),
+      onSave: VIEW_ONLY ? null : () => toggleSave(id) }),
+    el("p", { class: "meta", text: "Private land all around, with no public access on record. Wild Ice doesn't track the ice here." }),
+    landMap(id, d));
+  panel.classList.add("page");
+  if (WORKER_URL) panel.append(iceLogSection(id));
+  panel.hidden = false;
+}
+
+// The lake and the property lines around it, colored by kind of owner.
+function landMap(id, d) {
+  const mount = el("div", { class: "mini-map land-map", role: "region", "aria-label": `Property lines around ${d.name}` });
+  const key = el("p", { class: "meta land-key" });
+  requestAnimationFrame(async () => {
+    const land = await fetch("data/private/" + encodeURIComponent(id) + ".json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!mount.isConnected) return;
+    if (miniMap) { miniMap.remove(); miniMap = null; }
+    miniMap = L.map(mount, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.5 }).setView([d.lat, d.lon], 14);
+    baseLayer(L, BASES.find((b) => b.id === "satellite") || BASES[0]).addTo(miniMap); // lots are easiest to place on a photo
+    if (!land) { key.textContent = "Couldn't load the property lines. Try again later."; return; }
+    for (const [kind, geometry] of land.parcels) {
+      L.geoJSON(geometry, { interactive: false, style: { color: "#fff", weight: 1, opacity: 0.9, fillColor: (LAND[kind] || LAND.unclear).fill, fillOpacity: 0.38 } }).addTo(miniMap);
+    }
+    const shore = L.geoJSON(land.shore, { interactive: false, style: { color: "#38bdf8", weight: 3, fillColor: "#38bdf8", fillOpacity: 0.15 } }).addTo(miniMap);
+    miniMap.fitBounds(shore.getBounds().pad(0.35));
+    key.replaceChildren(...landKinds(land.parcels).map((k) => {
+      const sw = el("i", { class: "sw" });
+      sw.style.background = LAND[k].fill;
+      return el("span", {}, sw, LAND[k].text);
+    }), el("span", { text: "Borough records; lines are approximate." }));
+  });
+  return el("section", { class: "locator" }, el("div", { class: "row-head" }, el("h4", { text: "Property lines" })), mount, key);
 }
 
 // Weather chart data is one small file per lake, fetched when its panel opens.
@@ -1993,7 +2057,7 @@ function setupSearch() {
     input.value = "";
     close();
     input.blur();
-    if (!visible(id)) setFilter(defaults());
+    if (!info(id).private && !visible(id)) setFilter(defaults());
     closeTool();
     openLake(id, true);
   };
@@ -2326,7 +2390,7 @@ function renderTab() {
       geometry: (id) => layers.get(id)?.feature.geometry || null, outlineOf });
   } else if (tab === "report") {
     renderUpload($("upload-view"), { joined: canLog(),
-      lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed)),
+      lakes: Object.fromEntries(Object.entries(status.lakes).filter(([, d]) => d.name && !d.hidden && !d.removed && !d.private)),
       openLake: reportOn, features: [...features, ...spotFeatures], storage: store, outlinesFor,
       sharedLink: takeShared(),
       page: WORKER_URL ? {
@@ -2334,7 +2398,7 @@ function renderTab() {
           const sizes = {};
           for (const f of features) sizes[f.properties.id] = f.properties.area_acres;
           const pool = {};
-          for (const [id, d] of Object.entries(status.lakes)) pool[id] = { name: d.name, area_acres: sizes[id] };
+          for (const [id, d] of Object.entries(status.lakes)) if (!d.private) pool[id] = { name: d.name, area_acres: sizes[id] };
           return pool;
         },
         prepPhoto, readPage: (photo) => readPage(photo, ICELOG), today: todayLocal,
@@ -2849,14 +2913,15 @@ function showInviteLink(out, url, text) {
 }
 
 async function load() {
-  const [g, s] = await Promise.all([
+  const [g, s, shut] = await Promise.all([
     // The map's copy of the catalog (rounded, outlines simplified ~1 m): a sixth of the download.
     // Every lake's point and facts, no outlines: those come in tiles as you zoom in (outlines.js).
     fetch("data/lakes.points.json").then((r) => { if (!r.ok) throw new Error("lakes"); return r.json(); }),
     fetch("data/status.json").then((r) => { if (!r.ok) throw new Error("status"); return r.json(); }),
+    fetch("data/private/index.json").then((r) => (r.ok ? r.json() : [])).catch(() => []), // lakes with no public access
   ]);
-  features = g.features;
   status = s;
+  features = addPrivate(status, g.features, shut);
   // A lake new to the catalog has no forecast until the next daily run: show it by its
   // map name, marked as waiting, instead of a nameless page.
   for (const f of features) {

@@ -28,6 +28,11 @@ jobs:
       - name: Rebuild lake catalog
         run: python -m wildice.catalog
 
+      # Suggests lakes with no public access in state/access_review.md (hides nothing).
+      - name: Check public access
+        continue-on-error: true  # a borough's server being down mustn't lose the catalog
+        run: python -m wildice.access
+
       - name: Commit and push data
         run: |
           git config user.name "github-actions[bot]"
