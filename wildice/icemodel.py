@@ -140,6 +140,8 @@ def run_ice_model(
     last_reset: ResetEvent | None = None
     snow_cm = 0.0
     snow_log: list[tuple[date, float]] = []  # (day, cm) since the last reset, for snow_age_days
+    since_bare: list[tuple[date, float]] = []  # snow since last_bare: only proof of bare ice clears it
+    last_bare: ResetEvent | None = None
     last_snow_day: date | None = None
     possible: list[ResetEvent] = []
     seen_white = False
@@ -192,7 +194,8 @@ def run_ice_model(
         just_froze = frozen and not was_caught
         if just_froze:
             freeze_up = d.day
-            last_reset = ResetEvent(d.day, ResetKind.FREEZE_UP)
+            last_reset = last_bare = ResetEvent(d.day, ResetKind.FREEZE_UP)
+            since_bare = []
             snow_cm = 0.0
             snow_log = []
             possible = []
@@ -200,8 +203,9 @@ def run_ice_model(
         elif not frozen and was_caught:
             # full melt: back to open water, nothing left to track
             freeze_up = None
-            last_reset = None
+            last_reset = last_bare = None
             snow_cm = 0.0
+            since_bare = []
             snow_log = []
             possible = []
             seen_white = False
@@ -212,6 +216,7 @@ def run_ice_model(
             if surface == SurfaceClass.WHITE:
                 seen_white = True
             reset_kind: ResetKind | None = None
+            by_wind = False
             # low sun makes snow look dark, so a dark image then proves nothing
             # A crack network can't be faked by low sun the way a dark snow cover can.
             # Owner: a dark image alone can be open water. Only cracks or a below-freezing
@@ -234,6 +239,7 @@ def run_ice_model(
                   and 0 < snow_cm <= r.wind_clear_cm):
                 # strong wind blows light snow off the ice (owner-approved, Dec 2026)
                 reset_kind = ResetKind.LIKELY
+                by_wind = True
             if reset_kind is not None:
                 last_reset = ResetEvent(d.day, reset_kind)
                 snow_cm = 0.0
@@ -243,9 +249,15 @@ def run_ice_model(
             elif d.gust_kmh >= r.wind_gust_kmh and 0 < snow_cm <= r.light_snow_cm:
                 possible.append(ResetEvent(d.day, ResetKind.POSSIBLE))
 
-            # 3. snow counter
+            if bare:
+                since_bare, last_bare = [], ResetEvent(d.day, ResetKind.CONFIRMED)
+            elif reset_kind is not None and (not by_wind or r.wind_proves_bare):
+                since_bare, last_bare = [], last_reset
+
+            # 3. snow counters
             if d.snowfall_cm > 0:
                 snow_cm += d.snowfall_cm
+                since_bare.append((d.day, d.snowfall_cm))
                 snow_log.append((d.day, d.snowfall_cm))
                 last_snow_day = d.day
             if r.snow_age_days > 0:
@@ -265,4 +277,8 @@ def run_ice_model(
         last_snow_day=last_snow_day,
         possible_resets=tuple(possible),
         water_c=water,
+        snow_since_bare_cm=sum(cm for _, cm in since_bare),
+        last_bare=last_bare,
+        recent_snow_cm=sum(cm for dd, cm in since_bare
+                           if (days[-1].day - dd).days < cfg.snow.light_fades_days),
     )

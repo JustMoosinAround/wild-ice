@@ -5,7 +5,7 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v64";
+const CACHE = "wildice-shell-v65";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
