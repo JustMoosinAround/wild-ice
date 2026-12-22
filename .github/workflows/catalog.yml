@@ -31,6 +31,7 @@ jobs:
       # Suggests lakes with no public access in state/access_review.md (hides nothing).
       - name: Check public access
         continue-on-error: true  # a borough's server being down mustn't lose the catalog
+        timeout-minutes: 60  # a server that hangs would hold up the daily run for hours
         run: python -m wildice.access
 
       - name: Commit and push data
