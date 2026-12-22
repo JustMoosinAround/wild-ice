@@ -402,6 +402,15 @@ function filterHint(out, shown) {
 // clear of names already placed and of town names, on a light card so borders never run
 // through the letters. At the zone's middle (label_at, from tools/zones.py) if it fits
 // there, else the nearest spot in view that does. Placed again after every zoom and pan.
+// A zone's bounds, worked out once: making a Leaflet layer for it on every sort step and
+// every zoom held up a phone for a quarter second.
+const ZONE_BOUNDS = new WeakMap();
+function zoneBounds(f) {
+  let b = ZONE_BOUNDS.get(f);
+  if (!b) { b = L.geoJSON(f).getBounds(); ZONE_BOUNDS.set(f, b); }
+  return b;
+}
+
 function placeZoneNames() {
   if (!map) return;
   if (!zones.names) {
@@ -419,9 +428,10 @@ function placeZoneNames() {
   const probe = el("div", { class: "zone-name" });
   probe.style.visibility = "hidden";
   map.getContainer().append(probe);
-  const bounds = (f) => L.geoJSON(f).getBounds();
+  const bounds = zoneBounds;
   const span = (b) => (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth());
   for (const { f } of [...zones.shown].sort((a, b) => span(bounds(b.f)) - span(bounds(a.f)))) {
+    const zb = bounds(f); // a box test first: most spots tried are outside it, and the outline test is slow
     const lines = nameLines(f.properties.name);
     probe.replaceChildren(...lines.flatMap((t, i) => (i ? [" ", el("br"), t] : [t])));
     const w = probe.offsetWidth, h = probe.offsetHeight;
@@ -431,12 +441,12 @@ function placeZoneNames() {
       if (taken.some((t) => b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0)) return false;
       const { c } = b;
       return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1], [c.x, b.y0], [c.x, b.y1], [b.x0, c.y], [b.x1, c.y]]
-        .every(([x, y]) => { const ll = map.containerPointToLatLng([x, y]); return inZone(ll.lng, ll.lat, f.geometry); });
+        .every(([x, y]) => { const ll = map.containerPointToLatLng([x, y]); return zb.contains(ll) && inZone(ll.lng, ll.lat, f.geometry); });
     };
     const home = map.latLngToContainerPoint(L.latLng(f.properties.label_at[1], f.properties.label_at[0]));
     let box = boxAt(home);
     if (!fits(box)) {
-      const b = bounds(f), a = map.latLngToContainerPoint(b.getNorthWest()), z = map.latLngToContainerPoint(b.getSouthEast());
+      const b = zb, a = map.latLngToContainerPoint(b.getNorthWest()), z = map.latLngToContainerPoint(b.getSouthEast());
       const spots = [];
       for (let x = Math.max(a.x, 0); x <= Math.min(z.x, size.x); x += 10)
         for (let y = Math.max(a.y, 0); y <= Math.min(z.y, size.y); y += 10) spots.push(L.point(x, y));
@@ -1002,10 +1012,13 @@ function reportOn(id) {
   setTimeout(stop, 2500);
 }
 
+// Made once: building a date formatter is slow, and the map asks for today once per lake
+// (2,000+) every time it draws. A new one each call took 1.7 s of a phone's startup.
+const ALASKA_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
+});
 function todayLocal() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Anchorage", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  return ALASKA_DAY.format(new Date());
 }
 
 function readReported() {
@@ -2138,9 +2151,10 @@ function paintSave(id) {
 }
 
 // This viewer's own saved lakes come first in Explore (no stars anywhere).
+// Saved lakes only sort the lists (explore.js); the map draws them like any other, so it
+// isn't rebuilt (a rebuild of every lake held up a phone's startup).
 function markSaved() {
   for (const [id, d] of Object.entries(status.lakes)) d.pinned = !VIEW_ONLY && savedIds.has(id);
-  if (map) build();
 }
 
 async function toggleSave(id) {
