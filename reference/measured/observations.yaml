@@ -61,6 +61,14 @@ observations:
   site_name: Smith Lake @ Fairbanks
   snow_cm: 10.2
   note: GPR survey done at same time
+- lake_id: r20257889
+  day: '2019-12-12'
+  thickness_cm: 43.9
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 25.4
+  note: 'We found living organisms in our water hole.  It was 8 degrees and clear. '
 - lake_id: w60710149
   day: '2019-12-17'
   thickness_cm: 30.2
@@ -125,6 +133,14 @@ observations:
   site_name: Smith Lake @ Fairbanks
   snow_cm: 33.0
   note: 5 cm of overflow (freeboard); SWE in adjacent forest 4.4 cm with 29 cm of snow
+- lake_id: r20257889
+  day: '2020-11-30'
+  thickness_cm: 57.4
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 10.2
+  note: We saw leaves frozen in bubbles.
 - lake_id: w60710149
   day: '2020-12-08'
   thickness_cm: 38.4
@@ -133,6 +149,14 @@ observations:
   site_name: Smith Lake @ Fairbanks
   snow_cm: 10.2
   note: Dog was misbehaved
+- lake_id: r20257889
+  day: '2020-12-29'
+  thickness_cm: 68.3
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 22.9
+  note: 'Very Cold and Dark '
 - lake_id: r20307481
   day: '2021-01-09'
   thickness_cm: 43.2
@@ -159,6 +183,13 @@ observations:
   site_name: Smith Lake @ Fairbanks
   snow_cm: 17.8
   note: 10 cm snow ice; downloaded TL camera
+- lake_id: r20257889
+  day: '2021-01-29'
+  thickness_cm: 71.9
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 25.4
 - lake_id: w60710149
   day: '2021-02-08'
   thickness_cm: 59.7
@@ -168,6 +199,13 @@ observations:
   snow_cm: 30.5
   note: About 10 cm of fresh snow, -3 cm of freeboard, fair bit of snow ice. I did a special project- went on a groomed ski
     trail and drilled a hole thru the trail. Ice thickness was 83cm and snow thickness was 15cm under the ski trail.
+- lake_id: r20257889
+  day: '2021-02-26'
+  thickness_cm: 78.7
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 25.4
 - lake_id: w60710149
   day: '2021-02-26'
   thickness_cm: 63.2
@@ -177,6 +215,13 @@ observations:
   snow_cm: 40.6
   note: About 10 C, overcast with 8 cm new snow and more on the way. Ave of -2 cm freeboard, 11 cm snow ice, and on an adjacent
     trail, snow was 21 cm and ice thickness 89 cm.
+- lake_id: r20257889
+  day: '2021-03-25'
+  thickness_cm: 81.8
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 27.9
 - lake_id: w60710149
   day: '2021-04-09'
   thickness_cm: 71.6
@@ -199,6 +244,15 @@ observations:
   site: Smith Lake @ Fairbanks
   site_name: Smith Lake @ Fairbanks
   snow_cm: 2.5
+- lake_id: r20257889
+  day: '2021-11-04'
+  thickness_cm: 14.0
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 7.6
+  note: 'lake depth was 115, 133, 147 cm at each hole respectively. Put the mean in the form. We saw some neat Muscat holes
+    and star shaped cracks in the ice when we flew the drone. '
 - lake_id: w60710149
   day: '2021-11-12'
   thickness_cm: 17.3
@@ -366,6 +420,13 @@ observations:
   note: Ice has a frozen crust of overflow of several inches, then overflow slush before the solid ice. There has been an
     enormous amount of overflow on the lake in February. Could not ski on it for several weeks. We measured it as all ice
     because we could not shovel through it.
+- lake_id: r20257889
+  day: '2022-03-22'
+  thickness_cm: 100.1
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 111.8
 - lake_id: w461630526
   day: '2022-03-31'
   thickness_cm: 82.0
@@ -375,6 +436,13 @@ observations:
   snow_cm: 12.7
   note: Significant overflow layers on top of the main ice. Unable to accurately measure though we can feel them as we drill
     through the water/ice.
+- lake_id: r20257889
+  day: '2022-04-15'
+  thickness_cm: 130.0
+  source: nws
+  site: Big Lake @ Venetie
+  site_name: Big Lake @ Venetie
+  snow_cm: 50.8
 - lake_id: w461630526
   day: '2022-05-01'
   thickness_cm: 63.8
@@ -523,6 +591,12 @@ observations:
   source: nws
   site: LHIA2
   site_name: Lake Hood Ice near Anchorage
+- lake_id: r4436387
+  day: '2025-01-03'
+  thickness_cm: 38.1
+  source: nws
+  site: EMYA2
+  site_name: Yukon River at Emmonak
 - lake_id: w218897471
   day: '2025-01-29'
   thickness_cm: 45.7
@@ -607,6 +681,21 @@ observations:
   source: nws
   site: LHIA2
   site_name: Lake Hood Ice near Anchorage
+- lake_id: w307282766
+  day: '2025-03-20'
+  thickness_cm: 86.1
+  source: nws
+  site: Healy Lake near Healy
+  site_name: Healy Lake near Healy
+  note: Open lead near outlet. Ice thickness measurement is from south side of lake.
+- lake_id: r6843469
+  day: '2025-03-21'
+  thickness_cm: 75.9
+  source: nws
+  site: Harding Lake
+  site_name: Harding Lake
+  snow_cm: 10.2
+  note: Apparent ice shove along shore. Ice data is from full lake transect.
 - lake_id: r11208732
   day: '2025-04-01'
   thickness_cm: 76.2
@@ -637,6 +726,13 @@ observations:
   source: nws
   site: SMLA2
   site_name: Smith Lake Ice
+- lake_id: r11348905
+  day: '2025-04-09'
+  thickness_cm: 88.9
+  source: nws
+  site: Johnson River at the Lower end of Nanvarnaq Lake
+  site_name: Johnson River at the Lower end of Nanvarnaq Lake
+  note: location is approximately 21 miles upriver from the mouth of Johnson
 - lake_id: r7371131
   day: '2025-10-31'
   thickness_cm: 2.5
