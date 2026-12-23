@@ -5,7 +5,7 @@
 // they come from the saved copy at once and are refreshed behind it. Saved: every file
 // of the app, the map library and font, the lake data, and each lake's weather graph and
 // outline tile once it has been opened. Never the worker API, map tiles or other sites.
-const CACHE = "wildice-shell-v65";
+const APP = "wildice-", CACHE = APP + "shell-v66";
 const WAIT_MS = 3000;
 // Every module app.js imports (tests/js/sw.test.mjs checks this list stays complete).
 const MODULES = ["app.js", "activitylink.js", "calmmap.js", "chart.js", "config.js", "explore.js", "feed.js",
@@ -32,8 +32,10 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
 
+// Clear Wild Ice's own old copies only: SkyFire, on the same address, keeps its copies in the same store.
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith(APP) && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
