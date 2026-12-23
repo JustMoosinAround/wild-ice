@@ -78,3 +78,16 @@ test("app files are checked with the server, not taken from the browser's 10-min
     assert.equal(asked.find((a) => a[0] === "fetch")?.[2], want, url);
   }
 });
+
+test("an update clears Wild Ice's old copies and leaves other apps' alone", async () => {
+  // SkyFire is on the same address (justmoosinaround.github.io), and every page there shares one cache store.
+  const store = new Set(["wildice-shell-v1", "skyfire-v25-shell", "skyfire-v25-data"]), on = {};
+  const caches = { keys: async () => [...store], delete: async (k) => store.delete(k) };
+  const self = { addEventListener: (type, fn) => { on[type] = fn; }, clients: { claim: async () => {} } };
+  const CACHE = new Function("self", "caches", `${readFileSync(join(SITE, "sw.js"), "utf8")}\nreturn CACHE;`)(self, caches);
+  store.add(CACHE);
+  let done;
+  on.activate({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.deepEqual([...store].sort(), ["skyfire-v25-data", "skyfire-v25-shell", CACHE]);
+});
