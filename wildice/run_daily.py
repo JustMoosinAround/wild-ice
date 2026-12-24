@@ -36,7 +36,8 @@ from wildice.hazards import (big_ice_note, lead_note, new_ice_note, ridge_note, 
 from wildice.icelog import fetch_export, merge_reports, reports_from_export
 from wildice.snowobs import apply_measured, fetch_observations, latest_measured, match_station
 from wildice.patches import apply_patches, texture_by_day
-from wildice.reports import apply_report, ice_with_report, load_reports
+from wildice import forecast as fcst
+from wildice.reports import apply_report, ice_run_with_report, ice_with_report, load_reports
 from wildice.passes import KEEP_DAYS, PassLog, load_log, log_scenes, save_log, upcoming
 from wildice.scenes import PHOTO_SENSORS, Seen, drop_cloudy, drop_cloudy_passes, load_seen, new_sensors, save_seen
 from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s2_classes
@@ -309,6 +310,74 @@ def _pass_forecast_clouds(lake_list: list[Lake], passes: dict, session: requests
     except SourceUnavailable as exc:
         log.warning("pass cloud forecast failed (%s); passes shown without clouds", exc)
         return {}
+
+
+def _forecasts(lake_list: list[Lake], lake_wx: Mapping[str, list], scores: Mapping[str, Score],
+               s2_history: Mapping, ls_history: Mapping, reports: Mapping, first: frozenset[str],
+               skip: frozenset[str], run_date: date, cfg: Config,
+               session: requests.Session) -> dict[str, fcst.LakeForecast]:
+    """Forward forecasts (wildice/forecast.py) per lake: the ice model carried on from
+    today on the 16-day forecast, and on the ensemble for odds. {} for any lake the
+    weather service left out; never fails the run (the forecast is extra)."""
+    fc_cfg = cfg.forecast
+    if not fc_cfg.enabled:
+        return {}
+    lakes = [l for l in lake_list if l.id in scores and l.id not in skip
+             and l.kind not in ("marsh", "river")]
+    if not lakes:
+        return {}
+    points = cell_points(lakes)
+    try:
+        det = fcst.prepare_weather(fcst.fetch_forecast(
+            list(points), points, run_date, session, fc_cfg.days, cfg.weather.batch_pause_s), cfg)
+    except SourceUnavailable as exc:
+        log.warning("weather forecast failed (%s); no ice forecast today", exc)
+        return {}
+    ens_points: dict = {}
+    members: list = []
+    if fc_cfg.ensemble:
+        ens_points = fcst.ensemble_points(lakes, fc_cfg.ensemble_deg, fc_cfg.ensemble_max_points, first)
+        try:
+            members = fcst.fetch_ensemble(list(ens_points.values()), run_date, session,
+                                          fc_cfg.ensemble_model, fc_cfg.ensemble_days,
+                                          cfg.weather.batch_pause_s)
+            members = [[fcst.prepare_weather({0: m}, cfg)[0] for m in point] for point in members]
+        except SourceUnavailable as exc:
+            log.warning("ensemble forecast failed (%s); no odds today", exc)
+            ens_points, members = {}, []
+    by_key = dict(zip(ens_points, members))
+    shifted: dict[tuple, list] = {}  # (point, cell) -> members moved to that cell
+    out: dict[str, fcst.LakeForecast] = {}
+    for lake in lakes:
+        cell = cell_of(lake.lat, lake.lon)
+        days = det.get(cell, [])
+        key = fcst.nearest_point(lake, ens_points, fc_cfg.ensemble_max_km) if ens_points else None
+        mem: list = []
+        if key is not None and by_key.get(key):
+            if (key, cell) not in shifted:
+                shifted[(key, cell)] = fcst.downscale(by_key[key], days)
+            mem = shifted[(key, cell)]
+        if not days and not mem:
+            continue
+        hist = optical_classes(s2_history.get(lake.id), ls_history.get(lake.id))
+        run = ice_run_with_report(lake_wx[lake.id], cfg, hist, lake.area_acres,
+                                  reports.get(lake.id), lake.depth_m)
+        out[lake.id] = fcst.forecast_lake(run, scores[lake.id].label.value, lake_wx[lake.id],
+                                          days, mem, lake, cfg)
+    log.info("ice forecast for %d lake(s), %d with ensemble odds (%d point(s))", len(out),
+             sum(1 for f in out.values() if f.ens), len(by_key))
+    return out
+
+
+def _fc_series(fc: fcst.LakeForecast | None) -> dict:
+    if fc is None:
+        return {}
+    out = {}
+    if fc.det:
+        out["forecast"] = fcst.det_series(fc.det, fc.det_weather)
+    if fc.ens:
+        out["odds"] = fc.ens
+    return out
 
 
 def _pick(ranked: list[str], wanted: Seen, allowance: int) -> list[str]:
@@ -852,6 +921,20 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
         cm = snow_soon.get(cell_of(lake.lat, lake.lon))
         if lake.id in status["lakes"] and cm is not None:
             status["lakes"][lake.id]["snow_48h_cm"] = cm
+    try:
+        forecasts = _forecasts(lake_list, lake_wx, scores, s2_history, ls_history, reports,
+                               frozenset(pinned) | frozenset(reports), skip, run_date, cfg, session)
+    except Exception as exc:  # the forecast is extra; never fail the run over it
+        log.warning("ice forecast failed (%s: %s); none today", type(exc).__name__, exc)
+        forecasts = {}
+    for lake_id, fc in forecasts.items():
+        if fc.summary and lake_id in status["lakes"]:
+            status["lakes"][lake_id]["fc"] = fc.summary
+    status["ice_forecast_public"] = cfg.site.ice_forecast_public
+    if forecasts:
+        fcst.save_log(state / "forecast_log", run_date,
+                      {k: fcst.log_entry(v) for k, v in forecasts.items()},
+                      {k: v.label.value for k, v in scores.items()}, cfg.forecast.log_days)
     publish.write_outputs(status, site_data, run_date)
     day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)
     passes = {lake.id: upcoming(pass_log.get(lake.id), day_start) for lake in lake_list}
@@ -862,7 +945,8 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                   "passes": [[s, t.isoformat(timespec="minutes"),
                               clouds.get(cell_of(lake.lat, lake.lon), {}).get(t.strftime("%Y-%m-%dT%H"))
                               if s in PHOTO_SENSORS else None]
-                             for s, t in passes[lake.id]]}
+                             for s, t in passes[lake.id]],
+                  **_fc_series(forecasts.get(lake.id))}
         for lake in lake_list})
     log.info("wrote status for %d lakes (%d with imagery)", len(scores), len(imagery))
 

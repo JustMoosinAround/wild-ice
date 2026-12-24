@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date
+from copy import copy
 from math import log10, sqrt
 
 from wildice.config import Config
@@ -118,53 +119,67 @@ def in_low_sun(day: date, cfg: Config) -> bool:
     return md >= start or md <= end
 
 
-def run_ice_model(
-    days: Sequence[DayWeather],
-    cfg: Config,
-    s2_classes: Mapping[date, SurfaceClass] | None = None,
-    area_acres: float | None = None,
-    trace: list[TraceRow] | None = None,
-    depth_m: float | None = None,
-) -> IceState:
-    """Run the model day by day over a season-to-date, ascending list of days.
+class IceRun:
+    """The ice model as a day-by-day stepper, so a season can be replayed to today once
+    and then carried forward on forecast weather (wildice/forecast.py): copy the run
+    with `fork()` and keep stepping. `run_ice_model` is this run over a list of days.
 
     With `area_acres`, ice cannot start until the lake's water has cooled to 0 C (see
-    `water_lag_days`); without it the water is taken as already at 0 C. Each day's
-    water temperature and ice thickness are appended to `trace` if given.
+    `water_lag_days`); without it the water is taken as already at 0 C.
     """
-    cum = 0.0
-    lag = water_lag_days(area_acres, depth_m) if area_acres is not None else None
-    water = cfg.ice.water_start_c if lag is not None else 0.0
-    thickness = 0.0
-    freeze_up: date | None = None
-    last_reset: ResetEvent | None = None
-    snow_cm = 0.0
-    snow_log: list[tuple[date, float]] = []  # (day, cm) since the last reset, for snow_age_days
-    since_bare: list[tuple[date, float]] = []  # snow since last_bare: only proof of bare ice clears it
-    last_bare: ResetEvent | None = None
-    last_snow_day: date | None = None
-    possible: list[ResetEvent] = []
-    seen_white = False
-    warm_days = 0  # length of the current consecutive warm (t_mean > 0) run
-    warm_rain = 0.0  # total rain over the current warm run
-    prev_warm_days = 0  # the run that ended on the previous day
-    prev_warm_rain = 0.0
-    s2_classes = s2_classes or {}
-    r = cfg.reset
 
-    for d in days:
+    def __init__(self, cfg: Config, s2_classes: Mapping[date, SurfaceClass] | None = None,
+                 area_acres: float | None = None, depth_m: float | None = None) -> None:
+        self.cfg = cfg
+        self.area_acres = area_acres
+        self.depth_m = depth_m
+        self.s2_classes = s2_classes or {}
+        self.cum = 0.0
+        self.lag = water_lag_days(area_acres, depth_m) if area_acres is not None else None
+        self.water = cfg.ice.water_start_c if self.lag is not None else 0.0
+        self.thickness = 0.0
+        self.freeze_up: date | None = None
+        self.last_reset: ResetEvent | None = None
+        self.snow_cm = 0.0
+        self.snow_log: list[tuple[date, float]] = []  # (day, cm) since the last reset, for snow_age_days
+        self.since_bare: list[tuple[date, float]] = []  # snow since last_bare: only proof of bare ice clears it
+        self.last_bare: ResetEvent | None = None
+        self.last_snow_day: date | None = None
+        self.possible: list[ResetEvent] = []
+        self.seen_white = False
+        self.warm_days = 0  # length of the current consecutive warm (t_mean > 0) run
+        self.warm_rain = 0.0  # total rain over the current warm run
+        self.prev_warm_days = 0  # the run that ended on the previous day
+        self.prev_warm_rain = 0.0
+        self.last_day: date | None = None
+        # What the last step did, for forecasts: the reset it made, if any.
+        self.reset_today: ResetEvent | None = None
+
+    def fork(self) -> "IceRun":
+        """An independent copy to step on from here (the satellite looks are shared)."""
+        new = copy(self)
+        new.snow_log = list(self.snow_log)
+        new.since_bare = list(self.since_bare)
+        new.possible = list(self.possible)
+        return new
+
+    def step(self, d: DayWeather, trace: list[TraceRow] | None = None) -> None:
+        cfg, r = self.cfg, self.cfg.reset
+        area_acres, depth_m, lag = self.area_acres, self.depth_m, self.lag
+        self.reset_today = None
         # track warm runs (independent of frozen state). A day just above freezing that
         # snowed (at least cover_cm) is a snow day, not a thaw.
         thaw_day = d.t_mean > 0 and d.snowfall_cm < cfg.snow.cover_cm
         if thaw_day:
-            warm_days += 1
-            warm_rain += d.rain_mm
-            prev_warm_days, prev_warm_rain = 0, 0.0
+            self.warm_days += 1
+            self.warm_rain += d.rain_mm
+            self.prev_warm_days, self.prev_warm_rain = 0, 0.0
         else:
-            prev_warm_days, prev_warm_rain = warm_days, warm_rain
-            warm_days, warm_rain = 0, 0.0
+            self.prev_warm_days, self.prev_warm_rain = self.warm_days, self.warm_rain
+            self.warm_days, self.warm_rain = 0, 0.0
 
         # 1. water temperature, thickness / freeze-up
+        cum, water = self.cum, self.water
         if cum > 0 or lag is None:
             # ice (or no water model): water held at 0 C. Ice melts on a thaw day at the
             # decay rate, which is faster than Ashton growth run backwards; a warm day
@@ -185,36 +200,37 @@ def run_ice_model(
             water = max(0.0, water + (target - water) / step)
             if water == 0.0:
                 cum = max(0.0, -d.t_mean)  # cooled to 0 C today: ice can start
-        thickness = ashton_thickness_cm(cum, cfg.ice.ashton_h)
+        self.cum, self.water = cum, water
+        thickness = self.thickness = ashton_thickness_cm(cum, cfg.ice.ashton_h)
         # The lake "catches" once the ice reaches open_cm; before that, snow lands in
         # open water or on skim ice and melts, so nothing is tracked yet. It stays caught
         # until the ice is gone entirely.
-        was_caught = freeze_up is not None
+        was_caught = self.freeze_up is not None
         frozen = thickness > 0 and (was_caught or thickness >= cfg.ice.open_cm)
         just_froze = frozen and not was_caught
         if just_froze:
-            freeze_up = d.day
-            last_reset = last_bare = ResetEvent(d.day, ResetKind.FREEZE_UP)
-            since_bare = []
-            snow_cm = 0.0
-            snow_log = []
-            possible = []
-            seen_white = False
+            self.freeze_up = d.day
+            self.last_reset = self.last_bare = ResetEvent(d.day, ResetKind.FREEZE_UP)
+            self.since_bare = []
+            self.snow_cm = 0.0
+            self.snow_log = []
+            self.possible = []
+            self.seen_white = False
         elif not frozen and was_caught:
             # full melt: back to open water, nothing left to track
-            freeze_up = None
-            last_reset = last_bare = None
-            snow_cm = 0.0
-            since_bare = []
-            snow_log = []
-            possible = []
-            seen_white = False
+            self.freeze_up = None
+            self.last_reset = self.last_bare = None
+            self.snow_cm = 0.0
+            self.since_bare = []
+            self.snow_log = []
+            self.possible = []
+            self.seen_white = False
 
         if frozen:
             # 2. resets, strongest evidence first
-            surface = s2_classes.get(d.day)
+            surface = self.s2_classes.get(d.day)
             if surface == SurfaceClass.WHITE:
-                seen_white = True
+                self.seen_white = True
             reset_kind: ResetKind | None = None
             by_wind = False
             # low sun makes snow look dark, so a dark image then proves nothing
@@ -223,62 +239,102 @@ def run_ice_model(
             # Landsat surface show the snow has gone and ice is bare.
             bare = surface in (SurfaceClass.CRACKED, SurfaceClass.ICE)
             if bare and (
-                snow_cm > cfg.snow.cover_cm
-                or seen_white
-                or (last_reset is not None and last_reset.kind == ResetKind.LIKELY)
+                self.snow_cm > cfg.snow.cover_cm
+                or self.seen_white
+                or (self.last_reset is not None and self.last_reset.kind == ResetKind.LIKELY)
             ):
                 reset_kind = ResetKind.CONFIRMED
             elif (
                 not just_froze
                 and d.t_mean <= 0
-                and prev_warm_days > 0
-                and (prev_warm_days >= r.thaw_days or prev_warm_rain >= r.rain_mm)
+                and self.prev_warm_days > 0
+                and (self.prev_warm_days >= r.thaw_days or self.prev_warm_rain >= r.rain_mm)
             ):
                 reset_kind = ResetKind.LIKELY
             elif (r.wind_clear_gust_kmh > 0 and d.gust_kmh >= r.wind_clear_gust_kmh
-                  and 0 < snow_cm <= r.wind_clear_cm):
+                  and 0 < self.snow_cm <= r.wind_clear_cm):
                 # strong wind blows light snow off the ice (owner-approved, Dec 2026)
                 reset_kind = ResetKind.LIKELY
                 by_wind = True
             if reset_kind is not None:
-                last_reset = ResetEvent(d.day, reset_kind)
-                snow_cm = 0.0
-                snow_log = []
-                possible = []
-                seen_white = False
-            elif d.gust_kmh >= r.wind_gust_kmh and 0 < snow_cm <= r.light_snow_cm:
-                possible.append(ResetEvent(d.day, ResetKind.POSSIBLE))
+                self.last_reset = self.reset_today = ResetEvent(d.day, reset_kind)
+                self.snow_cm = 0.0
+                self.snow_log = []
+                self.possible = []
+                self.seen_white = False
+            elif d.gust_kmh >= r.wind_gust_kmh and 0 < self.snow_cm <= r.light_snow_cm:
+                self.possible.append(ResetEvent(d.day, ResetKind.POSSIBLE))
 
             if bare:
-                since_bare, last_bare = [], ResetEvent(d.day, ResetKind.CONFIRMED)
+                self.since_bare, self.last_bare = [], ResetEvent(d.day, ResetKind.CONFIRMED)
             elif reset_kind is not None and (not by_wind or r.wind_proves_bare):
-                since_bare, last_bare = [], last_reset
+                self.since_bare, self.last_bare = [], self.last_reset
 
             # 3. snow counters
             if d.snowfall_cm > 0:
-                snow_cm += d.snowfall_cm
-                since_bare.append((d.day, d.snowfall_cm))
-                snow_log.append((d.day, d.snowfall_cm))
-                last_snow_day = d.day
+                self.snow_cm += d.snowfall_cm
+                self.since_bare.append((d.day, d.snowfall_cm))
+                self.snow_log.append((d.day, d.snowfall_cm))
+                self.last_snow_day = d.day
             if r.snow_age_days > 0:
                 # older snow has blown off, packed down or gone: only recent snow counts
-                snow_log = [(dd, cm) for dd, cm in snow_log if (d.day - dd).days < r.snow_age_days]
-                snow_cm = sum(cm for _, cm in snow_log)
+                self.snow_log = [(dd, cm) for dd, cm in self.snow_log
+                                 if (d.day - dd).days < r.snow_age_days]
+                self.snow_cm = sum(cm for _, cm in self.snow_log)
 
+        self.last_day = d.day
         if trace is not None:
             trace.append((d.day, water, thickness))
 
-    return IceState(
-        cum_fdd=cum,
-        thickness_cm=thickness,
-        freeze_up=freeze_up,
-        last_reset=last_reset,
-        snow_since_reset_cm=snow_cm,
-        last_snow_day=last_snow_day,
-        possible_resets=tuple(possible),
-        water_c=water,
-        snow_since_bare_cm=sum(cm for _, cm in since_bare),
-        last_bare=last_bare,
-        recent_snow_cm=sum(cm for dd, cm in since_bare
-                           if (days[-1].day - dd).days < cfg.snow.light_fades_days),
-    )
+    @property
+    def snow_since_bare_cm(self) -> float:
+        return sum(cm for _, cm in self.since_bare)
+
+    def state(self) -> IceState:
+        cfg = self.cfg
+        return IceState(
+            cum_fdd=self.cum,
+            thickness_cm=self.thickness,
+            freeze_up=self.freeze_up,
+            last_reset=self.last_reset,
+            snow_since_reset_cm=self.snow_cm,
+            last_snow_day=self.last_snow_day,
+            possible_resets=tuple(self.possible),
+            water_c=self.water,
+            snow_since_bare_cm=sum(cm for _, cm in self.since_bare),
+            last_bare=self.last_bare,
+            recent_snow_cm=sum(cm for dd, cm in self.since_bare
+                               if (self.last_day - dd).days < cfg.snow.light_fades_days),
+        )
+
+
+def run_ice_model(
+    days: Sequence[DayWeather],
+    cfg: Config,
+    s2_classes: Mapping[date, SurfaceClass] | None = None,
+    area_acres: float | None = None,
+    trace: list[TraceRow] | None = None,
+    depth_m: float | None = None,
+) -> IceState:
+    """Run the model day by day over a season-to-date, ascending list of days.
+
+    With `area_acres`, ice cannot start until the lake's water has cooled to 0 C (see
+    `water_lag_days`); without it the water is taken as already at 0 C. Each day's
+    water temperature and ice thickness are appended to `trace` if given.
+    """
+    return ice_run(days, cfg, s2_classes, area_acres, trace, depth_m).state()
+
+
+def ice_run(
+    days: Sequence[DayWeather],
+    cfg: Config,
+    s2_classes: Mapping[date, SurfaceClass] | None = None,
+    area_acres: float | None = None,
+    trace: list[TraceRow] | None = None,
+    depth_m: float | None = None,
+) -> IceRun:
+    """`run_ice_model`, returning the run itself so it can be stepped on."""
+    run = IceRun(cfg, s2_classes, area_acres, depth_m)
+    for d in days:
+        run.step(d, trace)
+    return run

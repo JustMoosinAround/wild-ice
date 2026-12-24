@@ -156,6 +156,21 @@ class WeatherCfg:
 class SiteCfg:
     base_url: str
     pass_forecast_public: bool = False  # next-pass forecast on lake pages for everyone, not just the owner
+    ice_forecast_public: bool = False  # forward ice forecast on lake pages for everyone, not just the owner
+
+
+@dataclass(frozen=True)
+class ForecastCfg:
+    """Forward forecasts (wildice/forecast.py): the ice model run on forecast weather."""
+    enabled: bool = False
+    days: int = 16                  # deterministic forecast length (Open-Meteo: at most 16)
+    ensemble: bool = False
+    ensemble_model: str = "gfs05"   # Open-Meteo ensemble model (GEFS 0.5: 31 members, 35 days)
+    ensemble_days: int = 35
+    ensemble_deg: float = 1.0       # one ensemble point per grid square this size...
+    ensemble_max_points: int = 30   # ...at most this many (the free plan's call allowance)
+    ensemble_max_km: float = 150.0  # lakes farther than this from every point get no odds
+    log_days: int = 40              # keep this many days of the forecast log (state/forecast_log)
 
 
 @dataclass(frozen=True)
@@ -202,6 +217,7 @@ class Config:
     stand_in_radius_mi: float = 0.0
     stand_in_max_acres: float = 0.0
     stand_in_min_road_mi: float = 0.0
+    forecast: ForecastCfg = field(default_factory=ForecastCfg)
 
 
 def _get(d: dict, key: str, path: str = ""):
@@ -282,7 +298,8 @@ def load_config(path: Path) -> Config:
             max_km=float, max_dz_m=float, lowland_m=float, note_days=int)),
         icelog=_section(raw, "icelog", IcelogCfg, dict(good_grade_min=str, max_gps_m=float)),
         weather=_section(raw, "weather", WeatherCfg, dict(batch_pause_s=float)),
-        site=_section(raw, "site", SiteCfg, dict(base_url=str), dict(pass_forecast_public=bool)),
+        site=_section(raw, "site", SiteCfg, dict(base_url=str),
+                      dict(pass_forecast_public=bool, ice_forecast_public=bool)),
         season_start=str(_get(raw, "season_start")),
         pinned=tuple(str(x) for x in (_get(raw, "pinned") or [])),
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
@@ -307,4 +324,23 @@ def load_config(path: Path) -> Config:
         stand_in_radius_mi=float((raw.get("stand_ins") or {}).get("radius_mi", 0)),
         stand_in_max_acres=float((raw.get("stand_ins") or {}).get("max_acres", 0)),
         stand_in_min_road_mi=float((raw.get("stand_ins") or {}).get("min_road_mi", 0)),
+        forecast=_forecast(raw.get("forecast")),
     )
+
+
+def _forecast(sec) -> ForecastCfg:
+    if sec is None:
+        return ForecastCfg()
+    if not isinstance(sec, dict):
+        raise ConfigError("config key must be a mapping: forecast")
+    casts = dict(enabled=bool, days=int, ensemble=bool, ensemble_model=str, ensemble_days=int,
+                 ensemble_deg=float, ensemble_max_points=int, ensemble_max_km=float, log_days=int)
+    unknown = sorted(set(sec) - set(casts))
+    if unknown:
+        raise ConfigError(f"unknown forecast key(s): {', '.join(unknown)}")
+    cfg = ForecastCfg(**{k: cast(sec[k]) for k, cast in casts.items() if k in sec})
+    if not 1 <= cfg.days <= 16:
+        raise ConfigError("forecast.days must be 1 to 16")
+    if not 1 <= cfg.ensemble_days <= 35:
+        raise ConfigError("forecast.ensemble_days must be 1 to 35")
+    return cfg

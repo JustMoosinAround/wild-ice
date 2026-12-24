@@ -438,9 +438,9 @@ def test_weather_fetched_at_largest_lake_in_cell(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
     wx_calls = [c for c in mocked.calls
                 if c.request.url.startswith((ARCHIVE_URL, FORECAST_URL))]
-    # archive + forecast, cloud at the new passes' hours, the 48-hour snow forecast,
-    # then the cloud forecast for predicted passes
-    assert len(wx_calls) == 5
+    # archive + forecast, cloud at the new passes' hours, the 16-day forecast for the ice
+    # forecast, the 48-hour snow forecast, then the cloud forecast for predicted passes
+    assert len(wx_calls) == 6
     for c in wx_calls:
         q = parse_qs(urlparse(c.request.url).query)
         assert (q["latitude"], q["longitude"]) == (["60.98"], ["-149.47"])
@@ -1115,3 +1115,41 @@ def test_radar_off_asks_no_radar(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session(), client) == 0
     assert not [c for c in client.calls if c[0] == "s1"]
     assert [c for c in client.calls if c[0] == "s2"]
+
+
+def test_ice_forecast_goes_to_series_status_and_log(tmp_repo, mocked):
+    from wildice.forecast import ENSEMBLE_URL
+    mocked.add(responses_lib.GET, ARCHIVE_URL, json=[_daily(-5.0)], status=200)
+    mocked.add(responses_lib.GET, FORECAST_URL, json=[_daily(-5.0, end=RUN + timedelta(days=16))],
+               status=200)
+    ens = _daily(-5.0, end=RUN + timedelta(days=35))
+    for key in list(ens["daily"]):
+        if key != "time":
+            ens["daily"][key + "_member01"] = list(ens["daily"][key])
+    # 10 cm on day 3 in one member; the 16-day run has none, so the lake keeps a third of it
+    ens["daily"]["snowfall_sum_member01"][RUN.toordinal() - SEASON_START.toordinal() + 3] = 10.0
+    mocked.add(responses_lib.GET, ENSEMBLE_URL, json=[ens], status=200)
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    status = status_of(tmp_repo)
+    assert status["lakes"]["w1"]["label"] == "likely_black_ice"  # today's label is untouched
+    assert status["lakes"]["w1"]["fc"] == {"bare_until": None}  # no snow in the 16-day run
+    assert status["ice_forecast_public"] is False
+    series = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
+    assert series["forecast"]["day"][0] == (RUN + timedelta(days=1)).isoformat()
+    assert len(series["forecast"]["day"]) == 16
+    assert set(series["forecast"]["label"]) == {"likely_black_ice"}
+    odds = series["odds"]
+    assert odds["members"] == 2 and len(odds["day"]) == 35
+    assert odds["p_skate"][:4] == [1.0, 1.0, 0.5, 0.5]  # one member snows on day 3
+    saved = json.loads((tmp_repo / "state/forecast_log/2025-11-12.json").read_text(encoding="utf-8"))
+    assert saved["lakes"]["w1"]["t"] == "b"
+    assert saved["lakes"]["w1"]["l"] == "b" * 16
+
+
+def test_ice_forecast_failure_leaves_the_run_alone(tmp_repo, mocked, monkeypatch):
+    cold_weather(mocked)
+    monkeypatch.setattr(run_daily.fcst, "forecast_lake", lambda *a, **k: 1 / 0)
+    assert run(RUN, tmp_repo, ENV, session(), FakeClient()) == 0
+    status = status_of(tmp_repo)
+    assert status["lakes"]["w1"]["label"] == "likely_black_ice"
+    assert "fc" not in status["lakes"]["w1"]
