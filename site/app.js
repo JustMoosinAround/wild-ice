@@ -27,6 +27,7 @@ import {
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
+import { fcDay, forecastLines, laterLine, oddsStrip } from "./iceforecast.js";
 import { webcamsFor } from "./webcams.js";
 import { whyLines } from "./why.js";
 import { LAND, addPrivate, landKinds } from "./private.js";
@@ -1909,6 +1910,8 @@ function renderPanel(id, statusText) {
   if (satStrip) panel.append(satStrip);
   const passMount = el("p", { class: "meta next-pass", hidden: true }); // filled from the series file
   panel.append(passMount);
+  const fcMount = el("section", { class: "ice-forecast", hidden: true }); // ditto
+  panel.append(fcMount);
   const chip = el("span", { class: "chip", text: s.text });
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
@@ -1931,7 +1934,7 @@ function renderPanel(id, statusText) {
   if (!(d.kind === "marsh" || d.kind === "river")) {
     const chart = el("div", { class: "wx-mount" });
     panel.append(chart);
-    loadChart(id, chart, passMount);
+    loadChart(id, chart, passMount, fcMount);
   }
   if (d.warning) panel.append(el("p", { class: "warn", text: d.warning }));
   if (canLog()) panel.append(reportSection(id));
@@ -2028,7 +2031,7 @@ function landMap(id, d) {
 
 // Weather chart data is one small file per lake, fetched when its panel opens.
 const seriesCache = new Map();
-function loadChart(id, mount, passMount) {
+function loadChart(id, mount, passMount, fcMount) {
   if (!seriesCache.has(id)) {
     seriesCache.set(id, fetch("data/series/" + encodeURIComponent(id) + ".json")
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -2041,7 +2044,31 @@ function loadChart(id, mount, passMount) {
       passMount.replaceChildren(...lines.flatMap((t, i) => (i ? [" ", el("br"), t] : [t])));
       passMount.hidden = false;
     }
+    // The ice forecast is the owner's until config.yaml's site.ice_forecast_public is on.
+    if (fcMount && s && (isOwner() || status.ice_forecast_public)) fillForecast(fcMount, info(id)?.fc, s.odds);
   });
+}
+
+function fillForecast(mount, fc, odds) {
+  const lines = forecastLines(fc, odds);
+  const strip = oddsStrip(odds);
+  if (!lines.length && !strip.length) return;
+  const parts = [el("div", { class: "row-head" }, el("h4", { text: "Ice forecast (experimental)" }))];
+  if (lines.length) parts.push(el("p", { class: "meta" }, ...lines.flatMap((t, i) => (i ? [el("br"), t] : [t]))));
+  if (strip.length) {
+    parts.push(el("p", { class: "meta", text: "Chance of skateable ice, by day:" }));
+    parts.push(el("div", { class: "fc-strip", role: "list" }, ...strip.map((c) => {
+      const cell = el("span", { class: "fc-day", role: "listitem", title: fcDay(c.day) },
+        el("small", { text: fcDay(c.day).split(",")[0] }), el("b", { text: c.pct + "%" }));
+      cell.style.setProperty("--p", String(c.pct / 100));
+      return cell;
+    })));
+    const later = laterLine(odds);
+    if (later) parts.push(el("p", { class: "meta", text: later }));
+  }
+  parts.push(el("p", { class: "meta fc-note", text: "From the weather forecast, run through the ice model. A forecast can't see the surface: only a satellite look or a skater's report shows bare ice." }));
+  mount.replaceChildren(...parts);
+  mount.hidden = false;
 }
 
 function setStatus(t) {
