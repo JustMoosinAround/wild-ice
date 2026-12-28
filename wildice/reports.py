@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 from wildice.config import Config
-from wildice.icemodel import TraceRow, run_ice_model
+from wildice.icemodel import IceRun, ice_run, TraceRow, run_ice_model
 from wildice.models import Confidence, DayWeather, IceState, Label, Score, SurfaceClass
 
 log = logging.getLogger(__name__)
@@ -104,6 +104,20 @@ def ice_with_report(days: Sequence[DayWeather], cfg: Config,
             trace.append((report.day, 0.0, 0.0))
     later = {k: v for k, v in (s2_classes or {}).items() if k > report.day}
     return run_ice_model(after, cfg, later, None, trace)
+
+
+def ice_run_with_report(days: Sequence[DayWeather], cfg: Config,
+                        s2_classes: Mapping[date, SurfaceClass] | None, area_acres: float | None,
+                        report: Report | None, depth_m: float | None = None) -> IceRun:
+    """`ice_with_report` as a run that can be stepped on (forecasts): the same state."""
+    if report is None or report.rating != "water":
+        return ice_run(days, cfg, s2_classes, area_acres, depth_m=depth_m)
+    after = [d for d in days if d.day > report.day]
+    later = {k: v for k, v in (s2_classes or {}).items() if k > report.day}
+    run = ice_run(after, cfg, later, None)
+    if run.last_day is None and days:
+        run.last_day = days[-1].day
+    return run
 
 
 def _fmt(d: date) -> str:

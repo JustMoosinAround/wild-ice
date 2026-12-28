@@ -1010,3 +1010,11 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
 .rink-pin[data-count]:not([data-count=""])::after { content: attr(data-count); position: absolute; top: -4px; right: -6px;
   min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #fff; color: #04090c;
   font: 600 11px/16px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 1px rgba(4, 9, 12, .6); }
+
+/* Ice forecast on a lake page (owner-only until site.ice_forecast_public) */
+.ice-forecast { margin: 0.6rem 0; }
+.fc-strip { display: flex; gap: 2px; overflow-x: auto; padding: 2px 0; }
+.fc-day { flex: 0 0 auto; min-width: 2.4rem; text-align: center; border-radius: 4px; padding: 2px 0;
+  font-size: 0.75rem; color: #e6f6ff; background: rgba(56, 189, 248, calc(0.12 + 0.75 * var(--p, 0))); }
+.fc-day small { display: block; opacity: 0.8; }
+.fc-note { opacity: 0.75; }

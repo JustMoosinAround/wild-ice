@@ -157,6 +157,25 @@ site:
   # Lake pages' "next satellite passes" with the cloud forecast: false shows it to the
   # owner only; true shows it to everyone.
   pass_forecast_public: false
+  # Lake pages' forward ice forecast (wildice/forecast.py): false shows it to the owner
+  # only; true shows it to everyone. Experimental until the forecast log has scored it.
+  ice_forecast_public: false
+# Forward forecasts: the ice model carried past today on the weather forecast, up to
+# 16 days, and on an ensemble for odds up to 35 days. Nothing here changes today's labels.
+forecast:
+  enabled: true
+  days: 16                 # Open-Meteo's forecast, one run per lake
+  ensemble: true
+  ensemble_model: gfs05    # NOAA GEFS 0.5 degree: 31 members, 35 days
+  ensemble_days: 35
+  # One ensemble point per 1-degree square with lakes, at most 30 (squares with saved or
+  # reported lakes first): ensemble requests are heavy on the free plan's 10,000 calls a
+  # day (worst case, if each member counts as a variable: ~48 calls a point, ~1,450 a day).
+  # Each lake shifts its point's members to its own forecast (wildice/forecast.downscale).
+  ensemble_deg: 1.0
+  ensemble_max_points: 30
+  ensemble_max_km: 150     # farther from every point: no odds, the 16-day run only
+  log_days: 40             # state/forecast_log/: what was forecast, to score it later
 season_start: "10-01"
 # Lakes skated before (from Strava tracks): always checked first and listed first.
 # Pins are retired: the 14 pinned lakes became the owner's saved lakes (My lakes, Nov 2026),

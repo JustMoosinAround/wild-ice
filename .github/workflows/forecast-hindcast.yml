@@ -1,0 +1,48 @@
+name: forecast-hindcast
+
+# By hand (and on a branch that changes the test): runs the forward ice forecast on past
+# seasons (reference/forecast/hindcast.py) and commits reference/forecast/REPORT.md to the
+# branch it ran on. Walled off: nothing in the daily run reads it. No notifications.
+on:
+  workflow_dispatch:
+    inputs:
+      every:
+        description: "Days between issue days"
+        default: "5"
+  push:
+    branches-ignore: [main]
+    paths:
+      - reference/forecast/hindcast.py
+      - wildice/forecast.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast-hindcast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hindcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Forecast past seasons
+        run: python -m reference.forecast.hindcast --every "${{ inputs.every || '5' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit the report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/forecast/REPORT.md
+          if git diff --cached --quiet; then echo "report unchanged"; exit 0; fi
+          git commit -q -m "data: forward forecast on past seasons"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1
