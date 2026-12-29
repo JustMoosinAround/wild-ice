@@ -9,3 +9,9 @@ backtest.local.yaml
 worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
+
+# Local tool files (.claude/settings.json is shared and stays tracked)
+.claude/launch.json
+.claude/plans/
+.claude/worktrees/
+.stignore
