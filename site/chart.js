@@ -48,6 +48,19 @@ export function toUS(s) {
     ice_cm: f("ice_cm", IN), snow_cm: f("snow_cm", IN) };
 }
 const FREEZING_F = 32;
+// How close (screen px) a tap must land to a marker to open that marker's day.
+const TAP_PX = 22;
+
+// The day under px (svg units): the nearest marker's day if one lies within reach,
+// else the nearest day. x(i) is the svg x of day i.
+export function nearestDay(px, n, x, markerIdx = [], reach = 0) {
+  let best = -1, bestD = Infinity;
+  for (const i of markerIdx) { const d = Math.abs(x(i) - px); if (d <= reach && d < bestD) { best = i; bestD = d; } }
+  if (best >= 0) return best;
+  let near = 0, nearD = Infinity;
+  for (let i = 0; i < n; i++) { const d = Math.abs(x(i) - px); if (d < nearD) { near = i; nearD = d; } }
+  return near;
+}
 
 function panel(s, title, unit, lo, hi, draw, zeroLine) {
   const n = s.day.length;
@@ -147,10 +160,20 @@ export function renderWeatherChart(metric, mount, markers = []) {
   wrap.append(legend1, temp.root, legend2, ice.root, tip);
 
   // Crosshair: snap to the nearest day on either panel; one readout for every series.
+  // A mouse shows it while hovering. A tap (or click) pins it open, snapped to a marker
+  // when one is close, until a tap outside the graph, the × or Escape (tester feedback,
+  // Dec 2026: on a phone the box went away as soon as the finger lifted).
+  const markerIdx = markers.map((m) => s.day.indexOf(m.day)).filter((i) => i >= 0);
+  let pinned = false;
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "wx-tip-close";
+  close.setAttribute("aria-label", "Close");
+  close.textContent = "×";
   const show = (evt, p) => {
     const box = p.root.getBoundingClientRect();
     const px = ((evt.clientX - box.left) / box.width) * W;
-    const i = Math.max(0, Math.min(n - 1, Math.round(((px - PAD.l) / (W - PAD.l - PAD.r)) * (n - 1))));
+    const i = nearestDay(px, n, (j) => p.x(j), pinned ? markerIdx : [], (W / box.width) * TAP_PX);
     for (const q of [temp, ice]) {
       q.hair.setAttribute("x1", q.x(i)); q.hair.setAttribute("x2", q.x(i));
       q.hair.setAttribute("visibility", "visible");
@@ -167,23 +190,49 @@ export function renderWeatherChart(metric, mount, markers = []) {
     head.className = "wx-tip-day";
     head.textContent = fmtDay(s.day[i]);
     tip.append(head);
+    for (const m of markers) {
+      if (m.day !== s.day[i]) continue;
+      const r = document.createElement("div");
+      r.className = "wx-tip-mark";
+      const dot = document.createElement("i");
+      dot.className = "k-mark " + m.cls;
+      r.append(dot, document.createTextNode(m.text));
+      tip.append(r);
+    }
     row("air mean", s.t_mean[i] + " °F");
     row("air low / high", s.t_min[i] + " / " + s.t_max[i] + " °F");
     row("water (est.)", s.water_c[i] + " °F");
     row("ice (est.)", s.ice_cm[i] + " in");
     row("snowfall", s.snow_cm[i] + " in");
-    for (const m of markers) if (m.day === s.day[i]) { const r = document.createElement("div"); r.textContent = m.text; tip.append(r); }
+    if (pinned) tip.append(close);
+    tip.classList.toggle("pinned", pinned);
+    // Over the graph that was touched, on the side away from the day, so it never hides that day's marker.
+    tip.style.top = p.root.offsetTop + "px";
+    const right = i < n / 2;
+    tip.style.right = right ? "0" : "auto";
+    tip.style.left = right ? "auto" : "0";
     tip.hidden = false;
   };
   const hide = () => {
+    pinned = false;
     tip.hidden = true;
     for (const q of [temp, ice]) q.hair.setAttribute("visibility", "hidden");
   };
+  close.addEventListener("click", (e) => { e.stopPropagation(); hide(); });
   for (const p of [temp, ice]) {
-    p.root.addEventListener("pointermove", (e) => show(e, p));
-    p.root.addEventListener("pointerdown", (e) => show(e, p));
-    p.root.addEventListener("pointerleave", hide);
+    // Mouse: follow the pointer until a click pins it. Finger or pen: follow a slide along the graph.
+    p.root.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" ? !pinned : e.buttons) show(e, p); });
+    p.root.addEventListener("pointerdown", (e) => { pinned = true; show(e, p); });
+    p.root.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hide(); });
   }
+  // A tap anywhere off the graph closes a pinned box; the listener goes once the graph is gone.
+  const outside = (e) => {
+    if (!wrap.isConnected) { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", onKey); return; }
+    if (pinned && !temp.root.contains(e.target) && !ice.root.contains(e.target) && !tip.contains(e.target)) hide();
+  };
+  const onKey = (e) => { if (e.key === "Escape" && pinned) hide(); };
+  document.addEventListener("pointerdown", outside);
+  document.addEventListener("keydown", onKey);
 
   // Same numbers as a table, for reading without hovering.
   const det = document.createElement("details");
