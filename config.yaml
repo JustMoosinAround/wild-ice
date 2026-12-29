@@ -199,6 +199,16 @@ stand_ins:
 # Lakes kept by name whatever their size or road distance (skated, but small or remote).
 include_lakes:
   - Grey Lake
+# Areas with their own rules for named lakes. Hatcher Pass (owner, Dec 2026): its popular
+# lakes (Gold Cord, Summit, the Reed Lakes) are small, high and up a trail, so `filters`
+# leaves them all out. Here a named lake of min_acres or more within max_miles of a road or
+# trail is kept, on its own. The box sits inside the NWS Hatcher Pass zone (AKZ712), which
+# the map then shows as its own area (tools/zones.py). Unnamed tarns stay out.
+focus_areas:
+  - name: Hatcher Pass
+    bbox: [61.72, -149.55, 61.88, -149.05]  # south, west, north, east
+    min_acres: 2
+    max_miles: 0.5
 # Small, hard-to-reach lakes in clusters (the NW Kenai canoe lakes, tundra ponds) are
 # tracked as one averaged area, not lake by lake (owner, Dec 2026): under max_acres,
 # over min_road_mi from a road (no road data counts as far), each within link_mi of
