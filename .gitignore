@@ -12,3 +12,9 @@ worker/.dev.vars
 
 # Field log page photos for tools/try_read_page.py (personal skating data)
 page-photos/
+
+# Local tool files (.claude/settings.json is shared and stays tracked)
+.claude/launch.json
+.claude/plans/
+.claude/worktrees/
+.stignore
