@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { whyLines } from "../../site/why.js";
+import { whyBlock, whyLines } from "../../site/why.js";
 
 test("the reason becomes short labeled lines without (est.)", () => {
   const out = whyLines("2+ in of ice (est.); 1 in snow since Dec 17; cracks seen on Nov 22 image; "
@@ -25,4 +25,21 @@ test("other parts keep their words", () => {
 test("light snow that stopped counting still shows how much fell", () => {
   assert.deepEqual(whyLines("3 in snow since Jan 28, little in the last 7 days"),
     [{ label: "Snow", text: "3 in since Jan 28, little in the last 7 days" }]);
+});
+
+test("the big-ice note stays one Heads up line, not a stray Ice row", () => {
+  const out = whyLines("2+ in of ice (est.); big ice (6.7 mi): expect leads, open areas and thinly refrozen leads; "
+    + "want 2 in more ice than on a small pond; windy: sheets can shift and open new leads");
+  assert.deepEqual(out.map((w) => w.label), ["Ice", "Heads up"]);
+  assert.equal(out[1].text, "Big ice (6.7 mi): expect leads, open areas and thinly refrozen leads. "
+    + "Want 2 in more ice than on a small pond. Windy: sheets can shift and open new leads");
+});
+
+test("the lake page block: the skate check becomes a note, other rows stay", () => {
+  const b = whyBlock("2+ in of ice (est.); 16 in snow since Dec 7; no clear image since freeze-up", true);
+  assert.equal(b.note, "Thick enough to skate");
+  assert.deepEqual(b.rows.map((w) => w.label), ["Snow", "Satellite"]);
+  // With no thickness in the headline, "About 1.2 in" is the only number and stays.
+  assert.deepEqual(whyBlock("~1.2 in est.", false).rows, [{ label: "Ice", text: "About 1.2 in" }]);
+  assert.deepEqual(whyBlock("~1.2 in est.", true).rows, []);
 });

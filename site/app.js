@@ -22,14 +22,15 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
-  GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
+  GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadLatest, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
 import { fcDay, forecastLines, laterLine, oddsStrip } from "./iceforecast.js";
 import { webcamsFor } from "./webcams.js";
-import { whyLines } from "./why.js";
+import { whyBlock } from "./why.js";
+import { gradePicker } from "./gradepick.js";
 import { LAND, addPrivate, landKinds } from "./private.js";
 import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
@@ -931,7 +932,8 @@ function locator(id, d) {
   const mount = el("div", { class: "mini-map", role: "region", "aria-label": `Map of ${d.name || "the lake"}` });
   const where = f?.geometry ? L.geoJSON(f).getBounds().getCenter() : L.latLng(p.lat, p.lon);
   const box = el("section", { class: "locator" },
-    el("div", { class: "row-head" }, el("h4", { text: "Where it is" }),
+    // No "Where it is" heading (tester feedback, Dec 2026): the map says it. Directions sits above it, right.
+    el("div", { class: "row-head locator-head" },
       el("span", { class: "locator-links" },
         el("a", { class: "linkish", target: "_blank", rel: "noopener",
           href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" }))),
@@ -1081,22 +1083,10 @@ function reportSection(id) {
   box.append(el("p", { class: "report-head", text: mine
     ? "You logged " + reportSummary(mine) + " today. Changed?"
     : "How's the ice? Pick a grade." }),
-    gradeChips(mine && mine.grade, (g) => startReport(id, g)),
+    gradePicker(el, { selected: mine && mine.grade, submit: mine ? "Change it" : "Log it", onSubmit: (g) => startReport(id, g) }),
     el("button", { type: "button", class: "linkish grade-help", text: "What do the grades mean?", onclick: showGradeGuide }),
         el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
-}
-
-// A+ ... F-, one row per letter. Every report has a grade.
-function gradeChips(selected, onPick) {
-  const chips = el("div", { class: "grades by-letter", role: "radiogroup", "aria-label": "Ice grade" });
-  for (const g of GRADES) {
-    chips.append(el("button", {
-      type: "button", class: "grade" + (selected === g ? " sel" : ""), role: "radio",
-      "aria-checked": String(selected === g), text: g, onclick: () => onPick(g),
-    }));
-  }
-  return chips;
 }
 
 // Hazards seen on the ice, any number, alongside the grade.
@@ -1132,7 +1122,7 @@ function showGradeGuide() {
 // Grade, hazards, note, photo and location for the pending report.
 function detailsForm(id, p) {
   const form = el("form", { class: "details" });
-  form.append(gradeChips(p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
+  form.append(gradePicker(el, { selected: p.grade, onChange: (g) => { if (!g) return; p.grade = g; applyPending(p); renderPanel(id); } }),
     el("p", { class: "meta", text: "Hazards (optional)" }),
     hazardToggles(p.hazards, (k) => {
       p.hazards = p.hazards.includes(k) ? p.hazards.filter((h) => h !== k) : [...p.hazards, k];
@@ -1865,10 +1855,19 @@ function renderPanel(id, statusText) {
   if (!(d.kind === "marsh" || d.kind === "river") && (typeof d.thickness_cm === "number" || d.reason)) {
     const ice = typeof d.thickness_cm === "number"
       ? (d.thickness_cm > 0 ? `Ice about ${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet") : null;
+    // Why the lake has its color, shown open: a short note under the number, then one
+    // labeled row per fact (tester feedback, Dec 2026: no toggle, no repeated ice rows).
+    const why = whyBlock(d.reason, Boolean(ice));
     const line = el("div", { class: "ice-line" });
-    if (ice) line.append(el("b", { text: ice }));
-    if (d.reason) line.append(el("details", { class: "why" }, el("summary", { text: "Why this color?" }),
-      el("dl", { class: "why-list" }, ...whyLines(d.reason).flatMap((w) => [el("dt", { text: w.label }), el("dd", { text: w.text })]))));
+    if (ice || why.note) {
+      line.append(el("p", { class: "ice-head" }, ice ? el("b", { text: ice }) : null,
+        why.note ? el("span", { class: "ice-note", text: why.note }) : null));
+    }
+    if (why.rows.length) {
+      line.append(el("dl", { class: "why-list", "aria-label": "Why this color" }, ...why.rows.map((w) =>
+        el("div", { class: "why-row" + (w.label === "Heads up" ? " warn-row" : "") },
+          el("dt", { text: w.label }), el("dd", { text: w.text })))));
+    }
     panel.append(line);
   }
   {

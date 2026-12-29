@@ -591,6 +591,7 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 .locator { margin: 10px 0 14px; }
 .locator .row-head h4 { margin: 0 0 6px; }
 .locator-links { display: flex; gap: 14px; font-size: 14px; }
+.locator-head { justify-content: flex-end; margin: 0 0 6px; }
 .mini-map { height: 220px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
 @media (min-width: 900px) { .mini-map { height: 280px; } }
 .land-map { height: 320px; }
@@ -799,6 +800,14 @@ a { color: var(--accent); }
 
 /* A to F grades (tester feedback, Dec 2026): one row per letter, hazards beside, and a guide sheet */
 .grades.by-letter { grid-template-columns: repeat(3, 1fr); }
+/* grade picker: A to F dropdown, + and − beside it, then the log button */
+.grade-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grade-pick .grade-letter { flex: 1 1 180px; width: auto; min-width: 0; }
+.grade-mods { display: flex; gap: 6px; }
+.grade-mod { width: 48px; min-height: 44px; font-size: 20px; padding: 0; }
+.grade-mod:disabled { opacity: .4; }
+.grade-go { min-height: 44px; padding: 0 18px; }
+.grade-go:disabled { opacity: .5; }
 .grade-help { display: block; margin: 8px 0 12px; }
 .hazard-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .hazard-picks .grade { min-height: 36px; padding: 0 12px; font-weight: 500; font-size: 14px; }
@@ -925,13 +934,19 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
   padding: 8px 14px; font-size: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .filter-hint .linkish { font-weight: 600; }
 /* Lake page: estimated ice and why the lake has its color, right under the name */
-.ice-line { margin: 4px 0 8px; }
-.ice-line b { font-size: 17px; }
-.ice-line .why summary { cursor: pointer; color: var(--accent, #5fc4d6); font-size: 14px; margin-top: 4px; }
-.ice-line .why p { margin: 6px 0 0; }
-.why-list { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
-.why-list dt { color: var(--muted, #8fa3ad); font-weight: 600; }
-.why-list dd { margin: 0; }
+.ice-line { margin: 6px 0 14px; }
+.ice-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; }
+.ice-head b { font-size: 20px; line-height: 1.25; }
+.ice-note { font-size: 14px; color: var(--accent, #5fc4d6); font-weight: 600; }
+/* one fact per row: a small label over its text, so long lines wrap under their own label */
+.why-list { margin: 0; padding: 2px 12px; border: 1px solid var(--line, #22343c); border-radius: 12px;
+  background: var(--surface2, #10212a); font-size: 14px; line-height: 1.4; }
+.why-row { padding: 9px 0; }
+.why-row + .why-row { border-top: 1px solid var(--line, #22343c); }
+.why-list dt { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted, #8fa3ad); }
+.why-list dd { margin: 0; overflow-wrap: anywhere; }
+.why-row.warn-row dt { color: var(--warn-fg, #f2c14b); }
 .past-seasons summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; }
 .avatar-none { display: inline-flex; align-items: center; justify-content: center; }
 .report-preview { margin: 8px 0 16px; padding-left: 20px; line-height: 1.5; }

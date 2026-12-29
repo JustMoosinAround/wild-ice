@@ -23,6 +23,31 @@ export function whyLine(part) {
   return { label: "Heads up", text: cap(p) };
 }
 
+// The big-ice note carries its own "; " ("big ice (6.7 mi): expect leads...; want 2 in more
+// ice than on a small pond; windy: ..."): its tail stays on the Heads up line, not a stray row.
+const BIG_ICE_TAIL = /^(want .* than on a small pond|windy: sheets can shift)/;
+
 export function whyLines(reason) {
-  return String(reason || "").split("; ").filter((s) => s.trim()).map(whyLine);
+  const parts = [];
+  for (const raw of String(reason || "").split("; ")) {
+    const p = raw.trim();
+    if (!p) continue;
+    const last = parts.length ? parts[parts.length - 1] : "";
+    if (BIG_ICE_TAIL.test(p) && /^big ice /.test(last)) parts[parts.length - 1] = `${last}. ${cap(p)}`;
+    else parts.push(p);
+  }
+  return parts.map(whyLine);
+}
+
+// For the lake page: the ice rows say what the headline ("Ice about 13 in") already does,
+// so the skate check becomes a short note under it and the rest stay as rows.
+export function whyBlock(reason, hasThickness) {
+  const lines = whyLines(reason);
+  const ice = lines.filter((w) => w.label === "Ice");
+  const rest = lines.filter((w) => w.label !== "Ice");
+  const skate = ice.find((w) => /^Thick enough to skate/.test(w.text));
+  const note = skate ? "Thick enough to skate" : null;
+  // With no thickness in the headline, an "About 1.2 in" row is the only number: keep it.
+  const keep = hasThickness ? ice.filter((w) => w !== skate && !/^About /.test(w.text)) : ice.filter((w) => w !== skate);
+  return { note, rows: [...keep, ...rest] };
 }

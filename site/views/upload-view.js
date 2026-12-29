@@ -3,6 +3,7 @@
 // Below them, a photo of a printed field log page becomes a trip report to check.
 import { shortDate } from "../explore.js";
 import { GRADES, makeReport } from "../icelog.js";
+import { gradePicker } from "../gradepick.js";
 import { readToForm } from "../paperpage.js";
 import { searchLakes } from "../search.js";
 import { measuresBox } from "./measures.js";
@@ -221,12 +222,9 @@ function pageForm(card, { form, why, lakes, today, src, opts, done }) {
       onclick: () => { st.rating = r; if (r !== "skated" && r !== "rough") st.grade = null; draw(); } })));
     gradeBox.replaceChildren();
     if (st.rating === "skated" || st.rating === "rough") {
-      const chips = el("div", { class: "grades" + flag("grade"), role: "radiogroup", "aria-label": "Ice quality grade" });
-      for (const g of GRADES) {
-        chips.append(el("button", { type: "button", class: "grade" + (st.grade === g ? " sel" : ""), role: "radio",
-          "aria-checked": String(st.grade === g), text: g, onclick: () => { st.grade = st.grade === g ? null : g; draw(); } }));
-      }
-      gradeBox.append(el("p", { class: "meta", text: "Grade (optional)" }), chips);
+      const pick = gradePicker(el, { selected: st.grade, label: "Ice quality grade", placeholder: "No grade",
+        onChange: (g) => { st.grade = g; } });
+      gradeBox.append(el("p", { class: "meta", text: "Grade (optional)" }), el("div", { class: flag("grade").trim() }, pick));
     }
     measures.replaceChildren(measuresBox(st, draw, measureFlags(form.unsure)));
     send.disabled = !st.lakeId || !st.rating;
