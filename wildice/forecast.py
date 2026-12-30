@@ -14,7 +14,8 @@ changes only on modelled events (thin ice, new snow, a thaw), first match wins:
 2. freezing: thinner than ice.skate_cm
 3. ice that was open or thin earlier in the forecast and is now skate-thick: snow
    covered if more than snow.cover_cm fell since it formed, thaw-weakened after a
-   thaw, otherwise "new_ice" (skate-thick, no snow on it, not seen yet)
+   thaw, otherwise "new_ice" (skate-thick, no snow on it, not seen yet); on a lake
+   past the water lag's cap (big_lake), unknown instead
 4. snow covered: today snow covered, or more than snow.cover_cm of new snow since today
 5. thaw-weakened: the thaw note's threshold (thaw.weak_cdd) is passed
 6. otherwise today's label carries forward
@@ -39,7 +40,7 @@ import requests
 from wildice.config import Config
 from wildice.geo import longest_span_mi
 from wildice.hazards import lead_note, ridge_note
-from wildice.icemodel import IceRun
+from wildice.icemodel import _LAG_MAX, IceRun, water_lag_days
 from wildice.models import DayWeather, IceState, Label, Lake, ResetKind, SourceUnavailable
 from wildice.weather import (
     BATCH, DAILY_VARS, FORECAST_URL, SOURCE, TIMEZONE, Cell, Point, _get, parse_location, wet_snow,
@@ -236,8 +237,16 @@ def _thaw_dd(seq: Sequence[DayWeather], i: int, since: date | None, cfg: Config)
     return total
 
 
+def big_lake(lake: Lake) -> bool:
+    """Lakes past the size (or depth) the water lag was fitted on: the lag tops out at its
+    cap, and such lakes freeze in patches over weeks (an ice edge the model can't show).
+    Their freeze-up is a rough guess, and new ice on them isn't called skateable."""
+    return water_lag_days(lake.area_acres, lake.depth_m) >= _LAG_MAX
+
+
 def step_forecast(run: IceRun, base_label: str, history: Sequence[DayWeather],
-                  fc: Sequence[DayWeather], cfg: Config, lake: Lake | None = None) -> list[FcDay]:
+                  fc: Sequence[DayWeather], cfg: Config, lake: Lake | None = None,
+                  big: bool = False) -> list[FcDay]:
     """Step a forked run through the forecast days. `run` must stand at the last day of
     `history` (today); it is changed. With `lake`, hazard notes (leads, ridges) are
     worked out for each day too, which is slower: the deterministic run only."""
@@ -264,14 +273,17 @@ def step_forecast(run: IceRun, base_label: str, history: Sequence[DayWeather],
             thin = True
         elif thin:
             label = (Label.SNOW_COVERED.value if run.snow_since_bare_cm > cfg.snow.cover_cm
-                     else THAW if thaw else NEW_ICE)
+                     else THAW if thaw else Label.UNKNOWN.value if big else NEW_ICE)
         elif base_label == Label.SNOW_COVERED.value or new_snow > cfg.snow.cover_cm:
             label = Label.SNOW_COVERED.value
         elif thaw:
             label = THAW
         else:
             label = base_label
-        clearing = run.reset_today is not None and run.reset_today.kind is ResetKind.LIKELY
+        # A thaw, then a freeze, can crust or clear light snow, not a deep pack: only call
+        # it when the modelled snow lying on the ice is light (snow.light_fades_cm).
+        clearing = (run.reset_today is not None and run.reset_today.kind is ResetKind.LIKELY
+                    and run.snow_depth_cm <= cfg.snow.light_fades_cm)
         notes: tuple[str, ...] = ()
         if lake is not None and h >= cfg.ice.open_cm:
             st = run.state()
@@ -286,7 +298,8 @@ def _first(days: Sequence[FcDay], test) -> date | None:
     return next((d.day for d in days if test(d)), None)
 
 
-def summary(today_ice: IceState, base_label: str, det: Sequence[FcDay], cfg: Config) -> dict:
+def summary(today_ice: IceState, base_label: str, det: Sequence[FcDay], cfg: Config,
+            big: bool = False) -> dict:
     """The few dates a lake page leads with, from the deterministic run:
     freeze: first day with ice (if open today); skate: first skate-thick day (if thin
     today); bare_until: last day bare ice holds (if bare today; None if it holds through
@@ -299,6 +312,8 @@ def summary(today_ice: IceState, base_label: str, det: Sequence[FcDay], cfg: Con
     if h < cfg.ice.skate_cm:
         d = _first(det, lambda x: x.ice_cm >= cfg.ice.skate_cm)
         out["skate"] = d.isoformat() if d else None
+    if big and ("freeze" in out or "skate" in out):
+        out["big"] = True  # freeze-up on a lake this size is a rough guess (big_lake)
     if base_label == Label.LIKELY_BLACK_ICE.value and det:
         end = _first(det, lambda x: x.label != base_label)
         if end is not None:
@@ -382,10 +397,11 @@ def forecast_lake(run: IceRun, base_label: str, history: Sequence[DayWeather],
                   lake: Lake, cfg: Config) -> LakeForecast:
     """Deterministic and ensemble forecasts for one lake from its run at today."""
     today = run.state()
-    det = step_forecast(run.fork(), base_label, history, fc, cfg, lake) if fc else []
-    ens_runs = [step_forecast(run.fork(), base_label, history, m, cfg) for m in members if m]
+    big = big_lake(lake)
+    det = step_forecast(run.fork(), base_label, history, fc, cfg, lake, big) if fc else []
+    ens_runs = [step_forecast(run.fork(), base_label, history, m, cfg, big=big) for m in members if m]
     return LakeForecast(det, list(fc), ensemble_stats(ens_runs, cfg) if ens_runs else {},
-                        summary(today, base_label, det, cfg))
+                        summary(today, base_label, det, cfg, big))
 
 
 # --- the log, for scoring forecasts once their days have passed ----------------------

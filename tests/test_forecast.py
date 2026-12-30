@@ -176,3 +176,27 @@ def test_forecast_never_touches_the_run_it_starts_from():
                      LAKE, CFG)
     assert run.state() == before
     assert isinstance(run, IceRun)
+
+
+def test_no_clearing_called_under_a_deep_snow_pack():
+    hist = season(-8.0)
+    hist = [d if i % 5 else day(d.day, -8.0, snow=6.0) for i, d in enumerate(hist)]  # ~70 cm since Oct
+    run = ice_run(hist, CFG, area_acres=120.0)
+    assert run.snow_depth_cm > CFG.snow.light_fades_cm
+    out = fc.step_forecast(run.fork(), Label.SNOW_COVERED.value, hist,
+                           ahead([2.0, 2.0, 2.0, -6.0, -6.0]), CFG)
+    assert not any(d.clearing for d in out)  # a thaw can't clear a pack that deep
+    assert "clearing" not in fc.summary(run.state(), Label.SNOW_COVERED.value, out, CFG)
+
+
+def test_a_huge_lake_gets_no_new_ice_and_a_rough_freeze_up():
+    huge = Lake(id="r1", name="Huge", area_acres=650000.0, road_mi=None, trail_mi=None, lat=59.6,
+                lon=-155.1, interior=None, warning=None)
+    assert fc.big_lake(huge) and not fc.big_lake(LAKE)
+    hist = season(-1.0)
+    run = ice_run(hist, CFG, area_acres=huge.area_acres)
+    f = fc.forecast_lake(run, Label.OPEN_WATER.value, hist, ahead([-12.0] * 16), [ahead([-12.0] * 35)],
+                         huge, CFG)
+    assert fc.NEW_ICE not in {d.label for d in f.det}
+    assert f.ens["p_skate"][-1] == 0.0
+    assert f.summary.get("big") is True and f.summary.get("freeze")
