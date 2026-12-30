@@ -79,8 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     points = cell_points(lake_list)
     session = make_session() if replay is None else None
     snow_cache: dict = {}
-    lines = ["| day | lake | source | measured | model | model − measured | snow on ice |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| day | lake | source | measured | model | model − measured | snow on ice | model snow |",
+             "|---|---|---|---|---|---|---|---|"]
     by_source: dict[str, list[float]] = defaultdict(list)
     skipped = []
     for c in cases(load(OBS), since):
@@ -106,13 +106,14 @@ def main(argv: list[str] | None = None) -> int:
         by_source[c["source"]].append(diff)
         snow = f"{c['snow_cm'] / IN:.0f} in" if c["snow_cm"] is not None else ""
         lines.append(f"| {c['day']} | {lake.name or lake.id} | {c['source']} | {c['measured_cm'] / IN:.1f} in "
-                     f"| {ice.thickness_cm / IN:.1f} in | {diff / IN:+.1f} in | {snow} |")
+                     f"| {ice.thickness_cm / IN:.1f} in | {diff / IN:+.1f} in | {snow} "
+                     f"| {ice.snow_on_ice_cm / IN:.0f} in |")
     summary = ["## Summary", "", f"- **All:** {stats([d for v in by_source.values() for d in v])}"]
     summary += [f"- **{s}:** {stats(v)}" for s, v in sorted(by_source.items())]
     if skipped:
         summary += ["", "Skipped:", ""] + [f"- {s}" for s in skipped]
     text = "\n".join(["# Measured ice vs. the ice model", "",
-                      "> Written by `python -m reference.measured.compare`. Weather-only replay; nothing in the model changed.",
+                      "> Written by `python -m reference.measured.compare`. Weather-only replay of the ice model as it is in config.yaml.",
                       "", *summary, "", "---", "", "## Each lake-day", "", *lines, ""])
     if save_to is not None:
         save_to.write_text(json.dumps(saved, separators=(",", ":")), encoding="utf-8")

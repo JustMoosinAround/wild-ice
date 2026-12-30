@@ -85,6 +85,9 @@ class IceState:
     snow_since_bare_cm: float = 0.0
     last_bare: ResetEvent | None = None
     recent_snow_cm: float = 0.0  # ...the part of it from the last snow.light_fades_days
+    # Modelled depth of the snow lying on the ice (settled, melted, packed), which slows
+    # ice growth when ice.snow_insulation is on. Unlike the counters above it keeps all winter.
+    snow_on_ice_cm: float = 0.0
 
 
 @dataclass(frozen=True)

@@ -15,6 +15,7 @@ _K_ICE = 2.24          # thermal conductivity of ice, W/m/K
 _RHO_ICE = 917.0       # density of ice, kg/m^3
 _LATENT = 334000.0     # latent heat of fusion, J/kg
 _SECONDS_PER_DAY = 86400
+_RHO_WATER = 1000.0    # kg/m^3
 
 # Water temperature trails the air: each day it closes 1/lag of the gap. Fitted on
 # AKTEMP lake loggers (21 fall seasons, 0.2-0.7 C error): lag ~ 17 days for a few
@@ -81,6 +82,39 @@ def ashton_fdd(thickness_cm: float, h: float) -> float:
     return (x * x + 2 * x * _K_ICE / h) * _RHO_ICE * _LATENT / (2 * _K_ICE * _SECONDS_PER_DAY)
 
 
+def snow_conductivity(density: float) -> float:
+    """Thermal conductivity of snow, W/m/K, from its density in kg/m^3 (Sturm et al. 1997,
+    Journal of Glaciology 43(143), the regression over 488 measurements)."""
+    rho = density / 1000.0
+    if rho < 0.156:
+        return 0.023 + 0.234 * rho
+    return 0.138 - 1.01 * rho + 3.233 * rho * rho
+
+
+def grow_under_snow_cm(thickness_cm: float, fdd: float, h: float, snow_cm: float, snow_k: float) -> float:
+    """Ice thickness (cm) after one day of `fdd` freezing degree-days under `snow_cm` of snow.
+    Ashton's formula with the snow as one more layer between the ice and the air: the heat
+    leaving the water passes the ice (x/k_ice), the snow (s/k_snow) and the air (1/H), so
+    x grows by x^2/2 + k_ice (s/k_snow + 1/H) x = k_ice FDD / (rho L) + const.
+    With no snow it is exactly `ashton_thickness_cm`, stepped one day at a time."""
+    if fdd <= 0:
+        return thickness_cm
+    a = _K_ICE * (1.0 / h + (snow_cm / 100) / snow_k)
+    b = 2 * _K_ICE * fdd * _SECONDS_PER_DAY / (_RHO_ICE * _LATENT)
+    x = thickness_cm / 100
+    return max(0.0, (-a + sqrt((a + x) ** 2 + b)) * 100)
+
+
+def snow_ice_cm(thickness_cm: float, swe_mm: float, density: float) -> float:
+    """Snow ice (cm) that forms when the snow is heavy enough to push the ice under water:
+    water floods the snow until the ice floats level again, and the slush freezes
+    (Leppäranta 1983). swe_mm is the snow's weight in kg/m^2."""
+    excess = swe_mm - (_RHO_WATER - _RHO_ICE) * thickness_cm / 100
+    if excess <= 0:
+        return 0.0
+    return excess / (density + _RHO_WATER - _RHO_ICE) * 100
+
+
 def thaw_loss_cm(d: DayWeather, cfg: Config, depth_m: float | None = None) -> float:
     """Ice lost on a thaw day (lakeice.org "Thawed Ice", Ashton's decay method on
     Bilello's Canada/Alaska data): an average 0.69 cm per thaw degree-day C, the fastest
@@ -144,6 +178,9 @@ class IceRun:
         self.snow_log: list[tuple[date, float]] = []  # (day, cm) since the last reset, for snow_age_days
         self.since_bare: list[tuple[date, float]] = []  # snow since last_bare: only proof of bare ice clears it
         self.last_bare: ResetEvent | None = None
+        # The snow lying on the ice, for insulation: its water (kg/m^2) and density (kg/m^3).
+        self.swe = 0.0
+        self.snow_rho = cfg.ice.snow_new_density
         self.last_snow_day: date | None = None
         self.possible: list[ResetEvent] = []
         self.seen_white = False
@@ -185,8 +222,29 @@ class IceRun:
             # decay rate, which is faster than Ashton growth run backwards; a warm day
             # that snowed spends its heat on the snow.
             if cum > 0 and thaw_day:
-                left = ashton_thickness_cm(cum, cfg.ice.ashton_h) - thaw_loss_cm(d, cfg, depth_m)
+                loss = thaw_loss_cm(d, cfg, depth_m)
+                if self.swe > 0:
+                    # the thaw melts the snow on the ice first; only the heat left over
+                    # reaches the ice (with insulation on: snow that slows growth also shields)
+                    can_melt = cfg.ice.snow_melt_mm_per_cdd * d.t_mean
+                    melted = min(self.swe, can_melt)
+                    self.swe -= melted
+                    if cfg.ice.snow_insulation:
+                        loss *= 1.0 - melted / can_melt
+                left = ashton_thickness_cm(cum, cfg.ice.ashton_h) - loss
                 cum = ashton_fdd(left, cfg.ice.ashton_h)
+            elif cum > 0 and d.t_mean < 0 and self.swe > 0 and cfg.ice.snow_insulation:
+                # under snow: grow the ice one day with the snow as an extra layer, then
+                # carry it as the degree-days that would grow that much bare ice
+                ice = grow_under_snow_cm(ashton_thickness_cm(cum, cfg.ice.ashton_h), -d.t_mean,
+                                         cfg.ice.ashton_h, self.snow_depth_cm,
+                                         snow_conductivity(self.snow_rho))
+                if cfg.ice.snow_ice:
+                    flooded = snow_ice_cm(ice, self.swe, self.snow_rho)
+                    if flooded > 0:
+                        ice += flooded
+                        self.swe = max(0.0, self.swe - self.snow_rho * flooded / 100)
+                cum = ashton_fdd(ice, cfg.ice.ashton_h)
             elif d.t_mean < 0 or cum <= 0:
                 cum = max(0.0, cum - d.t_mean)
             water = 0.0
@@ -216,6 +274,7 @@ class IceRun:
             self.snow_log = []
             self.possible = []
             self.seen_white = False
+            self.swe, self.snow_rho = 0.0, cfg.ice.snow_new_density
         elif not frozen and was_caught:
             # full melt: back to open water, nothing left to track
             self.freeze_up = None
@@ -225,6 +284,9 @@ class IceRun:
             self.snow_log = []
             self.possible = []
             self.seen_white = False
+            self.swe, self.snow_rho = 0.0, cfg.ice.snow_new_density
+        elif not frozen:
+            self.swe = 0.0  # skim ice or open water: snow melts in it
 
         if frozen:
             # 2. resets, strongest evidence first
@@ -267,6 +329,7 @@ class IceRun:
 
             if bare:
                 self.since_bare, self.last_bare = [], ResetEvent(d.day, ResetKind.CONFIRMED)
+                self.swe = 0.0  # seen bare from space: no snow left on it
             elif reset_kind is not None and (not by_wind or r.wind_proves_bare):
                 self.since_bare, self.last_bare = [], self.last_reset
 
@@ -281,10 +344,29 @@ class IceRun:
                 self.snow_log = [(dd, cm) for dd, cm in self.snow_log
                                  if (d.day - dd).days < r.snow_age_days]
                 self.snow_cm = sum(cm for _, cm in self.snow_log)
+            self._snow_pack(d, thaw_day)
 
         self.last_day = d.day
         if trace is not None:
             trace.append((d.day, water, thickness))
+
+    def _snow_pack(self, d: DayWeather, thaw_day: bool) -> None:
+        """The snow lying on the ice: new snow lands light and packs down toward the
+        density of wind-packed lake snow. Thaw days melt it (see `step`)."""
+        ic = self.cfg.ice
+        if self.swe > 0:
+            self.snow_rho += (ic.snow_max_density - self.snow_rho) / max(1.0, ic.snow_settle_days)
+        if d.snowfall_cm > 0:
+            new = d.snowfall_cm * ic.snow_keep * ic.snow_new_density / 100
+            depth_m = self.swe / self.snow_rho + new / ic.snow_new_density
+            self.swe += new
+            self.snow_rho = self.swe / depth_m
+        if self.swe <= 0:
+            self.swe, self.snow_rho = 0.0, ic.snow_new_density
+
+    @property
+    def snow_depth_cm(self) -> float:
+        return self.swe / self.snow_rho * 100 if self.swe > 0 else 0.0
 
     @property
     def snow_since_bare_cm(self) -> float:
@@ -305,6 +387,7 @@ class IceRun:
             last_bare=self.last_bare,
             recent_snow_cm=sum(cm for dd, cm in self.since_bare
                                if (self.last_day - dd).days < cfg.snow.light_fades_days),
+            snow_on_ice_cm=self.snow_depth_cm,
         )
 
 
