@@ -55,18 +55,42 @@ export async function myReports(env, request) {
 async function removePhoto(env, photoId) {
   if (!photoId) return;
   const p = await env.DB.prepare("SELECT public_id FROM photos WHERE id = ?").bind(photoId).first();
-  if (p) await deletePhotoBytes(env, p.public_id);
+  if (p) {
+    await deletePhotoBytes(env, p.public_id);
+    await env.DB.prepare("UPDATE lake_edits SET cover = NULL WHERE cover = ?").bind(p.public_id).run();
+  }
   await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(photoId).run();
+}
+
+// A report and everything on it: photo, video, track.
+export async function removeReport(env, r) {
+  await removePhoto(env, r.photo_id);
+  if (r.video) await env.PHOTOS.delete(`video:${r.video}`);
+  await dropTracks(env, "report_id", r.id);
+  await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(r.id).run();
 }
 
 export async function deleteReport(env, request, id) {
   const who = await requireDevice(env, request);
-  const r = await env.DB.prepare("SELECT photo_id, video FROM reports WHERE id = ? AND friend_id = ?").bind(id, who.id).first();
+  const r = await env.DB.prepare("SELECT id, photo_id, video FROM reports WHERE id = ? AND friend_id = ?").bind(id, who.id).first();
   if (!r) throw new HttpError(404, "No such report");
-  await removePhoto(env, r.photo_id);
-  if (r.video) await env.PHOTOS.delete(`video:${r.video}`);
-  await dropTracks(env, "report_id", id);
-  await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(id).run();
+  await removeReport(env, r);
+  return json({ ok: true });
+}
+
+// Take just the photo or the video off a report (mine, or anyone's for the owner); the rest stays.
+export async function deleteReportMedia(env, request, id, kind) {
+  const who = await requireDevice(env, request);
+  const r = await env.DB.prepare("SELECT friend_id, photo_id, video FROM reports WHERE id = ?").bind(id).first();
+  const has = r && (r.friend_id === who.id || who.role === "owner") && (kind === "photo" ? r.photo_id : r.video);
+  if (!has) throw new HttpError(404, `No such ${kind}`);
+  if (kind === "photo") {
+    await env.DB.prepare("UPDATE reports SET photo_id = NULL WHERE id = ?").bind(id).run();
+    await removePhoto(env, r.photo_id);
+  } else {
+    await env.PHOTOS.delete(`video:${r.video}`);
+    await env.DB.prepare("UPDATE reports SET video = NULL WHERE id = ?").bind(id).run();
+  }
   return json({ ok: true });
 }
 

@@ -1,4 +1,4 @@
-// "Why this color?": the daily run's reason ("2+ in of ice (est.); 1 in snow since Dec 17;
+// Why the lake has its color: the daily run's reason ("2+ in of ice (est.); 1 in snow since Dec 17;
 // cracks seen on Nov 22 image; measured 0.2 in new snow at ...") as short labeled lines.
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -25,4 +25,16 @@ export function whyLine(part) {
 
 export function whyLines(reason) {
   return String(reason || "").split("; ").filter((s) => s.trim()).map(whyLine);
+}
+
+// The lake page's facts, under its headline ice estimate. The Ice line repeats that
+// estimate, so with a headline it goes, leaving only whether it's thick enough to skate.
+// The big-lake "want 2 in more" line isn't shown (owner, Dec 2026).
+export function lakeFacts(reason, hasEstimate) {
+  const lines = whyLines(reason).filter((w) => !/^Want .* ice/.test(w.text));
+  return {
+    enough: lines.some((w) => w.label === "Ice" && w.text.startsWith("Thick enough")),
+    facts: lines.filter((w) => w.label !== "Heads up" && !(hasEstimate && w.label === "Ice")),
+    headsUp: lines.filter((w) => w.label === "Heads up").map((w) => w.text),
+  };
 }

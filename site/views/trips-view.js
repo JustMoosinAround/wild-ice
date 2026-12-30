@@ -15,7 +15,7 @@ function el(tag, props = {}, ...kids) {
 
 
 // opts: {lakeName(id), openLake(id) | null, photoUrl(publicId), videoUrl(publicId), avatar(r) -> Node,
-//        canKudos: bool, onKudos(r) -> Promise<{kudos, gave_kudos} | null>}
+//        canDelete(r) -> bool, onDelete(r, card), onDeleteMedia(r, "photo" | "video", nodes), canKudos: bool, onKudos(r) -> Promise<{kudos, gave_kudos} | null>}
 // A member's name; a link to their skater page when there is one.
 export function skaterName(name, who, openSkater) {
   if (!who || !openSkater) return el("b", { text: name || "A skater" });
@@ -52,10 +52,18 @@ export function tripCard(r, opts) {
     kudos.classList.toggle("on", r.gave_kudos);
     kudos.setAttribute("aria-pressed", String(r.gave_kudos));
   });
+  const mayDelete = !!opts.canDelete?.(r);
+  const del = (text, onclick) => el("button", { type: "button", class: "owner-btn", text, onclick });
+  const delMedia = (kind, node) => {
+    if (!node || !mayDelete) return null;
+    const b = del(`Delete ${kind}`, () => opts.onDeleteMedia(r, kind, [node, b]));
+    return b;
+  };
   const li = el("li", { class: "trip" }, head,
     facts,
-    r.story ? el("p", { class: "trip-story", text: r.story }) : null, video, img, kudos,
-    opts.onDelete ? el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: () => opts.onDelete(r, li) }) : null);
+    r.story ? el("p", { class: "trip-story", text: r.story }) : null, video, img,
+    el("div", { class: "trip-actions" }, kudos, delMedia("video", video), delMedia("photo", img),
+      mayDelete ? del("Delete report", () => opts.onDelete(r, li)) : null));
   return li;
 }
 

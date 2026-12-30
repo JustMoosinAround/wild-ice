@@ -22,14 +22,14 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
-  GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
+  GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, setDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadLatest, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
 import { fcDay, forecastLines, laterLine, oddsStrip } from "./iceforecast.js";
 import { webcamsFor } from "./webcams.js";
-import { whyLines } from "./why.js";
+import { lakeFacts } from "./why.js";
 import { LAND, addPrivate, landKinds } from "./private.js";
 import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
@@ -920,10 +920,10 @@ function zoomTo(id) {
   }
 }
 
-// "Where is it": a small live map of the lake in its surroundings (zoomed out to show
-// roads and towns), with Directions.
+// A small live map of the lake in its surroundings (zoomed out to show roads and towns),
+// under a row of links: any passed in, then Directions.
 let miniMap = null;
-function locator(id, d) {
+function locator(id, d, links = []) {
   const rec = layers.get(id);
   const f = rec?.feature || features.find((x) => x.properties.id === id);
   const p = f?.properties || {};
@@ -931,10 +931,9 @@ function locator(id, d) {
   const mount = el("div", { class: "mini-map", role: "region", "aria-label": `Map of ${d.name || "the lake"}` });
   const where = f?.geometry ? L.geoJSON(f).getBounds().getCenter() : L.latLng(p.lat, p.lon);
   const box = el("section", { class: "locator" },
-    el("div", { class: "row-head" }, el("h4", { text: "Where it is" }),
-      el("span", { class: "locator-links" },
-        el("a", { class: "linkish", target: "_blank", rel: "noopener",
-          href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" }))),
+    el("div", { class: "locator-links" }, ...links,
+      el("a", { class: "linkish directions", target: "_blank", rel: "noopener",
+        href: `https://www.google.com/maps/dir/?api=1&destination=${where.lat.toFixed(5)},${where.lng.toFixed(5)}`, text: "Directions ↗" })),
     mount);
   // Leaflet needs the box in the page and sized: build it on the next frame.
   requestAnimationFrame(async () => {
@@ -999,7 +998,7 @@ function openLake(id, zoom) {
   if (zoom || document.body.classList.contains("side-open")) zoomTo(id);
 }
 
-// From the Report tab: the lake's page, scrolled to its grade buttons (they sit below
+// From the Report tab: the lake's page, scrolled to its grade picker (they sit below
 // the photo, the ice line and the map). The graph and photos load after, pushing them
 // down, so keep them in view for a moment, unless the skater scrolls first.
 function reportOn(id) {
@@ -1008,7 +1007,7 @@ function reportOn(id) {
   if (!box) return;
   const keep = () => box.scrollIntoView({ block: "center" });
   keep();
-  box.querySelector("button")?.focus({ preventScroll: true });
+  box.querySelector("select, button")?.focus({ preventScroll: true });
   const ro = new ResizeObserver(keep);
   for (const c of panel.children) ro.observe(c);
   const stop = () => { ro.disconnect(); panel.removeEventListener("wheel", stop); panel.removeEventListener("touchstart", stop); };
@@ -1081,22 +1080,36 @@ function reportSection(id) {
   box.append(el("p", { class: "report-head", text: mine
     ? "You logged " + reportSummary(mine) + " today. Changed?"
     : "How's the ice? Pick a grade." }),
-    gradeChips(mine && mine.grade, (g) => startReport(id, g)),
+    gradePicker(mine && mine.grade, (g) => startReport(id, g), "Log grade"),
     el("button", { type: "button", class: "linkish grade-help", text: "What do the grades mean?", onclick: showGradeGuide }),
         el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
 }
 
-// A+ ... F-, one row per letter. Every report has a grade.
-function gradeChips(selected, onPick) {
-  const chips = el("div", { class: "grades by-letter", role: "radiogroup", "aria-label": "Ice grade" });
-  for (const g of GRADES) {
-    chips.append(el("button", {
-      type: "button", class: "grade" + (selected === g ? " sel" : ""), role: "radio",
-      "aria-checked": String(selected === g), text: g, onclick: () => onPick(g),
-    }));
-  }
-  return chips;
+// A to F in a dropdown, with + and - beside it (tap again to clear). Every report has a
+// grade. With `submit`, a button of that name picks it; without, each change does.
+function gradePicker(selected, onPick, submit) {
+  let letter = selected ? selected[0] : "", mod = selected ? selected.slice(1) : "";
+  const sel = el("select", { class: "grade-sel", "aria-label": "Ice grade" },
+    el("option", { value: "", text: "Grade", disabled: "" }),
+    ...GRADE_GUIDE.map(([g]) => el("option", { value: g, text: g })));
+  const mods = [["+", "Plus"], ["-", "Minus"]].map(([m, name]) => el("button", { type: "button", class: "grade",
+    "aria-label": name, text: m === "-" ? "−" : m, onclick: () => { mod = mod === m ? "" : m; changed(); } }));
+  const send = submit ? el("button", { type: "button", class: "act on", onclick: () => onPick(letter + mod) }) : null;
+  const draw = () => {
+    sel.value = letter;
+    mods.forEach((b, i) => {
+      const on = mod === "+-"[i];
+      b.disabled = !letter;
+      b.classList.toggle("sel", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (send) { send.disabled = !letter; send.textContent = letter ? `${submit} ${letter}${mod.replace("-", "−")}` : submit; }
+  };
+  const changed = () => { draw(); if (!submit) onPick(letter + mod); };
+  sel.addEventListener("change", () => { letter = sel.value; changed(); });
+  draw();
+  return el("div", { class: "grade-pick", role: "group", "aria-label": "Ice grade" }, sel, ...mods, send);
 }
 
 // Hazards seen on the ice, any number, alongside the grade.
@@ -1132,7 +1145,7 @@ function showGradeGuide() {
 // Grade, hazards, note, photo and location for the pending report.
 function detailsForm(id, p) {
   const form = el("form", { class: "details" });
-  form.append(gradeChips(p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
+  form.append(gradePicker(p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
     el("p", { class: "meta", text: "Hazards (optional)" }),
     hazardToggles(p.hazards, (k) => {
       p.hazards = p.hazards.includes(k) ? p.hazards.filter((h) => h !== k) : [...p.hazards, k];
@@ -1581,6 +1594,25 @@ function ownerAddSpot(latlng) {
   name.focus();
 }
 
+// A report with its photo, video and track: my own, or anyone's for the owner.
+async function deleteTrip(r, node) {
+  const extras = [r.photo && "photo", r.video && "video", r.track_minutes && "track"].filter(Boolean);
+  const what = `${r.own ? "your" : `${r.name || "this skater"}'s`} report${extras.length ? ` and its ${extras.join(", ")}` : ""}`;
+  if (!confirm(`Delete ${what}? This can't be undone.`)) return;
+  const res = r.own ? await account.deleteReport(r.id, ICELOG)
+    : await ownerCall(`/api/review/reports/${encodeURIComponent(r.id)}`, { ...ICELOG, method: "POST", body: { action: "remove" } }).catch(() => null);
+  if (res?.status === 200) node.remove(); else showMsg(res?.data?.error || "Couldn't delete, try again");
+}
+
+// Only the photo or the video: the rest of the report stays.
+async function deleteTripMedia(r, kind, nodes) {
+  if (!confirm(`Delete this ${kind}? The report stays. This can't be undone.`)) return;
+  const res = await account.deleteMedia(r.id, kind, ICELOG);
+  if (res.status !== 200) { showMsg(res.data.error || "Couldn't delete, try again"); return; }
+  r[kind] = null;
+  for (const n of nodes) n.remove();
+}
+
 // Shared options for trip report cards (feed and lake pages).
 function tripOpts(withLake) {
   return {
@@ -1593,7 +1625,10 @@ function tripOpts(withLake) {
     onKudos: (r) => giveKudos(r.id, ICELOG),
     openSkater: (who) => { location.hash = "#skater=" + who; },
     onGrade: showGradeGuide,
-    onDelete: isOwner() ? (r, node) => ownerDelete(`/api/review/reports/${encodeURIComponent(r.id)}`, "trip report", node) : null,
+    // My own reports on any phone I'm signed in on; the owner can remove anyone's.
+    canDelete: (r) => r.own || isOwner(),
+    onDelete: deleteTrip,
+    onDeleteMedia: deleteTripMedia,
   };
 }
 
@@ -1847,6 +1882,57 @@ function renderMaintained(id, d) {
   panel.hidden = false;
 }
 
+// Under the lake's name: the estimated ice, what the forecast is based on, size and depth,
+// then the links and the small map.
+function lakeSummary(id, d, props) {
+  const out = [];
+  // Marshes and rivers have no ice model.
+  const model = !(d.kind === "marsh" || d.kind === "river");
+  const hasEstimate = model && typeof d.thickness_cm === "number";
+  const { enough, facts, headsUp } = lakeFacts(model ? d.reason : null, hasEstimate);
+  const rows = facts.map((w) => [w.label, w.text]);
+  // What we last saw and when, unless it's the satellite's look and that has its own row.
+  const seen = evidenceLine(d, status.run_date).text;
+  if (seen === "No reports yet") rows.push(["Skaters", seen]);
+  else if (!(/^(Satellite|No clear image)/.test(seen) && facts.some((w) => w.label === "Satellite"))) rows.push(["Last seen", seen]);
+  // An averaged area's acres and depth are its typical lake's: its own note says what it covers.
+  const size = props.kind === "lakes" ? [] : [
+    props.area_acres ? Math.round(props.area_acres).toLocaleString() + " ac" : null,
+    props.depth_m ? Math.round(props.depth_m * 3.281) + " ft deep" : null].filter(Boolean);
+  if (size.length) rows.push(["Size", size.join(" · ")]);
+  const card = el("section", { class: "lake-facts", "aria-label": "Ice summary" });
+  if (hasEstimate) {
+    const ice = d.thickness_cm > 0;
+    card.append(el("div", { class: "ice-now" },
+      el("b", { text: ice ? `${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet" }),
+      ice ? el("span", { text: "Estimated ice" + (enough ? ", thick enough to skate" : "") }) : null));
+  }
+  card.append(el("dl", {}, ...rows.map(([label, text]) => el("div", {}, el("dt", { text: label }), el("dd", { text })))));
+  for (const text of headsUp) card.append(el("p", { class: "heads-up", text }));
+  out.push(card);
+  if (props.kind === "lakes" && props.warning && !d.warning) out.push(el("p", { class: "meta", text: props.warning }));
+
+  const links = [];
+  if (typeof d.browser_url === "string" && d.browser_url.startsWith("https://")) {
+    links.push(el("a", { class: "linkish", href: d.browser_url, target: "_blank", rel: "noopener", text: "Copernicus ↗" }));
+  }
+  // Turn this lake's colored fill off to see the map under it (outline stays).
+  if (layers.get(id)?.outlines?.length) {
+    const shade = el("button", { type: "button", class: "linkish shade-toggle", "aria-pressed": String(!unshaded.has(id)),
+      text: unshaded.has(id) ? "Show shading" : "Hide shading" });
+    shade.onclick = () => {
+      toggleShade(id);
+      shade.textContent = unshaded.has(id) ? "Show shading" : "Hide shading";
+      shade.setAttribute("aria-pressed", String(!unshaded.has(id)));
+    };
+    links.push(shade);
+  }
+  const loc = locator(id, d, links);
+  if (loc) out.push(loc);
+  else if (links.length) out.push(el("div", { class: "locator-links" }, ...links));
+  return out;
+}
+
 function renderPanel(id, statusText) {
   currentId = id;
   const d = info(id);
@@ -1860,44 +1946,10 @@ function renderPanel(id, statusText) {
   const props = (layers.get(id) || {}).feature?.properties || {};
   // Maintained lakes (Westchester, Cheney...): the Muni's own status and measured depth first.
   if (d.muni) { const m = muniLine(d.muni, todayLocal()); panel.append(muniBox(m.text, m.tone, m.stale)); }
-  // The number a skater needs first: the estimated ice, and why the lake has its color.
-  // Marshes and rivers have no ice model.
-  if (!(d.kind === "marsh" || d.kind === "river") && (typeof d.thickness_cm === "number" || d.reason)) {
-    const ice = typeof d.thickness_cm === "number"
-      ? (d.thickness_cm > 0 ? `Ice about ${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet") : null;
-    const line = el("div", { class: "ice-line" });
-    if (ice) line.append(el("b", { text: ice }));
-    if (d.reason) line.append(el("details", { class: "why" }, el("summary", { text: "Why this color?" }),
-      el("dl", { class: "why-list" }, ...whyLines(d.reason).flatMap((w) => [el("dt", { text: w.label }), el("dd", { text: w.text })]))));
-    panel.append(line);
-  }
-  {
-    // What we last saw and when, then size and depth.
-    let size = evidenceLine(d, status.run_date).text;
-    // An averaged area's acres and depth are its typical lake's: its own note says what it covers.
-    if (props.area_acres && props.kind !== "lakes") size += " · " + Math.round(props.area_acres).toLocaleString() + " ac";
-    if (props.depth_m && props.kind !== "lakes") size += " · " + Math.round(props.depth_m * 3.281) + " ft deep";
-    const sat = typeof d.browser_url === "string" && d.browser_url.startsWith("https://")
-      ? el("a", { class: "cop", href: d.browser_url, target: "_blank", rel: "noopener", text: "Copernicus ↗" }) : null;
-    panel.append(el("p", { class: "meta size-line" }, size ? document.createTextNode(size) : null, sat));
-    if (props.kind === "lakes" && props.warning && !d.warning) panel.append(el("p", { class: "meta", text: props.warning }));
-    // Turn this lake's colored fill off to see the map under it (outline stays).
-    if (layers.get(id)?.outlines?.length) {
-      const shade = el("button", { type: "button", class: "linkish shade-toggle", "aria-pressed": String(!unshaded.has(id)),
-        text: unshaded.has(id) ? "Show shading" : "Hide shading" });
-      shade.onclick = () => {
-        toggleShade(id);
-        shade.textContent = unshaded.has(id) ? "Show shading" : "Hide shading";
-        shade.setAttribute("aria-pressed", String(!unshaded.has(id)));
-      };
-      panel.append(shade);
-    }
-    const loc = locator(id, d);
-    if (loc) panel.append(loc);
-  }
+  panel.append(...lakeSummary(id, d, props));
   if (d.land_permits) panel.append(...d.land_permits.map(permitNote));
   if (d.awaiting) panel.append(el("p", { class: "warn", text: "New on the map: its first forecast comes with the next daily run (each morning)." }));
-  // The feed's post box, for this lake: joined skaters jump to the grade buttons below.
+  // The feed's post box, for this lake: joined skaters jump to the grade picker below.
   if (!VIEW_ONLY && WORKER_URL) {
     panel.append(el("button", { type: "button", class: "post-box", onclick: () => (canLog() ? reportOn(id) : showTab("report")) },
       el("span", { text: `What's the ice like at ${d.name || "this lake"}?` }), el("b", { text: "Post" })));
@@ -2441,6 +2493,8 @@ function renderTab() {
       replies: WORKER_URL ? { list: (t) => replies.list(ICELOG, t), post: (t, text) => replies.post(ICELOG, t, text),
         hide: (id) => replies.hide(ICELOG, id) } : null,
       canReply: !!getDevice(store), canHide: isOwner(),
+      onDeletePhoto: isOwner() ? (id, node) => ownerDelete(`/api/owner/photos/${encodeURIComponent(id)}`, "photo", node) : null,
+      onDeleteComment: isOwner() ? (id, node) => ownerDelete(`/api/owner/comments/${encodeURIComponent(id)}`, "comment", node) : null,
     });
     home.setArea(viewArea());
   } else if (tab === "forum") {
@@ -2615,7 +2669,11 @@ async function paintMe() {
   let avatar = null;
   if (d && WORKER_URL) {
     const r = await account.me(ICELOG).catch(() => null);
-    if (r && r.status === 200) avatar = r.data.avatar;
+    if (r && r.status === 200) {
+      avatar = r.data.avatar;
+      // A phone that signed in before its account became the owner's still has the old role saved.
+      if (r.data.role && r.data.role !== d.role) setDevice(store, { ...d, role: r.data.role });
+    }
   }
   // Logged out: a person outline, not "?", which reads as help.
   if (d) btn.replaceChildren(avatarEl(avatarUrl(WORKER_URL, avatar), d.name, 28));

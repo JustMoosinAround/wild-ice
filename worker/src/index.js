@@ -20,7 +20,7 @@ import { resolveLink } from "./links.js";
 import { forgot, login, loginInfo, ownerReset, reset, setLogin, signup } from "./login.js";
 import { stravaActivities, stravaConnect, stravaDisconnect, stravaPoints, stravaStatus } from "./strava.js";
 import { deleteSaved, getSaved, getSkated, postSaved } from "./saved.js";
-import { deleteMe, deleteMyDevice, deleteReport, getAvatar, myDevices, myExport, myInvite, myReports,
+import { deleteMe, deleteMyDevice, deleteReport, deleteReportMedia, getAvatar, myDevices, myExport, myInvite, myReports,
   postMyPhoto, putMe } from "./account.js";
 
 const ROUTES = [
@@ -99,6 +99,7 @@ const ROUTES = [
   ["GET", /^\/api\/avatars\/([\w-]+)$/, getAvatar],
   ["GET", /^\/api\/me\/reports$/, myReports],
   ["DELETE", /^\/api\/reports\/([\w-]+)$/, deleteReport],
+  ["DELETE", /^\/api\/reports\/([\w-]+)\/(photo|video)$/, deleteReportMedia],
   ["GET", /^\/api\/me\/devices$/, myDevices],
   ["DELETE", /^\/api\/me\/devices\/([\w-]+)$/, deleteMyDevice],
   ["POST", /^\/api\/me\/invite$/, myInvite],

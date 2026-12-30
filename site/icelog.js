@@ -578,6 +578,7 @@ export const account = {
   photo: (jpegBase64, opts) => mine("/api/me/photo", opts, "POST", { photo: jpegBase64 }),
   reports: (opts) => mine("/api/me/reports", opts),
   deleteReport: (id, opts) => mine(`/api/reports/${encodeURIComponent(id)}`, opts, "DELETE"),
+  deleteMedia: (id, kind, opts) => mine(`/api/reports/${encodeURIComponent(id)}/${kind}`, opts, "DELETE"), // "photo" | "video"
   devices: (opts) => mine("/api/me/devices", opts),
   async signOut(device, opts) {
     const r = await mine(`/api/me/devices/${encodeURIComponent(device.id)}`, opts, "DELETE");
