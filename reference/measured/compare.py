@@ -1,14 +1,18 @@
 """Compare the ice model's thickness with measured thickness. Walled off.
 
-    python -m reference.measured.compare [--since YYYY-MM-DD]
+    python -m reference.measured.compare [--since YYYY-MM-DD] [--save-weather FILE] [--weather FILE]
 
 For each lake-day in observations.yaml (several holes or sites the same day are averaged
 per source), replays the season's weather as the daily run sees it (archive weather, wet
 snow, measured snow) and runs the ice model to that day. Weather only: thickness doesn't
 use satellite looks. Prints a table and writes REPORT.md. Nothing changes in the model.
+
+--save-weather writes each case's replayed weather to a JSON file; --weather replays from
+that file instead of fetching, so a model change can be checked offline on the same weather.
 """
 from __future__ import annotations
 
+import json
 import sys
 from collections import defaultdict
 from datetime import date
@@ -18,7 +22,7 @@ from wildice.backtest import season_weather
 from wildice.catalog import load_catalog
 from wildice.config import load_config
 from wildice.icemodel import run_ice_model
-from wildice.models import SourceUnavailable
+from wildice.models import DayWeather, SourceUnavailable
 from wildice.weather import cell_points, make_session
 
 from reference.measured.fetch import OBS, load
@@ -44,6 +48,14 @@ def cases(rows: list[dict], since: date | None) -> list[dict]:
     return out
 
 
+def _wx_rows(wx: list[DayWeather]) -> list[list]:
+    return [[d.day.isoformat(), d.t_min, d.t_max, d.t_mean, d.snowfall_cm, d.rain_mm, d.gust_kmh] for d in wx]
+
+
+def _wx_days(rows: list[list]) -> list[DayWeather]:
+    return [DayWeather(date.fromisoformat(r[0]), *r[1:]) for r in rows]
+
+
 def stats(diffs: list[float]) -> str:
     if not diffs:
         return "n=0"
@@ -55,12 +67,17 @@ def stats(diffs: list[float]) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     since = date.fromisoformat(args[args.index("--since") + 1]) if "--since" in args else None
+    save_to = Path(args[args.index("--save-weather") + 1]) if "--save-weather" in args else None
+    saved: dict = {}
+    replay = None
+    if "--weather" in args:
+        replay = json.loads(Path(args[args.index("--weather") + 1]).read_text(encoding="utf-8"))
     root = Path.cwd()
     cfg = load_config(root / "config.yaml")
     lake_list = load_catalog(root / "site" / "data" / "lakes.geojson")
     lakes = {l.id: l for l in lake_list}
     points = cell_points(lake_list)
-    session = make_session()
+    session = make_session() if replay is None else None
     snow_cache: dict = {}
     lines = ["| day | lake | source | measured | model | model − measured | snow on ice |",
              "|---|---|---|---|---|---|---|"]
@@ -71,11 +88,19 @@ def main(argv: list[str] | None = None) -> int:
         if lake is None:
             skipped.append(f"{c['lake_id']} {c['day']}: not in the catalog")
             continue
-        try:
-            wx = season_weather(lake, c["day"], cfg, session, points, snow_cache)
-        except SourceUnavailable as exc:
-            skipped.append(f"{lake.name or lake.id} {c['day']}: {exc}")
-            continue
+        key = f"{lake.id}|{c['day']}"
+        if replay is not None:
+            if key not in replay:
+                skipped.append(f"{lake.name or lake.id} {c['day']}: not in the saved weather")
+                continue
+            wx = _wx_days(replay[key])
+        else:
+            try:
+                wx = season_weather(lake, c["day"], cfg, session, points, snow_cache)
+            except SourceUnavailable as exc:
+                skipped.append(f"{lake.name or lake.id} {c['day']}: {exc}")
+                continue
+        saved[key] = _wx_rows(wx)
         ice = run_ice_model(wx, cfg, area_acres=lake.area_acres, depth_m=lake.depth_m)
         diff = ice.thickness_cm - c["measured_cm"]
         by_source[c["source"]].append(diff)
@@ -89,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
     text = "\n".join(["# Measured ice vs. the ice model", "",
                       "> Written by `python -m reference.measured.compare`. Weather-only replay; nothing in the model changed.",
                       "", *summary, "", "---", "", "## Each lake-day", "", *lines, ""])
+    if save_to is not None:
+        save_to.write_text(json.dumps(saved, separators=(",", ":")), encoding="utf-8")
     REPORT.write_text(text, encoding="utf-8", newline="\n")
     print(text)
     return 0
