@@ -1456,9 +1456,9 @@
     "mixed": false
   },
   "w217233548": {
-    "day": "2026-11-05",
-    "black": 0.0,
-    "grey": 1.0,
+    "day": "2026-11-22",
+    "black": 0.997,
+    "grey": 0.003,
     "white": 0.0,
     "mixed": false
   },
@@ -4519,6 +4519,146 @@
     "black": 0.129,
     "grey": 0.845,
     "white": 0.026,
+    "mixed": false
+  },
+  "w108513989": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w108514001": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "r1540746": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w108514009": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w108514018": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w108514020": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w108514034": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "r1540748": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w162258040": {
+    "day": "2026-11-22",
+    "black": 0.0,
+    "grey": 1.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w203967831": {
+    "day": "2026-11-02",
+    "black": 0.905,
+    "grey": 0.095,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w203968114": {
+    "day": "2026-11-02",
+    "black": 0.907,
+    "grey": 0.093,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w371867591": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w392543325": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w491702516": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w510550710": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w677052734": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w677354408": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w806082964": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
+    "mixed": false
+  },
+  "r11620990": {
+    "day": "2026-11-22",
+    "black": 0.914,
+    "grey": 0.086,
+    "white": 0.0,
+    "mixed": false
+  },
+  "w890825788": {
+    "day": "2026-11-02",
+    "black": 1.0,
+    "grey": 0.0,
+    "white": 0.0,
     "mixed": false
   }
 }
