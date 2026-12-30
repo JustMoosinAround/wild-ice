@@ -4,10 +4,10 @@
 
 ## Summary
 
-- **All:** n=138, model minus measured: mean +14.1 in, typical miss 15.2 in
+- **All:** n=151, model minus measured: mean +14.3 in, typical miss 15.4 in
 - **dot:** n=1, model minus measured: mean +1.7 in, typical miss 1.7 in
 - **muni:** n=4, model minus measured: mean +4.1 in, typical miss 4.1 in
-- **nws:** n=133, model minus measured: mean +14.5 in, typical miss 15.6 in
+- **nws:** n=146, model minus measured: mean +14.6 in, typical miss 15.8 in
 
 ---
 
@@ -22,6 +22,7 @@
 | 2019-10-30 | Smith Lake | nws | 4.7 in | 0.3 in | -4.4 in | 0 in |
 | 2019-11-12 | Smith Lake | nws | 10.2 in | 10.0 in | -0.2 in | 1 in |
 | 2019-11-22 | Smith Lake | nws | 10.4 in | 16.7 in | +6.3 in | 4 in |
+| 2019-12-12 | Big Lake | nws | 17.3 in | 30.6 in | +13.3 in | 10 in |
 | 2019-12-17 | Smith Lake | nws | 11.9 in | 26.7 in | +14.8 in | 8 in |
 | 2020-01-12 | Smith Lake | nws | 14.8 in | 43.6 in | +28.8 in | 11 in |
 | 2020-02-17 | Smith Lake | nws | 17.8 in | 57.8 in | +40.0 in | 15 in |
@@ -30,16 +31,22 @@
 | 2020-10-18 | Smith Lake | nws | 5.4 in | 4.8 in | -0.6 in | 0 in |
 | 2020-10-19 | Smith Lake | nws | 5.5 in | 5.4 in | -0.2 in | 1 in |
 | 2020-11-12 | Smith Lake | nws | 9.7 in | 16.7 in | +7.0 in | 13 in |
+| 2020-11-30 | Big Lake | nws | 22.6 in | 29.1 in | +6.5 in | 4 in |
 | 2020-12-08 | Smith Lake | nws | 15.1 in | 29.3 in | +14.2 in | 4 in |
+| 2020-12-29 | Big Lake | nws | 26.9 in | 41.9 in | +15.0 in | 9 in |
 | 2021-01-09 | Sand Lake | nws | 17.0 in | 25.0 in | +8.0 in |  |
 | 2021-01-09 | Delong Lake | nws | 15.2 in | 25.0 in | +9.8 in |  |
 | 2021-01-09 | Taku Lake | nws | 15.6 in | 26.9 in | +11.3 in |  |
 | 2021-01-09 | Smith Lake | nws | 19.6 in | 41.6 in | +22.0 in | 7 in |
+| 2021-01-29 | Big Lake | nws | 28.3 in | 52.6 in | +24.3 in | 10 in |
 | 2021-02-08 | Smith Lake | nws | 23.5 in | 51.3 in | +27.7 in | 12 in |
+| 2021-02-26 | Big Lake | nws | 31.0 in | 64.3 in | +33.3 in | 10 in |
 | 2021-02-26 | Smith Lake | nws | 24.9 in | 57.2 in | +32.3 in | 16 in |
+| 2021-03-25 | Big Lake | nws | 32.2 in | 71.3 in | +39.1 in | 11 in |
 | 2021-04-09 | Smith Lake | nws | 28.2 in | 65.3 in | +37.1 in | 27 in |
 | 2021-10-01 | Smith Lake | nws | 0.4 in | 0.0 in | -0.4 in | 0 in |
 | 2021-10-29 | Smith Lake | nws | 4.7 in | 5.1 in | +0.4 in | 1 in |
+| 2021-11-04 | Big Lake | nws | 5.5 in | 0.0 in | -5.5 in | 3 in |
 | 2021-11-12 | Smith Lake | nws | 6.8 in | 10.1 in | +3.2 in | 4 in |
 | 2021-11-30 | w461630526 | nws | 14.4 in | 22.6 in | +8.2 in | 4 in |
 | 2021-12-01 | Westchester Lagoon | nws | 10.0 in | 20.7 in | +10.7 in |  |
@@ -61,7 +68,9 @@
 | 2022-02-14 | Smith Lake | nws | 25.7 in | 55.5 in | +29.8 in | 19 in |
 | 2022-02-21 | Shirley Lake | nws | 34.2 in | 49.6 in | +15.4 in | 5 in |
 | 2022-03-01 | w461630526 | nws | 30.2 in | 44.6 in | +14.4 in | 6 in |
+| 2022-03-22 | Big Lake | nws | 39.4 in | 70.2 in | +30.8 in | 44 in |
 | 2022-03-31 | w461630526 | nws | 32.3 in | 46.5 in | +14.2 in | 5 in |
+| 2022-04-15 | Big Lake | nws | 51.2 in | 73.3 in | +22.1 in | 20 in |
 | 2022-05-01 | w461630526 | nws | 25.1 in | 34.8 in | +9.7 in | 0 in |
 | 2022-11-01 | Smith Lake | nws | 6.2 in | 9.8 in | +3.6 in | 2 in |
 | 2022-11-10 | Big Trail Lake | nws | 11.4 in | 15.1 in | +3.7 in | 0 in |
@@ -83,6 +92,7 @@
 | 2024-12-30 | r8713695 | nws | 15.0 in | 39.0 in | +24.0 in |  |
 | 2024-12-30 | Smith Lake | nws | 16.0 in | 40.2 in | +24.2 in |  |
 | 2025-01-02 | Lake Spenard | nws | 18.0 in | 17.1 in | -0.9 in |  |
+| 2025-01-03 | r4436387 | nws | 15.0 in | 22.0 in | +7.0 in |  |
 | 2025-01-29 | Cottonwood Lake | nws | 18.0 in | 12.0 in | -6.0 in |  |
 | 2025-01-31 | Lake Spenard | nws | 20.0 in | 12.0 in | -8.0 in |  |
 | 2025-02-05 | Birch Lake | nws | 20.0 in | 39.7 in | +19.7 in |  |
@@ -97,11 +107,14 @@
 | 2025-02-28 | r8713695 | nws | 30.0 in | 50.9 in | +20.9 in |  |
 | 2025-02-28 | Smith Lake | nws | 22.0 in | 52.0 in | +30.0 in |  |
 | 2025-03-05 | Lake Spenard | nws | 25.0 in | 16.3 in | -8.7 in |  |
+| 2025-03-20 | Healy Lake | nws | 33.9 in | 42.9 in | +9.0 in |  |
+| 2025-03-21 | Harding Lake | nws | 29.9 in | 44.7 in | +14.9 in | 4 in |
 | 2025-04-01 | Birch Lake | nws | 30.0 in | 48.5 in | +18.5 in |  |
 | 2025-04-01 | Olnes Pond | nws | 23.0 in | 54.3 in | +31.3 in |  |
 | 2025-04-01 | r8713695 | nws | 35.0 in | 54.9 in | +19.9 in |  |
 | 2025-04-01 | Cottonwood Lake | nws | 19.0 in | 4.8 in | -14.2 in |  |
 | 2025-04-02 | Smith Lake | nws | 23.0 in | 56.1 in | +33.1 in |  |
+| 2025-04-09 | Nunavakanukakslak Lake | nws | 35.0 in | 34.5 in | -0.5 in |  |
 | 2025-10-31 | Olnes Pond | nws | 1.0 in | 3.8 in | +2.9 in |  |
 | 2025-10-31 | r8713695 | nws | 3.0 in | 3.2 in | +0.2 in |  |
 | 2025-10-31 | Smith Lake | nws | 3.0 in | 4.0 in | +1.0 in |  |
