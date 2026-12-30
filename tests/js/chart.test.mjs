@@ -22,3 +22,14 @@ test("graph shows US units: °C to °F and cm to inches, one decimal", async () 
   assert.deepEqual([s.t_min[0], s.t_max[0], s.t_mean[0], s.water_c[0], s.ice_cm[0], s.snow_cm[0]], [14, 32, 23, 32, 4, 1]);
   assert.deepEqual(s.day, ["2026-12-01"]);
 });
+
+test("a tap near a graph marker opens that marker's day, otherwise the nearest day", async () => {
+  const { nearestDay } = await import("../../site/chart.js");
+  const x = (i) => 10 * i; // day i at x = 10 i
+  assert.equal(nearestDay(41, 30, x), 4);
+  assert.equal(nearestDay(41, 30, x, [6], 22), 6); // marker 19 units away: within reach
+  assert.equal(nearestDay(41, 30, x, [9], 22), 4); // marker 49 units away: too far
+  assert.equal(nearestDay(41, 30, x, [2, 5], 22), 5); // the closer marker wins
+  assert.equal(nearestDay(-50, 30, x), 0);
+  assert.equal(nearestDay(9999, 30, x), 29);
+});
