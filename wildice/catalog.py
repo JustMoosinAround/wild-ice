@@ -172,10 +172,7 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
                 continue
             road = trail = None
         else:
-            pt = geom.representative_point()
-            focus = (feat["properties"].get("tags") or {}).get("name") and next(
-                (a for a in cfg.focus_areas if a.holds(pt.y, pt.x)), None)
-            smallest = min(f.min_area_acres, f.min_area_acres_at_road, focus.min_acres if focus else math.inf)
+            smallest = min(f.min_area_acres, f.min_area_acres_at_road)
             if acres < smallest and not is_pinned:
                 continue
             road = road_idx.nearest_miles(geom)
@@ -184,12 +181,7 @@ def build_catalog(water: list[dict], roads: list[dict], trails: list[dict],
                          and acres >= min_acres_near_road(road, f))
             near_trail = (trail is not None and trail <= f.max_trail_miles
                           and acres >= f.min_area_acres)
-            # Focus areas (config focus_areas): a named lake by a road or trail, from min_acres.
-            in_focus = bool(focus) and acres >= focus.min_acres and any(
-                d is not None and d <= focus.max_miles for d in (road, trail))
-            if in_focus:
-                is_pinned = True  # kept even if too narrow for satellite readings
-            if not (near_road or near_trail or in_focus) and not is_pinned:
+            if not (near_road or near_trail) and not is_pinned:
                 continue
             road = public_road_idx.nearest_miles(geom)
             trail = public_trail_idx.nearest_miles(geom)
@@ -414,11 +406,6 @@ def write_map_catalog(lakes: list[Lake], path: Path) -> None:
         (out / f"{key}.json").write_text(json.dumps(outlines, **compact), encoding="utf-8", newline="\n")
 
 
-def focus_lakes(lakes: list[Lake], cfg: Config) -> set[str]:
-    """Ids of the named lakes inside a focus area (config focus_areas)."""
-    return {l.id for l in lakes if l.name and any(a.holds(l.lat, l.lon) for a in cfg.focus_areas)}
-
-
 def load_catalog(path: Path) -> list[Lake]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return [Lake(interior=f["geometry"], **f["properties"]) for f in data["features"]]
@@ -445,7 +432,6 @@ def main() -> None:
     write_private([l for l in lakes if l.id in cfg.private_lakes], PRIVATE_PATH)
     lakes = [l for l in lakes if l.id not in cfg.private_lakes]
     keep = set(cfg.pinned) | set(cfg.extra_lakes) | {l.id for l in lakes if l.name in cfg.include_lakes}
-    keep |= focus_lakes(lakes, cfg)  # e.g. Hatcher Pass: each popular lake on its own
     # Lakes skaters have reported on stay on their own (their reports are filed by lake).
     status_path = Path("site/data/status.json")
     if status_path.exists():

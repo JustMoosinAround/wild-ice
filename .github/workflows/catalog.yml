@@ -28,13 +28,6 @@ jobs:
       - name: Rebuild lake catalog
         run: python -m wildice.catalog
 
-      # The map's zones are the NWS forecast zones that hold a lake: a new area in the
-      # catalog (Hatcher Pass, Dec 2026) gets its zone here.
-      - name: Rebuild map zones
-        continue-on-error: true  # the NWS server being down mustn't lose the catalog
-        timeout-minutes: 30
-        run: python tools/zones.py
-
       # Suggests lakes with no public access in state/access_review.md (hides nothing).
       - name: Check public access
         continue-on-error: true  # a borough's server being down mustn't lose the catalog

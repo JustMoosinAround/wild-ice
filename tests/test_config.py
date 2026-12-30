@@ -85,13 +85,3 @@ def test_snow_options_on():
     c = load_config(Path("config.yaml"))
     assert (c.reset.snow_age_days, c.reset.wind_clear_gust_kmh, c.reset.wind_clear_cm) == (7, 45.0, 10.0)
     assert c.snow.needs_image is True and c.snow.white_is_frost_days == 5
-
-
-def test_focus_areas_from_config():
-    from pathlib import Path
-    from wildice.config import load_config
-    cfg = load_config(Path(__file__).parent.parent / "config.yaml")
-    hatcher = next(a for a in cfg.focus_areas if a.name == "Hatcher Pass")
-    assert hatcher.holds(61.766, -149.321)  # Summit Lake
-    assert hatcher.holds(61.791, -149.280)  # Gold Cord Lake
-    assert not hatcher.holds(61.58, -149.44)  # Wasilla

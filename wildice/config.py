@@ -20,21 +20,6 @@ class RegionCfg:
 
 
 @dataclass(frozen=True)
-class FocusAreaCfg:
-    """An area whose popular lakes are too small or too far up a trail for `filters`
-    (config focus_areas): there, a named lake of min_acres or more within max_miles of a
-    road or trail is kept, and stays on its own (never averaged into a cluster)."""
-    name: str
-    bbox: tuple[float, float, float, float]  # south, west, north, east
-    min_acres: float
-    max_miles: float
-
-    def holds(self, lat: float, lon: float) -> bool:
-        s, w, n, e = self.bbox
-        return s <= lat <= n and w <= lon <= e
-
-
-@dataclass(frozen=True)
 class FiltersCfg:
     min_area_acres: float
     max_road_miles: float
@@ -212,7 +197,6 @@ class Config:
     skate_areas: tuple[str, ...] = ()
     include_lakes: tuple[str, ...] = ()  # lake names kept whatever their size or road distance
     extra_lakes: tuple[str, ...] = ()  # OSM lake ids kept outside the region (well-measured lakes)
-    focus_areas: tuple[FocusAreaCfg, ...] = ()  # areas with their own rules for named lakes (Hatcher Pass)
     # Outside the region, statewide (None: region only): bbox, then lakes kept there:
     # min_acres anywhere, town_acres within town_miles of a community.
     statewide_bbox: tuple[float, float, float, float] | None = None
@@ -321,7 +305,6 @@ def load_config(path: Path) -> Config:
         skate_areas=tuple(str(x) for x in (raw.get("skate_areas") or [])),
         include_lakes=tuple(str(x) for x in (raw.get("include_lakes") or [])),
         extra_lakes=tuple(str(x) for x in (raw.get("extra_lakes") or [])),
-        focus_areas=tuple(_focus_area(a) for a in (raw.get("focus_areas") or [])),
         statewide_bbox=(tuple(float(x) for x in raw["statewide"]["bbox"]) if raw.get("statewide") else None),
         statewide_min_acres=float((raw.get("statewide") or {}).get("min_acres", 0)),
         statewide_town_acres=float((raw.get("statewide") or {}).get("town_acres", 0)),
@@ -343,17 +326,6 @@ def load_config(path: Path) -> Config:
         stand_in_min_road_mi=float((raw.get("stand_ins") or {}).get("min_road_mi", 0)),
         forecast=_forecast(raw.get("forecast")),
     )
-
-
-def _focus_area(sec) -> FocusAreaCfg:
-    if not isinstance(sec, dict):
-        raise ConfigError("each focus_areas entry must be a mapping")
-    bbox = _get(sec, "bbox", "focus_areas")
-    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-        raise ConfigError("focus_areas bbox must have 4 numbers")
-    return FocusAreaCfg(name=str(_get(sec, "name", "focus_areas")), bbox=tuple(float(x) for x in bbox),
-                        min_acres=float(_get(sec, "min_acres", "focus_areas")),
-                        max_miles=float(_get(sec, "max_miles", "focus_areas")))
 
 
 def _forecast(sec) -> ForecastCfg:

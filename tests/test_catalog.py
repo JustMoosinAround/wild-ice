@@ -257,35 +257,3 @@ def test_named_slough_becomes_a_skinny_strip(cfg):
     assert [(l.id, l.name, l.kind) for l in lakes] == [("a-rabbit-slough", "Rabbit Slough", "river")]
     s = lakes[0]
     assert 40 < s.area_acres < 60  # ~3.4 km long x 50 m wide = ~42 acres
-
-
-def test_focus_area_keeps_small_named_lakes_by_a_trail(cfg):
-    """Hatcher Pass (config focus_areas): Gold Cord Lake is small and up a trail, so the
-    usual rules leave it out; inside the area a named lake by a trail is kept. An unnamed
-    tarn, a named lake far from any trail, and the same small lake outside the area are not."""
-    from wildice.config import FocusAreaCfg
-    area = FocusAreaCfg(name="Hatcher Pass", bbox=(61.72, -149.55, 61.88, -149.05), min_acres=2, max_miles=0.5)
-    cfg = replace(cfg, filters=replace(cfg.filters, min_area_acres=50, min_area_acres_at_road=5), focus_areas=(area,))
-    d = 0.0015  # ~3 acres at 61.8 N
-    gold = _sq(11, -149.28, 61.79, d, {"natural": "water", "name": "Gold Cord Lake"})
-    tarn = _sq(12, -149.25, 61.79, d, {"natural": "water"})
-    far = _sq(13, -149.10, 61.86, d, {"natural": "water", "name": "Far Lake"})
-    valley = _sq(14, -149.40, 61.60, d, {"natural": "water", "name": "Valley Pond"})
-    trail = {"type": "Feature", "properties": {"type": "way", "id": 90, "tags": {"highway": "path"}},
-             "geometry": {"type": "LineString", "coordinates": [[-149.40, 61.595], [-149.20, 61.795]]}}
-    trail2 = {"type": "Feature", "properties": {"type": "way", "id": 91, "tags": {"highway": "path"}},
-              "geometry": {"type": "LineString", "coordinates": [[-149.30, 61.7905], [-149.24, 61.7905]]}}
-    lakes = build_catalog([gold, tarn, far, valley], [], [trail, trail2], cfg)
-    assert [l.name for l in lakes] == ["Gold Cord Lake"]
-
-
-def test_focus_lakes_stay_out_of_clusters(cfg):
-    from wildice.catalog import focus_lakes
-    from wildice.config import FocusAreaCfg
-    from wildice.models import Lake
-    area = FocusAreaCfg(name="Hatcher Pass", bbox=(61.72, -149.55, 61.88, -149.05), min_acres=2, max_miles=0.5)
-    mk = lambda i, name, lat, lon: Lake(id=i, name=name, area_acres=3, road_mi=None, trail_mi=0.1,
-                                         lat=lat, lon=lon, interior=None, warning=None)
-    lakes = [mk("w1", "Gold Cord Lake", 61.79, -149.28), mk("w2", None, 61.79, -149.25),
-             mk("w3", "Valley Pond", 61.60, -149.40)]
-    assert focus_lakes(lakes, replace(cfg, focus_areas=(area,))) == {"w1"}
