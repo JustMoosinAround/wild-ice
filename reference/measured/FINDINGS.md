@@ -54,7 +54,7 @@ Added Dec 30, 2026 on the owner's OK. The model now keeps the snow lying on the 
 | **Fairbanks lakes (86)** | +19.3 in, typical miss 19.6 in | -1.0 in, typical miss 2.9 in |
 | **Southcentral (65)** | +7.5 in, typical miss 9.7 in | -0.9 in, typical miss 6.6 in |
 
-Worse than before: Shirley Lake in Feb 2022 (record snow, the model kept 29 in of snow where 5 in was measured, so too much snow ice), Delong, Sand and Taku in Jan 2021, Portage in Dec 2021, Healy in Mar 2025, Cottonwood from Dec 2025 to Feb 2026 (now 7–16 in too thin), and the Muni lakes (which are plowed) on Dec 18, 2026.
+Worse than before: Shirley Lake in Feb 2022 (record snow, the model kept 29 in of snow where 5 in was measured, so too much snow ice), Delong, Sand and Taku in Jan 2021, Portage in Dec 2021, Healy in Mar 2025, Cottonwood from Dec 2025 to Feb 2026 (now 7–16 in too thin), and Cheney Lake on Dec 18, 2026 (23 in against 11 in measured; the Muni plows it).
 
 > **Tip:** `python -m reference.measured.compare --weather reference/measured/weather.json` replays the same weather offline, so a change to the snow settings can be checked in seconds.
 
