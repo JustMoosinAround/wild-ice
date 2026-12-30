@@ -41,3 +41,10 @@ test("oddsStrip and laterLine", () => {
   assert.deepEqual(oddsStrip(null), []);
   assert.equal(laterLine({ day: ["2026-12-25"], p_skate: [0.5] }), "");
 });
+
+test("forecastLines: a lake too big to time says its dates are a rough guess", () => {
+  const lines = forecastLines({ freeze: "2026-12-31", skate: "2026-12-31", big: true }, null);
+  assert.equal(lines.length, 3);
+  assert.match(lines[2], /too big for the model to time/);
+  assert.equal(forecastLines({ freeze: "2026-12-31" }, null).length, 1);
+});

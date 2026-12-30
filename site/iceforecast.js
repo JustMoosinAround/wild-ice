@@ -2,7 +2,8 @@
 // - status.lakes[id].fc: dates from the 16-day forecast run, each only when it applies:
 //   freeze (open today: first day with ice), skate (thin today: first 2-in day),
 //   bare_until (bare today: last day it holds; null = holds all 16 days) and
-//   bare_ends_by (what ends it), thaw (first thaw-weakened day), clearing (snow-covered
+//   bare_ends_by (what ends it), thaw (first thaw-weakened day), big (freeze-up dates on a
+//   lake too big to time: a rough guess), clearing (snow-covered
 //   today: a thaw then a freeze, which may crust or clear the snow). null = not within 16 days.
 // - data/series/<lake>.json "odds": the ensemble's daily shares (0-1) out to 35 days.
 
@@ -49,6 +50,9 @@ export function forecastLines(fc, odds) {
   if ("skate" in fc) {
     lines.push((fc.skate ? `2 in of ice about ${fcDay(fc.skate)}` : "Not 2 in thick within 16 days")
       + oddsNote(odds, "p_thick") + ".");
+  }
+  if (fc.big) {
+    lines.push("This lake is too big for the model to time: big lakes freeze in patches over weeks, so treat these dates as a rough guess.");
   }
   if ("bare_until" in fc) {
     if (fc.bare_until === null) lines.push("Bare ice should last through the 16-day forecast.");
