@@ -35,7 +35,6 @@ body { display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-ser
 .patch { margin: 8px 0; }
 .patch .thumb { margin: 0; object-fit: contain; background: var(--surface2); }
 .patch figcaption { font-size: 13px; color: var(--warn-fg); margin-top: 4px; }
-a.cop { display: block; padding: 12px 0; color: var(--accent); }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
 button.act, label.act, a.act { min-height: 48px; font-size: 16px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--fg); }
 label.act, a.act { display: flex; align-items: center; justify-content: center; padding: 0 16px; cursor: pointer; text-decoration: none; }
@@ -422,8 +421,6 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 .dot-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
 .card-sub { font-size: 13px; color: var(--muted); }
 @media (min-width: 900px) { .rail > li { width: 300px; } }
-.size-line { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.size-line .cop { font-size: 13px; }
 
 @media (min-width: 1100px) {
 }
@@ -433,7 +430,8 @@ button.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; fon
 .owner-btn { background: none; border: 1px solid var(--line2); color: var(--muted, #9fb4bd); border-radius: 999px; font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
 .owner-btn:hover { color: #fff; border-color: #c0392b; }
 .owner-row { display: flex; gap: 6px; margin-top: 6px; }
-.trip .owner-btn { margin-left: 8px; }
+.trip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trip-actions .owner-btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
 .comment .owner-btn { margin-top: 4px; }
 .owner-form { display: grid; gap: 10px; }
 .owner-form input, .owner-form select { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--deep); color: inherit; }
@@ -587,10 +585,10 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
 /* Photos: keep heads in the frame when a tall photo is cropped wide */
 .card-photo, .hero-photo { object-position: 50% 30%; }
 
-/* lake page: where it is */
+/* lake page: the small map and its links */
 .locator { margin: 10px 0 14px; }
-.locator .row-head h4 { margin: 0 0 6px; }
-.locator-links { display: flex; gap: 14px; font-size: 14px; }
+.locator-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 0 8px; font-size: 14px; }
+.locator-links .directions { margin-left: auto; }
 .mini-map { height: 220px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
 @media (min-width: 900px) { .mini-map { height: 280px; } }
 .land-map { height: 320px; }
@@ -626,8 +624,6 @@ svg.hybrid { width: 100%; aspect-ratio: 16 / 9; display: block; background: var(
   #panel.side .hero-art .card-art, #panel.side svg.hybrid { aspect-ratio: 16 / 9; border-radius: 16px 16px 0 0; }
   #panel.side .close { position: absolute; top: 8px; right: 8px; }
   #panel.side .mini-map:not(.land-map) { display: none; } /* the real map is right there */
-  #panel.side .locator .row-head h4 { display: none; }
-  #panel.side .locator:has(.land-map) .row-head h4 { display: block; }
 }
 @media (min-width: 900px) {
   body.side-open #map .leaflet-top.leaflet-left { left: 484px; }
@@ -797,8 +793,12 @@ a { color: var(--accent); }
 .pick-lakes .act { width: 100%; text-align: left; padding: 0 12px; }
 
 
-/* A to F grades (tester feedback, Dec 2026): one row per letter, hazards beside, and a guide sheet */
-.grades.by-letter { grid-template-columns: repeat(3, 1fr); }
+/* A to F grades (tester feedback, Dec 2026): a dropdown with + and - beside it, hazards, and a guide sheet */
+.grade-pick { display: grid; grid-template-columns: 1fr 52px 52px; gap: 8px; margin: 8px 0; }
+.grade-pick .grade-sel, .grade-pick .grade { min-height: 48px; margin: 0; }
+.grade-pick .grade { font-size: 20px; }
+.grade-pick .act { grid-column: 1 / -1; }
+.grade-pick :disabled { opacity: .45; }
 .grade-help { display: block; margin: 8px 0 12px; }
 .hazard-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .hazard-picks .grade { min-height: 36px; padding: 0 12px; font-weight: 500; font-size: 14px; }
@@ -924,14 +924,17 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
   align-items: center; white-space: nowrap; background: rgba(11, 26, 32, .92); color: #e6f1f4; border-radius: 999px;
   padding: 8px 14px; font-size: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .filter-hint .linkish { font-weight: 600; }
-/* Lake page: estimated ice and why the lake has its color, right under the name */
-.ice-line { margin: 4px 0 8px; }
-.ice-line b { font-size: 17px; }
-.ice-line .why summary { cursor: pointer; color: var(--accent, #5fc4d6); font-size: 14px; margin-top: 4px; }
-.ice-line .why p { margin: 6px 0 0; }
-.why-list { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
-.why-list dt { color: var(--muted, #8fa3ad); font-weight: 600; }
-.why-list dd { margin: 0; }
+/* Lake page: estimated ice, what it's based on and the lake's size, right under the name */
+.lake-facts { margin: 12px 0; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.ice-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 14px 16px 12px; background: var(--surface2); }
+.ice-now b { font-size: 28px; line-height: 1.1; letter-spacing: -.01em; }
+.ice-now span { color: var(--muted); font-size: 14px; }
+.lake-facts dl { margin: 0; padding: 2px 16px; }
+.lake-facts dl > div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 10px 0; font-size: 15px; line-height: 1.4; }
+.lake-facts dl > div + div { border-top: 1px solid var(--line); }
+.lake-facts dt { color: var(--muted); font-size: 14px; }
+.lake-facts dd { margin: 0; overflow-wrap: anywhere; }
+.lake-facts .heads-up { margin: 0; padding: 10px 16px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; line-height: 1.4; }
 .past-seasons summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; }
 .avatar-none { display: inline-flex; align-items: center; justify-content: center; }
 .report-preview { margin: 8px 0 16px; padding-left: 20px; line-height: 1.5; }

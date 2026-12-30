@@ -21,14 +21,15 @@ export async function tripReports(env, request, lakeId = null, friendId = null) 
             f.name, f.avatar_id AS avatar, f.public_id AS who,
             CASE WHEN p.status IS NOT NULL AND p.status != 'rejected' THEN p.public_id END AS photo,
             (SELECT COUNT(*) FROM kudos k WHERE k.report_id = r.id) AS kudos,
-            (SELECT COUNT(*) FROM kudos k WHERE k.report_id = r.id AND k.friend_id = ?) AS mine
+            (SELECT COUNT(*) FROM kudos k WHERE k.report_id = r.id AND k.friend_id = ?) AS mine,
+            r.friend_id = ? AS own
      FROM reports r JOIN friends f ON f.id = r.friend_id
      LEFT JOIN photos p ON p.id = r.photo_id
      WHERE r.day >= ? AND f.revoked_at IS NULL AND (? IS NULL OR r.lake_id = ?)
        AND (? IS NULL OR r.friend_id = ?)
      ORDER BY r.day DESC, r.created_at DESC LIMIT ?`,
-  ).bind(who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, friendId, friendId, friendId || lakeId ? SKATER_MAX : FEED_MAX).all();
-  return results.map((r) => ({ ...r, mine: undefined, gave_kudos: r.mine > 0 }));
+  ).bind(who?.id ?? "", who?.id ?? "", who?.id ?? "", since, lakeId, lakeId, friendId, friendId, friendId || lakeId ? SKATER_MAX : FEED_MAX).all();
+  return results.map((r) => ({ ...r, mine: undefined, gave_kudos: r.mine > 0, own: r.own > 0 }));
 }
 
 // A skater's public page: name, photo, when they joined, where they've skated, their reports.

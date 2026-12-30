@@ -236,8 +236,8 @@ export async function renderThread(mount, id, opts) {
         el("div", { class: "post-acts" }, voteBtn(p, opts),
           el("button", { type: "button", class: "linkish post-act", text: "Quote", onclick: () => quote(p) }),
           flagBtn,
-          opts.owner && n > 1 ? el("button", { type: "button", class: "owner-btn", text: "Hide", onclick: async () => {
-            if (confirm("Hide this reply?")) { await opts.hidePost(p.id); li.remove(); } } }) : null)));
+          opts.owner && n > 1 ? el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: async () => {
+            if (confirm("Delete this reply?")) { await opts.hidePost(p.id); li.remove(); } } }) : null)));
     return li;
   };
   const msg = el("p", { class: "status" });
@@ -252,7 +252,7 @@ export async function renderThread(mount, id, opts) {
     : el("p", { class: "meta" }, el("button", { type: "button", class: "linkish", text: "Join", onclick: opts.join }), " to reply.");
   const ownerRow = opts.owner ? el("div", { class: "row owner-tools" },
     el("button", { class: "owner-btn", text: t.pinned ? "Unstick" : "Make sticky", onclick: async () => { await opts.mod(id, t.pinned ? "unpin" : "pin"); renderThread(mount, id, opts); } }),
-    el("button", { class: "owner-btn", text: "Hide topic", onclick: async () => { if (confirm("Hide this topic?")) { await opts.mod(id, "hide"); opts.back(); } } })) : null;
+    el("button", { class: "owner-btn", text: "Delete topic", onclick: async () => { if (confirm("Delete this topic and its replies?")) { await opts.mod(id, "hide"); opts.back(); } } })) : null;
   const lake = t.lake_id && opts.lakeName(t.lake_id);
   mount.replaceChildren(el("article", { class: "forum-topic" },
     crumbs(["Forum", () => opts.toSection(null)], [catName(t.cat), () => opts.toSection(t.cat)]),

@@ -164,8 +164,8 @@ function replyBlock(it, summary, opts) {
     const li = el("li", { class: "reply-item" }, opts.trip.avatar({ name: r.name, avatar: r.avatar }),
       el("div", { class: "reply-bubble" }, el("b", { text: r.name || "A skater" }), el("span", { text: " " + r.text }),
         el("span", { class: "meta", text: shortDate(dayInAlaska(r.created_at)) })));
-    if (opts.canHide) li.append(el("button", { type: "button", class: "owner-btn", text: "Hide", onclick: async () => {
-      if (await opts.replies.hide(r.id)) li.remove();
+    if (opts.canHide) li.append(el("button", { type: "button", class: "owner-btn", text: "Delete", onclick: async () => {
+      if (confirm("Delete this reply?") && await opts.replies.hide(r.id)) li.remove();
     } }));
     return li;
   };

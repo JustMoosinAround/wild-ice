@@ -57,6 +57,44 @@ describe("my reports", () => {
   });
 });
 
+describe("one photo or video off a report", () => {
+  const setup = async () => {
+    const ok = await owner();
+    const fk = await friend(ok, "Pat");
+    const other = await friend(ok, "Sam");
+    const { id } = await (await call("POST", "/api/reports", { body: report({ photo: JPEG }), token: fk })).json();
+    await env.DB.prepare("UPDATE reports SET video = 'v1', track_minutes = 215 WHERE id = ?").bind(id).run();
+    await env.PHOTOS.put("video:v1", new Uint8Array([1, 2, 3]));
+    const seen = async (token) => (await (await call("GET", "/api/lakes/w123", { token })).json()).reports[0];
+    return { ok, fk, other, id, seen };
+  };
+  it("mine: the rest of the report stays; other members can't", async () => {
+    const { ok, fk, other, id, seen } = await setup();
+    expect([(await seen(fk)).own, (await seen(ok)).own, (await seen()).own]).toEqual([true, false, false]);
+    for (const kind of ["photo", "video"]) {
+      expect((await call("DELETE", `/api/reports/${id}/${kind}`)).status).toBe(401);
+      expect((await call("DELETE", `/api/reports/${id}/${kind}`, { token: other })).status).toBe(404);
+    }
+    expect((await call("DELETE", `/api/reports/${id}/video`, { token: fk })).status).toBe(200);
+    expect(await env.PHOTOS.get("video:v1")).toBeNull();
+    const left = await seen(fk);
+    expect(left).toMatchObject({ id, video: null, track_minutes: 215 });
+    expect(left.photo).toBeTruthy();
+    expect((await call("DELETE", `/api/reports/${id}/photo`, { token: fk })).status).toBe(200);
+    expect(await env.PHOTOS.get(`photo:${left.photo}`)).toBeNull();
+    expect(await seen(fk)).toMatchObject({ id, photo: null, track_minutes: 215 });
+    expect((await call("DELETE", `/api/reports/${id}/video`, { token: fk })).status).toBe(404);
+  });
+  it("the owner can take either off anyone's report, and a deleted report takes its photo with it", async () => {
+    const { ok, id, seen } = await setup();
+    const { photo } = await seen();
+    expect((await call("DELETE", `/api/reports/${id}/video`, { token: ok })).status).toBe(200);
+    expect((await call("POST", `/api/review/reports/${id}`, { body: { action: "remove" }, token: ok })).status).toBe(200);
+    expect(await env.PHOTOS.get(`photo:${photo}`)).toBeNull();
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM photos").first()).n).toBe(0);
+  });
+});
+
 describe("phones", () => {
   it("lists my phones, signs one out, and makes a link to add another", async () => {
     const ok = await owner();

@@ -1,5 +1,5 @@
 // The owner's review queue: waiting comments and photos, friends, and pin/hide prefs.
-import { dropTracks } from "./tracks.js";
+import { removeReport } from "./account.js";
 import { requireOwner } from "./auth.js";
 import { deletePhotoBytes } from "./reports.js";
 import { HttpError, json, now, readJson, PLACE_ID } from "./http.js";
@@ -88,11 +88,9 @@ export async function reviewPhoto(env, request, id) {
 export async function reviewReport(env, request, id) {
   await requireOwner(env, request);
   await action(request, ["remove"]);
-  await dropTracks(env, "report_id", id);
-  const video = await env.DB.prepare("SELECT video FROM reports WHERE id = ?").bind(id).first("video");
-  if (video) await env.PHOTOS.delete(`video:${video}`);
-  const r = await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(id).run();
-  if (r.meta.changes !== 1) throw new HttpError(404, "No such report");
+  const r = await env.DB.prepare("SELECT id, photo_id, video FROM reports WHERE id = ?").bind(id).first();
+  if (!r) throw new HttpError(404, "No such report");
+  await removeReport(env, r);
   return json({ ok: true });
 }
 

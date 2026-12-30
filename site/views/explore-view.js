@@ -116,17 +116,28 @@ export function lakeLink(id, opts) {
 // Featured photos one person added at a lake on one day.
 export function photosPost(it, opts) {
   const n = it.ids.length;
-  const grid = el("div", { class: "post-photos" }, ...it.ids.map((id) => {
+  const tiles = it.ids.map((id) => {
     const img = el("img", { src: opts.photoSrc(id), alt: "", loading: "lazy" });
     img.addEventListener("error", () => img.remove(), { once: true });
     return el("button", { type: "button", "aria-label": "Open the lake", onclick: () => opts.openLake(it.lake_id) }, img);
+  });
+  const grid = el("div", { class: "post-photos" }, ...tiles);
+  // The owner's Delete buttons, one per photo; the post goes with its last photo.
+  const dels = !opts.onDeletePhoto ? null : el("div", { class: "trip-actions" }, ...it.ids.map((id, i) => {
+    const b = el("button", { type: "button", class: "owner-btn", text: n === 1 ? "Delete photo" : `Delete photo ${i + 1}`, onclick: async () => {
+      if (!await opts.onDeletePhoto(id, tiles[i])) return;
+      b.remove();
+      if (!dels.children.length) li.remove();
+    } });
+    return b;
   }));
-  return el("li", { class: "trip post" },
+  const li = el("li", { class: "trip post" },
     el("div", { class: "trip-head" }, opts.trip.avatar({ name: it.credit, avatar: it.avatar }),
       el("span", { class: "trip-who" },
         el("span", {}, el("b", { text: it.credit || "A skater" }), ` added ${n} ${n === 1 ? "photo" : "photos"} at `, lakeLink(it.lake_id, opts)),
         el("span", { class: "meta", text: shortDate(it.day) }))),
-    grid);
+    grid, dels);
+  return li;
 }
 
 // The latest forum topics in one card: title, who started it, replies.
@@ -155,12 +166,15 @@ export function reportNudge(opts) {
 export function commentPost(it, opts) {
   const c = it.comment;
   const name = c.name || "A skater";
-  return el("li", { class: "trip post comment-post" },
+  const li = el("li", { class: "trip post comment-post" },
     el("div", { class: "trip-head" }, opts.trip.avatar({ name, avatar: c.avatar }),
       el("span", { class: "trip-who" },
         el("span", {}, el("b", { text: name }), " on ", lakeLink(c.lake_id, opts)),
         el("span", { class: "meta", text: shortDate(it.day) }))),
-    el("p", { class: "comment-text", text: c.text }));
+    el("p", { class: "comment-text", text: c.text }),
+    opts.onDeleteComment && c.id ? el("div", { class: "trip-actions" }, el("button", { type: "button", class: "owner-btn",
+      text: "Delete comment", onclick: () => opts.onDeleteComment(c.id, li) })) : null);
+  return li;
 }
 
 export function post(it, opts) {
