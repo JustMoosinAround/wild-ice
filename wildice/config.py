@@ -33,6 +33,16 @@ class IceCfg:
     skate_cm: float
     open_cm: float
     water_start_c: float
+    # Snow on the ice slows growth: it insulates the ice from the cold air. The snow on
+    # the ice is built from each day's snowfall once the lake has caught (see icemodel.py).
+    snow_insulation: bool = False
+    snow_keep: float = 1.0             # share of the snowfall that stays on the ice (wind blows the rest off)
+    snow_new_density: float = 140.0    # kg/m^3, fresh snow
+    snow_max_density: float = 300.0    # kg/m^3, wind-packed snow on a lake
+    snow_settle_days: float = 30.0     # days to close most of the gap to max density
+    snow_melt_mm_per_cdd: float = 3.0  # snow water lost per thaw degree-day C
+    # Heavy snow pushes thin ice under water: the slush that floods it freezes to snow ice.
+    snow_ice: bool = False
 
 
 @dataclass(frozen=True)
@@ -268,7 +278,10 @@ def load_config(path: Path) -> Config:
                          dict(min_area_acres=float, max_road_miles=float, max_trail_miles=float,
                               min_area_acres_at_road=float)),
         ice=_section(raw, "ice", IceCfg, dict(ashton_h=float, skate_cm=float, open_cm=float,
-                                                         water_start_c=float)),
+                                                         water_start_c=float),
+                     dict(snow_insulation=bool, snow_keep=float, snow_new_density=float,
+                          snow_max_density=float, snow_settle_days=float,
+                          snow_melt_mm_per_cdd=float, snow_ice=bool)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
                                                  wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int, warn_cm=float,
                                                                                       fresh_look_only=bool, light_fades_cm=float,

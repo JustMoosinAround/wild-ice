@@ -29,6 +29,20 @@ ice:
   # with lake size, so ice starts only once the water has cooled to 0 C. 7 C matches
   # the Wolverine Lake (Mat-Su) logger on Oct 1.
   water_start_c: 7
+  # Snow on the ice slows its growth (Dec 2026, owner: "let's fix this"). The model keeps
+  # the snow lying on the ice from each day's snowfall once the lake has caught: it lands
+  # at snow_new_density (Open-Meteo counts 0.7 cm of snow per mm of water, ~140 kg/m^3),
+  # packs toward snow_max_density over ~snow_settle_days, and a thaw melts it before the
+  # ice. Heavy snow on thin ice floods it, and the slush freezes to snow ice (snow_ice).
+  # Against 151 measured lake-days (reference/measured/REPORT.md) the model went from
+  # +14.3 in too thick on average (typical miss 15.4 in) to -1.0 in (typical miss 4.5 in).
+  snow_insulation: true
+  snow_keep: 1.0
+  snow_new_density: 140
+  snow_max_density: 300
+  snow_settle_days: 30
+  snow_melt_mm_per_cdd: 3.0
+  snow_ice: true
 snow:
   cover_cm: 2  # ~3/4 in: you can skate through that much (owner)
   fresh_look_only: true    # a satellite look proves bare ice only until more than cover_cm of snow falls after it

@@ -40,6 +40,26 @@ The pattern points at snow: the gap opens once snow sits on the ice and grows al
 
 ---
 
+## Snow insulation
+
+Added Dec 30, 2026 on the owner's OK. The model now keeps the snow lying on the ice and grows the ice under it more slowly. Reset rules are untouched.
+
+- **Snow on the ice:** each day's snowfall once the lake has caught, landing at 140 kg/m³ and packing toward 300 kg/m³ over about a month. Thaws melt it before the ice.
+- **Growth:** Ashton's formula with the snow as one more layer, its conductivity from its density (Sturm et al. 1997). With no snow it is exactly the old growth.
+- **Snow ice:** snow heavy enough to push the ice under water floods it, and the slush freezes onto the ice. Without this, Anchorage lakes after the Nov 2026 storms came out at 2 in against 10–12 in measured.
+
+| Lake-days | Before | After |
+|---|---|---|
+| **All (151)** | +14.3 in, typical miss 15.4 in | -1.0 in, typical miss 4.5 in |
+| **Fairbanks lakes (86)** | +19.3 in, typical miss 19.6 in | -1.0 in, typical miss 2.9 in |
+| **Southcentral (65)** | +7.5 in, typical miss 9.7 in | -0.9 in, typical miss 6.6 in |
+
+Worse than before: Shirley Lake in Feb 2022 (record snow, the model kept 29 in of snow where 5 in was measured, so too much snow ice), Delong, Sand and Taku in Jan 2021, Portage in Dec 2021, Healy in Mar 2025, Cottonwood from Dec 2025 to Feb 2026 (now 7–16 in too thin), and Cheney Lake on Dec 18, 2026 (23 in against 11 in measured; the Muni plows it).
+
+> **Tip:** `python -m reference.measured.compare --weather reference/measured/weather.json` replays the same weather offline, so a change to the snow settings can be checked in seconds.
+
+---
+
 ## Lakes added outside our area
 
 Five lakes near Fairbanks have the longest NWS records outside our map area. They are in `config.yaml` as `extra_lakes`, so the catalog keeps them whatever their size or road access, and the daily run checks satellite passes over them.
