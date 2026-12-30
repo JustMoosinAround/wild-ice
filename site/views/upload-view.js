@@ -2,7 +2,8 @@
 // phone, matched to catalog lakes, and sent as lake + day + minutes + one point.
 // Below them, a photo of a printed field log page becomes a trip report to check.
 import { shortDate } from "../explore.js";
-import { GRADES, makeReport } from "../icelog.js";
+import { gradePicker } from "../gradepick.js";
+import { makeReport } from "../icelog.js";
 import { readToForm } from "../paperpage.js";
 import { searchLakes } from "../search.js";
 import { measuresBox } from "./measures.js";
@@ -221,12 +222,8 @@ function pageForm(card, { form, why, lakes, today, src, opts, done }) {
       onclick: () => { st.rating = r; if (r !== "skated" && r !== "rough") st.grade = null; draw(); } })));
     gradeBox.replaceChildren();
     if (st.rating === "skated" || st.rating === "rough") {
-      const chips = el("div", { class: "grades" + flag("grade"), role: "radiogroup", "aria-label": "Ice quality grade" });
-      for (const g of GRADES) {
-        chips.append(el("button", { type: "button", class: "grade" + (st.grade === g ? " sel" : ""), role: "radio",
-          "aria-checked": String(st.grade === g), text: g, onclick: () => { st.grade = st.grade === g ? null : g; draw(); } }));
-      }
-      gradeBox.append(el("p", { class: "meta", text: "Grade (optional)" }), chips);
+      gradeBox.append(el("p", { class: "meta", text: "Grade (optional)" }), el("div", { class: flag("grade").trim() },
+        gradePicker(el, st.grade, (g) => { st.grade = g; }, { none: "No grade" })));
     }
     measures.replaceChildren(measuresBox(st, draw, measureFlags(form.unsure)));
     send.disabled = !st.lakeId || !st.rating;
@@ -318,9 +315,7 @@ function trackCard(file, getPoints, opts, via) {
         onclick: () => { pick = m; redraw(); } }))) : null;
     }
     makePickers();
-    const gradeSel = el("select", { "aria-label": "Ice grade", class: "grade-sel" },
-      el("option", { value: "", text: "Grade (optional)" }), ...GRADES.map((g) => el("option", { value: g, text: g })));
-    gradeSel.addEventListener("change", () => { grade = gradeSel.value || null; });
+    const gradeSel = gradePicker(el, null, (g) => { grade = g; }, { none: "Grade (optional)" });
     const note = el("textarea", { maxlength: "1000", rows: "3", class: "story-in",
       placeholder: "How was it? (optional)" });
     const msg = el("p", { class: "status" });

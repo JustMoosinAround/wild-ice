@@ -22,9 +22,10 @@ import { ACCESS, LABELS, SIZES, SKATE, activeCount, clean, defaults, passes } fr
 
 const SKATE_CM = 5; // config.yaml ice.skate_cm: past 2" the thickness doesn't matter
 import {
-  GRADES, GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, setDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
+  GRADE_GUIDE, HAZARDS, ratingFor, reportSummary, flushReports, getDevice, setDevice, readPage, inviteCodeFromHash, loadLake, ownerCall, postComment, prepPhoto,
   queueReport, queuedReports, redeemInvite, joinOpen, signup, login, resetPassword, forgotPassword, loginInfo, setLogin, giveKudos, loadFeed, loadLatest, replies, loadSkater, loadLakeEdits, forum, loadSpots, loadMuni, saveMuni, addSpot, strava, getSaved, setSaved, getSkated, account, inviteCodeFromText, makeReport, checkDevice, clearLegacy, inviteDecision,
 } from "./icelog.js";
+import { gradePicker } from "./gradepick.js";
 import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
 import { fcDay, forecastLines, laterLine, oddsStrip } from "./iceforecast.js";
@@ -1080,36 +1081,10 @@ function reportSection(id) {
   box.append(el("p", { class: "report-head", text: mine
     ? "You logged " + reportSummary(mine) + " today. Changed?"
     : "How's the ice? Pick a grade." }),
-    gradePicker(mine && mine.grade, (g) => startReport(id, g), "Log grade"),
+    gradePicker(el, mine && mine.grade, (g) => startReport(id, g), { submit: "Log grade" }),
     el("button", { type: "button", class: "linkish grade-help", text: "What do the grades mean?", onclick: showGradeGuide }),
         el("button", { type: "button", class: "act small", text: "⇪ Upload a track", onclick: () => { closePanel(); showTab("report"); } }));
   return box;
-}
-
-// A to F in a dropdown, with + and - beside it (tap again to clear). Every report has a
-// grade. With `submit`, a button of that name picks it; without, each change does.
-function gradePicker(selected, onPick, submit) {
-  let letter = selected ? selected[0] : "", mod = selected ? selected.slice(1) : "";
-  const sel = el("select", { class: "grade-sel", "aria-label": "Ice grade" },
-    el("option", { value: "", text: "Grade", disabled: "" }),
-    ...GRADE_GUIDE.map(([g]) => el("option", { value: g, text: g })));
-  const mods = [["+", "Plus"], ["-", "Minus"]].map(([m, name]) => el("button", { type: "button", class: "grade",
-    "aria-label": name, text: m === "-" ? "−" : m, onclick: () => { mod = mod === m ? "" : m; changed(); } }));
-  const send = submit ? el("button", { type: "button", class: "act on", onclick: () => onPick(letter + mod) }) : null;
-  const draw = () => {
-    sel.value = letter;
-    mods.forEach((b, i) => {
-      const on = mod === "+-"[i];
-      b.disabled = !letter;
-      b.classList.toggle("sel", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    if (send) { send.disabled = !letter; send.textContent = letter ? `${submit} ${letter}${mod.replace("-", "−")}` : submit; }
-  };
-  const changed = () => { draw(); if (!submit) onPick(letter + mod); };
-  sel.addEventListener("change", () => { letter = sel.value; changed(); });
-  draw();
-  return el("div", { class: "grade-pick", role: "group", "aria-label": "Ice grade" }, sel, ...mods, send);
 }
 
 // Hazards seen on the ice, any number, alongside the grade.
@@ -1145,7 +1120,7 @@ function showGradeGuide() {
 // Grade, hazards, note, photo and location for the pending report.
 function detailsForm(id, p) {
   const form = el("form", { class: "details" });
-  form.append(gradePicker(p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
+  form.append(gradePicker(el, p.grade, (g) => { p.grade = g; applyPending(p); renderPanel(id); }),
     el("p", { class: "meta", text: "Hazards (optional)" }),
     hazardToggles(p.hazards, (k) => {
       p.hazards = p.hazards.includes(k) ? p.hazards.filter((h) => h !== k) : [...p.hazards, k];
