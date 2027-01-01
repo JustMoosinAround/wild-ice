@@ -43,7 +43,7 @@ from wildice.scenes import PHOTO_SENSORS, Seen, drop_cloudy, drop_cloudy_passes,
 from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s2_classes
 from wildice.shortlist import shortlist
 from wildice.weather import (
-    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, fetch_snow_forecast, make_session, season_start, update_cache, wet_snow,
+    cell_of, cell_points, fetch_cloud_forecast, fetch_pass_clouds, fetch_snow_forecast, make_session, season_start, update_cache, wet_snow_for,
 )
 from wildice.units import inches
 
@@ -757,7 +757,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
 
     try:
         wx = update_cache(state / "weather", cell_points(lake_list), run_date, cfg, session)
-        wx = {c: wet_snow(days, cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+        wx = {c: wet_snow_for(days, cfg.snow)
               for c, days in wx.items()}
         # Measured new snow (SNOTEL, CoCoRaHS) replaces the weather model's where a lake
         # has a station close enough; every later step reads lake_wx.

@@ -59,6 +59,12 @@ ice:
   wind_catch_gust_kmh: 60
   wind_break_cm: 12
   wind_break_gust_kmh: 80
+  # A lake the wind mixes to the bottom cools its whole depth before it can freeze: at
+  # least 1.35 days of water lag per meter of mean depth (the column's heat over a
+  # 36 W/m^2/K surface exchange), up to the 50-day cap. Portage Lake (37 m): measured
+  # 3 in on Dec 4, 2021; the model had 21 in, now 3 in. Only lakes of wind_acres or more
+  # that are deeper than about 20 m change.
+  mixed_lag_days_per_m: 1.35
 snow:
   cover_cm: 2  # ~3/4 in: you can skate through that much (owner)
   fresh_look_only: true    # a satellite look proves bare ice only until more than cover_cm of snow falls after it
@@ -71,8 +77,17 @@ snow:
   # Anchorage: 27 mm recorded as rain at daily means of +0.9/+1.5 C fell as 4-8 in of
   # wet snow (owner). So rain on a day with a mean at or below wet_snow_max_c counts as
   # snow at wet_snow_cm_per_mm (15 cm / 27 mm).
-  wet_snow_max_c: 2.0
+  # Jan 2027 (owner: "fix" the rain counted as snow): 5 winters of airport reports at 13
+  # stations (reference/stations) say that share of the weather model's near-freezing
+  # "rain" fell as snow: about 0.8 at a daily mean of 0 C, 0.5 at +1, 0.2 at +2, none past
+  # +2.7 (and 0.9 at most below freezing). Counting all of it as snow up to +2 C, as above,
+  # put 10% too much of that rain into snow; the split misses by 0.15 of it a day on
+  # average, against 0.21.
+  wet_snow_max_c: 2.7
   wet_snow_cm_per_mm: 0.55
+  wet_snow_share_0c: 0.8
+  wet_snow_share_per_c: 0.3
+  wet_snow_share_max: 0.9
 reset:  # placeholders, tuned by backtest
   rain_mm: 5
   thaw_days: 2

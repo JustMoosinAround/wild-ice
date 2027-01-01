@@ -231,14 +231,26 @@ def update_cache(cache_dir: Path, cells: Mapping[Cell, Point] | Sequence[Cell],
     return {cell: current[cell] for cell in order}
 
 
-def wet_snow(days: Sequence[DayWeather], max_c: float, cm_per_mm: float) -> list[DayWeather]:
-    """Rain on a day whose mean is at or below max_c counted as wet snow instead."""
+def wet_snow(days: Sequence[DayWeather], max_c: float, cm_per_mm: float, share_0c: float = 1.0,
+             share_per_c: float = 0.0, share_max: float = 1.0) -> list[DayWeather]:
+    """Rain on a day whose mean is at or below max_c counted as wet snow instead: all of
+    it by default, or a share that falls with the day's mean, share_0c - share_per_c * t,
+    kept between 0 and share_max (the rest stays rain)."""
     out = []
     for d in days:
         if d.rain_mm > 0 and d.t_mean <= max_c:
-            d = replace(d, snowfall_cm=round(d.snowfall_cm + d.rain_mm * cm_per_mm, 2), rain_mm=0.0)
+            share = min(share_max, max(0.0, share_0c - share_per_c * d.t_mean))
+            snow_mm = d.rain_mm * share
+            d = replace(d, snowfall_cm=round(d.snowfall_cm + snow_mm * cm_per_mm, 2),
+                        rain_mm=round(d.rain_mm - snow_mm, 2))
         out.append(d)
     return out
+
+
+def wet_snow_for(days: Sequence[DayWeather], snow) -> list[DayWeather]:
+    """`wet_snow` with the settings in config.yaml's snow section."""
+    return wet_snow(days, snow.wet_snow_max_c, snow.wet_snow_cm_per_mm, snow.wet_snow_share_0c,
+                    snow.wet_snow_share_per_c, snow.wet_snow_share_max)
 
 
 CLOUD_DAYS_BACK = 3  # new scenes are this recent (older ones were already seen)

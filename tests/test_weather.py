@@ -346,6 +346,16 @@ def test_near_freezing_rain_counts_as_wet_snow():
     assert out[2].snowfall_cm == 2.0           # real snow untouched
 
 
+def test_near_freezing_rain_splits_by_temperature():
+    from wildice.weather import wet_snow
+    # share = 0.8 - 0.3 t, at most 0.9: half at +1 C, none past +2.7 C
+    one, cold, warm = _w(1.0, 10.0), _w(-2.0, 10.0), _w(3.0, 10.0)
+    out = wet_snow([one, cold, warm], max_c=2.7, cm_per_mm=0.55, share_0c=0.8, share_per_c=0.3, share_max=0.9)
+    assert out[0].rain_mm == pytest.approx(5.0) and out[0].snowfall_cm == pytest.approx(5.0 * 0.55)
+    assert out[1].rain_mm == pytest.approx(1.0)   # 90% snow below freezing
+    assert out[2] == warm
+
+
 def test_anchorage_nov_storm_leaves_lakes_snow_covered():
     """Cheney Lake's recorded weather for Nov 2026: the storm fell as 4-8 in of wet snow."""
     from datetime import date as _date, timedelta
@@ -362,8 +372,14 @@ def test_anchorage_nov_storm_leaves_lakes_snow_covered():
              DayWeather(_date(2026, 11, 20), -10.5, 0.5, -6.1, 0.0, 0.0, 40.7),
              DayWeather(_date(2026, 11, 21), -7.4, 1.9, -1.2, 0.0, 0.0, 44.6)]
     s = run_ice_model(wet_snow(days, cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm), cfg)
-    assert 10 <= s.snow_since_reset_cm <= 20      # owner observed 4-8 inches
-    assert s.snow_since_reset_cm > cfg.snow.cover_cm
+    assert 10 <= s.snow_since_reset_cm <= 20      # owner observed 4-8 inches: all of it as snow
+    # Since Jan 2027 only a share of near-freezing "rain" counts as snow (airport reports,
+    # reference/stations): this storm, which was all snow, comes out near 2 in. The lake
+    # still ends up snow covered.
+    from wildice.weather import wet_snow_for
+    split = run_ice_model(wet_snow_for(days, cfg.snow), cfg)
+    assert 4 <= split.snow_since_reset_cm < 10
+    assert split.snow_since_reset_cm > cfg.snow.cover_cm
 
 
 @responses.activate
