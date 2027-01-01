@@ -38,21 +38,21 @@ Versions: **Dec 29** = before PR #11; **#11** = slush freezes at the day's rate,
 | 2021-11-04 | Big Lake | 5.5 in | 0.0 in | 0.0 in | 0.0 in |
 | 2021-12-02 | Red Shirt Lake | 11.0 in | 14.2 in | 14.2 in | 14.2 in |
 | 2021-12-04 | Portage Lake | 3.0 in | 21.2 in | 20.7 in | 3.1 in |
-| 2022-03-22 | Big Lake | 39.4 in | 30.3 in | 29.9 in | 29.9 in |
-| 2022-04-15 | Big Lake | 51.2 in | 31.3 in | 30.9 in | 30.9 in |
-| 2024-12-30 | Birch Lake | 14.0 in | 13.4 in | 10.9 in | 10.9 in |
-| 2025-01-03 | r4436387 | 15.0 in | 8.3 in | 7.9 in | 7.9 in |
-| 2025-02-05 | Birch Lake | 20.0 in | 17.5 in | 14.8 in | 14.8 in |
-| 2025-02-28 | Birch Lake | 26.0 in | 19.1 in | 16.4 in | 16.4 in |
-| 2025-03-20 | Healy Lake | 33.9 in | 15.0 in | 14.0 in | 14.0 in |
-| 2025-03-21 | Harding Lake | 29.9 in | 19.9 in | 19.2 in | 19.2 in |
-| 2025-04-01 | Birch Lake | 30.0 in | 20.5 in | 17.8 in | 17.8 in |
-| 2025-04-09 | Nunavakanukakslak Lake | 35.0 in | 26.3 in | 25.9 in | 25.9 in |
+| 2022-03-22 | Big Lake | 39.4 in | 30.3 in | 29.7 in | 29.7 in |
+| 2022-04-15 | Big Lake | 51.2 in | 31.3 in | 30.7 in | 30.7 in |
+| 2024-12-30 | Birch Lake | 14.0 in | 13.3 in | 10.8 in | 10.8 in |
+| 2025-01-03 | r4436387 | 15.0 in | 8.0 in | 7.4 in | 7.4 in |
+| 2025-02-05 | Birch Lake | 20.0 in | 17.5 in | 14.7 in | 14.7 in |
+| 2025-02-28 | Birch Lake | 26.0 in | 19.1 in | 16.2 in | 16.2 in |
+| 2025-03-20 | Healy Lake | 33.9 in | 15.0 in | 14.2 in | 14.2 in |
+| 2025-03-21 | Harding Lake | 29.9 in | 19.9 in | 19.4 in | 19.4 in |
+| 2025-04-01 | Birch Lake | 30.0 in | 20.5 in | 17.7 in | 17.7 in |
+| 2025-04-09 | Nunavakanukakslak Lake | 35.0 in | 21.7 in | 21.2 in | 21.2 in |
 | 2025-12-01 | Birch Lake | 11.0 in | 6.9 in | 6.9 in | 6.9 in |
-| 2025-12-31 | Birch Lake | 19.0 in | 13.4 in | 12.3 in | 12.3 in |
-| 2026-02-03 | Birch Lake | 22.0 in | 18.1 in | 16.4 in | 16.4 in |
-| 2026-03-02 | Birch Lake | 27.0 in | 25.9 in | 23.6 in | 23.6 in |
-| 2026-04-01 | Birch Lake | 30.0 in | 28.0 in | 25.6 in | 25.6 in |
+| 2025-12-31 | Birch Lake | 19.0 in | 13.4 in | 12.6 in | 12.6 in |
+| 2026-02-03 | Birch Lake | 22.0 in | 18.1 in | 16.7 in | 16.7 in |
+| 2026-03-02 | Birch Lake | 27.0 in | 25.9 in | 23.8 in | 23.8 in |
+| 2026-04-01 | Birch Lake | 30.0 in | 28.0 in | 25.9 in | 25.9 in |
 | 2026-11-02 | Birch Lake | 1.0 in | 0.0 in | 0.0 in | 0.0 in |
 | 2026-12-01 | Birch Lake | 13.0 in | 6.3 in | 5.8 in | 5.8 in |
 
