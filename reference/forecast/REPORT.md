@@ -3,8 +3,8 @@
 > Written by `python -m reference.forecast.hindcast`. The ice model carried forward on past ECMWF IFS forecast runs, against the same model on the weather that happened. Nothing in the daily run reads this.
 
 - **Lakes:** 30 with measured ice
-- **Issue days:** 101, every 5 days from 2024-03-15 to 2026-12-05, October to mid-April
-- **Lake-days scored:** 36660
+- **Issue days:** 102, every 5 days from 2024-03-15 to 2026-12-10, October to mid-April
+- **Lake-days scored:** 37050
 
 ---
 
@@ -14,19 +14,19 @@ Typical miss (mean absolute difference) against the model run on the weather tha
 
 | Lead day | Forecast | No forecast | Forecast bias |
 |---|---|---|---|
-| **1** | 0.05 in | 0.30 in | -0.00 in |
-| **2** | 0.09 in | 0.59 in | -0.01 in |
-| **3** | 0.15 in | 0.87 in | +0.01 in |
-| **4** | 0.20 in | 1.16 in | +0.02 in |
-| **5** | 0.27 in | 1.43 in | +0.02 in |
-| **6** | 0.36 in | 1.71 in | +0.05 in |
-| **7** | 0.45 in | 1.98 in | +0.10 in |
-| **8** | 0.56 in | 2.24 in | +0.15 in |
-| **9** | 0.69 in | 2.53 in | +0.22 in |
-| **10** | 0.84 in | 2.81 in | +0.31 in |
-| **11** | 0.97 in | 3.07 in | +0.37 in |
-| **12** | 1.12 in | 3.34 in | +0.45 in |
-| **13** | 1.27 in | 3.61 in | +0.51 in |
+| **1** | 0.02 in | 0.17 in | +0.00 in |
+| **2** | 0.05 in | 0.33 in | -0.00 in |
+| **3** | 0.12 in | 0.54 in | -0.01 in |
+| **4** | 0.22 in | 0.74 in | -0.03 in |
+| **5** | 0.26 in | 0.90 in | -0.01 in |
+| **6** | 0.33 in | 1.06 in | -0.00 in |
+| **7** | 0.42 in | 1.23 in | +0.03 in |
+| **8** | 0.55 in | 1.44 in | +0.00 in |
+| **9** | 0.70 in | 1.65 in | -0.00 in |
+| **10** | 0.81 in | 1.81 in | +0.04 in |
+| **11** | 0.92 in | 1.99 in | +0.04 in |
+| **12** | 1.00 in | 2.16 in | +0.06 in |
+| **13** | 1.15 in | 2.38 in | +0.04 in |
 
 ---
 
@@ -36,19 +36,19 @@ Weather-only classes (thin, snow, bare, thaw) against the same rules on the weat
 
 | Lead day | Forecast right | No forecast right | Changes caught |
 |---|---|---|---|
-| **1** | 99% | 97% | 57 of 75 |
-| **2** | 98% | 96% | 75 of 114 |
-| **3** | 98% | 95% | 108 of 152 |
-| **4** | 97% | 93% | 119 of 189 |
-| **5** | 97% | 92% | 165 of 232 |
-| **6** | 95% | 91% | 177 of 251 |
-| **7** | 95% | 90% | 196 of 291 |
-| **8** | 94% | 89% | 228 of 321 |
-| **9** | 95% | 88% | 254 of 347 |
-| **10** | 94% | 86% | 267 of 382 |
-| **11** | 94% | 86% | 284 of 394 |
-| **12** | 94% | 85% | 298 of 417 |
-| **13** | 93% | 84% | 320 of 444 |
+| **1** | 99% | 97% | 65 of 88 |
+| **2** | 98% | 95% | 93 of 133 |
+| **3** | 98% | 94% | 130 of 181 |
+| **4** | 96% | 92% | 141 of 221 |
+| **5** | 97% | 91% | 200 of 252 |
+| **6** | 95% | 90% | 203 of 292 |
+| **7** | 95% | 89% | 224 of 324 |
+| **8** | 94% | 87% | 250 of 363 |
+| **9** | 94% | 86% | 266 of 388 |
+| **10** | 93% | 85% | 289 of 415 |
+| **11** | 93% | 84% | 306 of 444 |
+| **12** | 93% | 84% | 321 of 464 |
+| **13** | 92% | 82% | 348 of 502 |
 
 ---
 
@@ -58,9 +58,9 @@ For issue days that start open or bare, the first day the class changes on the w
 
 | Event | Cases | Same day | Within 1 day | Within 2 days | Missed |
 |---|---|---|---|---|---|
-| **Freeze-up (open to ice)** | 240 | 87 | 153 | 186 | 17 |
-| **Bare ice ends (snow)** | 168 | 37 | 78 | 96 | 24 |
-| **Bare ice ends (thaw)** | 62 | 41 | 46 | 46 | 16 |
+| **Freeze-up (open to ice)** | 255 | 85 | 160 | 187 | 28 |
+| **Bare ice ends (snow)** | 189 | 46 | 97 | 111 | 27 |
+| **Bare ice ends (thaw)** | 67 | 45 | 51 | 51 | 16 |
 
 ---
 
@@ -68,6 +68,6 @@ For issue days that start open or bare, the first day the class changes on the w
 
 Measured days that fell inside a forecast. The model's own thick bias (see reference/measured/FINDINGS.md) shows in both columns.
 
-- **Forecast minus measured:** mean +14.6 in, typical miss 16.5 in (n=202)
-- **Model on actual weather minus measured:** mean +14.5 in, typical miss 16.5 in
-- **No forecast minus measured:** mean +12.5 in, typical miss 15.2 in
+- **Forecast minus measured:** mean -1.7 in, typical miss 5.5 in (n=206)
+- **Model on actual weather minus measured:** mean -1.7 in, typical miss 5.6 in
+- **No forecast minus measured:** mean -3.0 in, typical miss 5.4 in
