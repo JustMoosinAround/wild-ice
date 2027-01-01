@@ -115,6 +115,24 @@ def snow_ice_cm(thickness_cm: float, swe_mm: float, density: float) -> float:
     return excess / (density + _RHO_WATER - _RHO_ICE) * 100
 
 
+def slush_freeze_cm(fdd: float, h: float, snow_rho: float) -> float:
+    """Snow ice (cm) that one day of `fdd` freezing degree-days can freeze out of slush.
+    The slush sits at 0 C; the heat leaves through the air, q = H FDD, and only the water
+    between the snow grains has to freeze, a share 1 - rho_snow/rho_ice of the layer.
+    The snow above doesn't slow it: flooding soaks it through. On the 151 measured
+    lake-days (reference/measured), letting the dry snow above insulate the slush made the
+    ice 7.3 in too thin on average; without it the ice comes out 1.9 in thin."""
+    if fdd <= 0:
+        return 0.0
+    water = max(0.1, 1.0 - snow_rho / _RHO_ICE)
+    return h * fdd * _SECONDS_PER_DAY / (water * _RHO_ICE * _LATENT) * 100
+
+
+def wind_exposed(area_acres: float | None, cfg: Config) -> bool:
+    """Big enough for the wind to keep skim ice from catching and to break thin ice."""
+    return cfg.ice.wind_acres > 0 and area_acres is not None and area_acres >= cfg.ice.wind_acres
+
+
 def thaw_loss_cm(d: DayWeather, cfg: Config, depth_m: float | None = None) -> float:
     """Ice lost on a thaw day (lakeice.org "Thawed Ice", Ashton's decay method on
     Bilello's Canada/Alaska data): an average 0.69 cm per thaw degree-day C, the fastest
@@ -181,6 +199,9 @@ class IceRun:
         # The snow lying on the ice, for insulation: its water (kg/m^2) and density (kg/m^3).
         self.swe = 0.0
         self.snow_rho = cfg.ice.snow_new_density
+        # Flooded snow not yet frozen (cm of snow ice it will make): see slush_freeze_cm.
+        self.slush_cm = 0.0
+        self.windy = wind_exposed(area_acres, cfg)
         self.last_snow_day: date | None = None
         self.possible: list[ResetEvent] = []
         self.seen_white = False
@@ -233,17 +254,28 @@ class IceRun:
                         loss *= 1.0 - melted / can_melt
                 left = ashton_thickness_cm(cum, cfg.ice.ashton_h) - loss
                 cum = ashton_fdd(left, cfg.ice.ashton_h)
-            elif cum > 0 and d.t_mean < 0 and self.swe > 0 and cfg.ice.snow_insulation:
-                # under snow: grow the ice one day with the snow as an extra layer, then
-                # carry it as the degree-days that would grow that much bare ice
-                ice = grow_under_snow_cm(ashton_thickness_cm(cum, cfg.ice.ashton_h), -d.t_mean,
-                                         cfg.ice.ashton_h, self.snow_depth_cm,
-                                         snow_conductivity(self.snow_rho))
-                if cfg.ice.snow_ice:
-                    flooded = snow_ice_cm(ice, self.swe, self.snow_rho)
+            elif (cum > 0 and d.t_mean < 0 and (self.swe > 0 or self.slush_cm > 0)
+                  and cfg.ice.snow_insulation):
+                ice = ashton_thickness_cm(cum, cfg.ice.ashton_h)
+                if self.slush_cm > 0:
+                    # the cold goes into freezing the slush first; the ice under it waits
+                    froze = min(self.slush_cm, slush_freeze_cm(-d.t_mean, cfg.ice.ashton_h,
+                                                               self.snow_rho))
+                    self.slush_cm -= froze
+                    ice += froze
+                else:
+                    # under snow: grow the ice one day with the snow as an extra layer, then
+                    # carry it as the degree-days that would grow that much bare ice
+                    ice = grow_under_snow_cm(ice, -d.t_mean, cfg.ice.ashton_h, self.snow_depth_cm,
+                                             snow_conductivity(self.snow_rho))
+                if cfg.ice.snow_ice and self.swe > 0:
+                    flooded = snow_ice_cm(ice + self.slush_cm, self.swe, self.snow_rho)
                     if flooded > 0:
-                        ice += flooded
                         self.swe = max(0.0, self.swe - self.snow_rho * flooded / 100)
+                        if cfg.ice.snow_ice_rate:
+                            self.slush_cm += flooded
+                        else:
+                            ice += flooded
                 cum = ashton_fdd(ice, cfg.ice.ashton_h)
             elif d.t_mean < 0 or cum <= 0:
                 cum = max(0.0, cum - d.t_mean)
@@ -258,6 +290,15 @@ class IceRun:
             water = max(0.0, water + (target - water) / step)
             if water == 0.0:
                 cum = max(0.0, -d.t_mean)  # cooled to 0 C today: ice can start
+        if self.windy and cum > 0:
+            # Wind on a big lake: skim ice can't catch in a gale, and thin ice breaks up
+            # and mixes back into the water (at 0 C, ready to catch on the next calm cold day).
+            ice_now = ashton_thickness_cm(cum, cfg.ice.ashton_h)
+            caught = self.freeze_up is not None
+            if ((not caught and d.gust_kmh >= cfg.ice.wind_catch_gust_kmh)
+                    or (caught and ice_now < cfg.ice.wind_break_cm
+                        and d.gust_kmh >= cfg.ice.wind_break_gust_kmh)):
+                cum, water = 0.0, 0.0
         self.cum, self.water = cum, water
         thickness = self.thickness = ashton_thickness_cm(cum, cfg.ice.ashton_h)
         # The lake "catches" once the ice reaches open_cm; before that, snow lands in
@@ -275,6 +316,7 @@ class IceRun:
             self.possible = []
             self.seen_white = False
             self.swe, self.snow_rho = 0.0, cfg.ice.snow_new_density
+            self.slush_cm = 0.0
         elif not frozen and was_caught:
             # full melt: back to open water, nothing left to track
             self.freeze_up = None
@@ -285,8 +327,10 @@ class IceRun:
             self.possible = []
             self.seen_white = False
             self.swe, self.snow_rho = 0.0, cfg.ice.snow_new_density
+            self.slush_cm = 0.0
         elif not frozen:
             self.swe = 0.0  # skim ice or open water: snow melts in it
+            self.slush_cm = 0.0
 
         if frozen:
             # 2. resets, strongest evidence first

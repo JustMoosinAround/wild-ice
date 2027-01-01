@@ -1,0 +1,48 @@
+name: wind-replay
+
+# By hand, on a branch only: fetches the weather for reference/wind/replay.py, replays the
+# ice model with and without the wind and slush rules, and commits REPORT.md to the branch
+# it ran on. The weather goes up as a run artifact (for offline replays), not into the repo.
+# Never pushes to main. Walled off: nothing in the daily run reads reference/wind/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wind-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Fetch the weather
+        run: python -m reference.wind.replay fetch reference/wind/weather.json.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-weather
+          path: reference/wind/weather.json.gz
+          retention-days: 30
+      - name: Replay
+        run: python -m reference.wind.replay compare reference/wind/weather.json.gz >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/wind/REPORT.md
+          if git diff --cached --quiet; then echo "report unchanged"; exit 0; fi
+          git commit -q -m "data: wind replay report"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1
