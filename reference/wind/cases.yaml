@@ -1,0 +1,27 @@
+# What we know about wind-exposed (big) lakes, for `python -m reference.wind.replay` (walled off:
+# nothing in the daily run reads this folder). Measured ice on big lakes is already in
+# reference/measured; these are the rest.
+#
+# expect: open    = open water was seen that day
+#         skated  = someone skated it that day (reference/reddit/observations.yaml)
+cases:
+  - {lake_id: r21378422, day: 2027-01-01, expect: open, note: "FAA WeatherCam Portage Glacier (A21), 10:49 AKST: open water, rain, gusts 39 kt (owner's screenshot)"}
+  - {lake_id: r21378422, day: 2024-01-18, expect: skated, note: "reddit"}
+  - {lake_id: r1555333, day: 2024-01-25, expect: skated, note: "Skilak, reddit"}
+  - {lake_id: r1555333, day: 2024-01-29, expect: skated, note: "Skilak, reddit"}
+  - {lake_id: r1555333, day: 2025-02-15, expect: skated, note: "Skilak, reddit"}
+  - {lake_id: w49200373, day: 2025-01-01, expect: skated, note: "Eklutna, about 2 in, reddit"}
+  - {lake_id: w49200373, day: 2025-01-04, expect: skated, note: "Eklutna, reddit"}
+  - {lake_id: r1569302, day: 2025-12-16, expect: skated, note: "Grant Lake (Moose Pass), reddit"}
+  - {lake_id: r1569302, day: 2025-12-19, expect: skated, note: "Grant Lake (Moose Pass), reddit"}
+  - {lake_id: r2875736, day: 2025-01-17, expect: skated, note: "Hidden Lake, reddit"}
+  - {lake_id: r1568485, day: 2024-11-21, expect: skated, note: "Lower Trail Lake, reddit"}
+  - {lake_id: r1527882, day: 2026-03-14, expect: skated, note: "Kenai Lake, reddit"}
+  - {lake_id: w284700420, day: 2025-11-14, expect: skated, note: "Byers Lake, reddit"}
+  - {lake_id: w218458735, day: 2025-11-10, expect: skated, note: "Kashwitna Lake, reddit"}
+
+# Whole seasons to show freeze-up dates with and without the wind rule.
+seasons:
+  lakes: [r21378422, r1555333, r1527882, r1555347, w49200373, r1569302, r1569846, r1568486,
+          r2875736, r2910138, r20257889, r1539147, r2601607, r2793605]
+  ends: [2022-03-31, 2023-03-31, 2024-03-31, 2025-03-31, 2026-03-31, 2027-01-01]

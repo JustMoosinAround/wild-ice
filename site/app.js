@@ -1881,7 +1881,10 @@ function lakeSummary(id, d, props) {
     const ice = d.thickness_cm > 0;
     card.append(el("div", { class: "ice-now" },
       el("b", { text: ice ? `${Math.round(d.thickness_cm / 2.54)} in` : "No ice yet" }),
-      ice ? el("span", { text: "Estimated ice" + (enough ? ", thick enough to skate" : "") }) : null));
+      // "Thick enough to skate" only once something backs the estimate: with the label
+      // unknown (no clear look since freeze-up), the lake may not have frozen at all
+      // (Portage Lake, Jan 2027: 21 in on the page, open water on the FAA webcam).
+      ice ? el("span", { text: "Estimated ice" + (!enough ? "" : d.label === "unknown" ? ", not confirmed" : ", thick enough to skate") }) : null));
   }
   card.append(el("dl", {}, ...rows.map(([label, text]) => el("div", {}, el("dt", { text: label }), el("dd", { text })))));
   for (const text of headsUp) card.append(el("p", { class: "heads-up", text }));

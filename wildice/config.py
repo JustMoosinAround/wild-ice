@@ -58,6 +58,17 @@ class IceCfg:
     snow_melt_mm_per_cdd: float = 3.0  # snow water lost per thaw degree-day C
     # Heavy snow pushes thin ice under water: the slush that floods it freezes to snow ice.
     snow_ice: bool = False
+    # ...but only as fast as the cold reaches it through the snow above (False: all at once,
+    # the Dec 29, 2026 model). Until it has frozen, the ice under the slush can't grow.
+    snow_ice_rate: bool = False
+    # Wind on big lakes (Jan 2027, Portage Lake open in a gale while the model had 21 in).
+    # On a lake of at least wind_acres, skim ice can't catch on a day gusting to
+    # wind_catch_gust_kmh, and ice thinner than wind_break_cm breaks up (open water again)
+    # in gusts of wind_break_gust_kmh. 0 acres turns it off.
+    wind_acres: float = 0.0
+    wind_catch_gust_kmh: float = 0.0
+    wind_break_cm: float = 0.0
+    wind_break_gust_kmh: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -297,7 +308,9 @@ def load_config(path: Path) -> Config:
                                                          water_start_c=float),
                      dict(snow_insulation=bool, snow_keep=float, snow_new_density=float,
                           snow_max_density=float, snow_settle_days=float,
-                          snow_melt_mm_per_cdd=float, snow_ice=bool)),
+                          snow_melt_mm_per_cdd=float, snow_ice=bool, snow_ice_rate=bool,
+                          wind_acres=float, wind_catch_gust_kmh=float, wind_break_cm=float,
+                          wind_break_gust_kmh=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
                                                  wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int, warn_cm=float,
                                                                                       fresh_look_only=bool, light_fades_cm=float,

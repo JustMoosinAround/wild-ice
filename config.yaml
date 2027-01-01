@@ -43,6 +43,22 @@ ice:
   snow_settle_days: 30
   snow_melt_mm_per_cdd: 3.0
   snow_ice: true
+  # Jan 2027 (Portage Lake had 21 in over open water): flooded slush freezes only as fast
+  # as the day's cold allows (about 1/4 in per degree-day C), and the ice under it waits
+  # until it has. The Dec 29 model froze it all at once: 11 in overnight at -0.3 C on
+  # Portage, 6 ft of ice on Cordova lakes. Measured ice: -1.0 in -> -1.9 in on average.
+  snow_ice_rate: true
+  # Wind on big lakes (Jan 2027): Portage Lake, 1,277 acres in the Portage Pass wind gap,
+  # was open on the FAA webcam on Jan 1 in a gale while the model had 21 in. On lakes of
+  # wind_acres or more, skim ice doesn't catch on a day gusting to wind_catch_gust_kmh,
+  # and ice that went into the day thinner than wind_break_cm breaks up into open water
+  # in gusts of wind_break_gust_kmh. Fitted on few cases (reference/wind/REPORT.md): a
+  # 53 mph gust on Dec 21, 2026 broke Portage's 4 in; Hidden Lake's 5 in held in 58 mph
+  # on Jan 12, 2025 and was skated after; no skated big-lake day lost its ice.
+  wind_acres: 1000
+  wind_catch_gust_kmh: 60
+  wind_break_cm: 12
+  wind_break_gust_kmh: 80
 snow:
   cover_cm: 2  # ~3/4 in: you can skate through that much (owner)
   fresh_look_only: true    # a satellite look proves bare ice only until more than cover_cm of snow falls after it
