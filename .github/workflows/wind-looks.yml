@@ -1,0 +1,48 @@
+name: wind-looks
+
+# On a branch only, when reference/wind/looks.py changes: clear satellite looks at the big
+# lakes in reference/wind/cases.yaml, committed as reference/wind/looks.json to the branch
+# it ran on. Never pushes to main. Walled off: nothing in the daily run reads it.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - reference/wind/looks.py
+      - .github/workflows/wind-looks.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wind-looks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  looks:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Satellite looks
+        env:
+          CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+          CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+        run: python -m reference.wind.looks
+      - name: Commit the looks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/wind/looks.json
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -q -m "data: wind looks"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1
