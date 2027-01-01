@@ -1,11 +1,17 @@
 name: wind-replay
 
-# By hand, on a branch only: fetches the weather for reference/wind/replay.py, replays the
+# On a branch only (by hand, or when this tool changes): fetches the weather for reference/wind/replay.py, replays the
 # ice model with and without the wind and slush rules, and commits REPORT.md to the branch
 # it ran on. The weather goes up as a run artifact (for offline replays), not into the repo.
 # Never pushes to main. Walled off: nothing in the daily run reads reference/wind/.
 on:
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - reference/wind/cases.yaml
+      - reference/wind/replay.py
+      - .github/workflows/wind-replay.yml
 
 permissions:
   contents: write
