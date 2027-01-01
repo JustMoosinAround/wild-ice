@@ -4,10 +4,9 @@ Walled off: nothing in the daily run reads this folder.
     python -m reference.wind.replay fetch [weather.json.gz]     # needs Open-Meteo
     python -m reference.wind.replay compare [weather.json.gz]   # offline, writes REPORT.md
 
-`fetch` saves the weather for cases.yaml (as the daily run sees it: archive weather, wet
-snow, measured snow) and this season's raw weather for every catalog cell (archive, with
-the last two weeks from the forecast model; wet snow is applied when replaying, measured
-snow is not). `compare` replays three versions of the model on it:
+`fetch` saves the weather for cases.yaml as the daily run sees it (archive weather, wet
+snow, measured snow; this season's last days, which the archive doesn't have yet, come
+from the forecast model). `compare` replays three versions of the model on it:
 
 - Dec 29: the model on main before this change (slush freezes at once, no wind rule)
 - slush: slush freezes only as fast as the day's cold allows
@@ -21,7 +20,7 @@ import gzip
 import json
 import sys
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -29,7 +28,6 @@ import yaml
 from wildice.config import Config, load_config
 from wildice.icemodel import IceRun
 from wildice.models import DayWeather
-from wildice.weather import wet_snow
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -58,7 +56,7 @@ def _when(value) -> date:
 def fetch(out: Path) -> None:
     from wildice.backtest import season_weather
     from wildice.catalog import load_catalog
-    from wildice.weather import cell_of, cell_points, fetch_daily, make_session, season_start
+    from wildice.weather import cell_of, cell_points, fetch_daily, make_session, season_start, wet_snow
 
     cfg = load_config(ROOT / "config.yaml")
     lake_list = load_catalog(ROOT / "site" / "data" / "lakes.geojson")
@@ -67,7 +65,7 @@ def fetch(out: Path) -> None:
     session = make_session()
     snow_cache: dict = {}
     doc = yaml.safe_load((HERE / "cases.yaml").read_text(encoding="utf-8"))
-    saved: dict = {"cases": {}, "season": {}, "season_cells": {}}
+    saved: dict = {"cases": {}}
     wanted = [(c["lake_id"], _when(c["day"])) for c in doc["cases"]]
     wanted += [(lid, _when(end)) for lid in doc["seasons"]["lakes"] for end in doc["seasons"]["ends"]]
     for lid, day in wanted:
@@ -76,23 +74,21 @@ def fetch(out: Path) -> None:
             print(f"{lid}: not in the catalog")
             continue
         try:
-            saved["cases"][f"{lid}|{day}"] = _rows(season_weather(lake, min(day, date.today()), cfg,
-                                                                  session, points, snow_cache))
+            wx = season_weather(lake, min(day, date.today()), cfg, session, points, snow_cache)
+            if day >= date.today() - timedelta(days=14):
+                # the archive lags a few days: fill in from the forecast model's past days
+                cell = cell_of(lake.lat, lake.lon)
+                recent = fetch_daily([cell], season_start(day, cfg), day, session, archive=False,
+                                     points=points)[cell]
+                have = max(d.day for d in wx)
+                wx += wet_snow([d for d in recent if have < d.day <= day],
+                               cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+            saved["cases"][f"{lid}|{day}"] = _rows(wx)
         except Exception as exc:  # one bad case shouldn't lose the rest
             print(f"{lid} {day}: {exc}")
-    today = date.today()
-    start = season_start(today, cfg)
-    cells = sorted({cell_of(l.lat, l.lon) for l in lake_list})
-    archive = fetch_daily(cells, start, today, session, archive=True, points=points, pause_s=2)
-    recent = fetch_daily(cells, start, today, session, archive=False, points=points, pause_s=2)
-    for cell in cells:
-        merged = {d.day: d for d in archive.get(cell, [])}
-        merged.update({d.day: d for d in recent.get(cell, [])})
-        saved["season"][f"{cell[0]},{cell[1]}"] = _rows([merged[k] for k in sorted(merged)])
-    saved["season_cells"] = {l.id: f"{c[0]},{c[1]}" for l in lake_list for c in [cell_of(l.lat, l.lon)]}
     with gzip.open(out, "wt", encoding="utf-8") as f:
         json.dump(saved, f, separators=(",", ":"))
-    print(f"saved {len(saved['cases'])} cases and {len(saved['season'])} cells to {out}")
+    print(f"saved {len(saved['cases'])} cases to {out}")
 
 
 def variants(cfg: Config) -> dict[str, Config]:
@@ -122,7 +118,6 @@ def compare(weather: Path) -> str:
     lk = lakes()
     with gzip.open(weather, "rt", encoding="utf-8") as f:
         saved = json.load(f)
-    wet = lambda rows: wet_snow(_days(rows), cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
     out = ["# Wind on big lakes and slow-freezing slush", "",
            "> Written by `python -m reference.wind.replay compare`. Walled off: nothing in the daily run reads this.",
            "", f"Versions: **Dec 29** = main before this change; **slush** = slush freezes only as fast as the "
@@ -162,7 +157,7 @@ def compare(weather: Path) -> str:
         out.append(f"| {day} | {lake['name'] or lid} | {m / IN:.1f} in | " + " | ".join(cells) + " |")
 
     # 3. freeze-up in past seasons
-    out += ["", "## First catch in past seasons", "", "| lake | season | " + " | ".join(names) + " |",
+    out += ["", "## First catch each season, and the ice at its end", "", "| lake | season | " + " | ".join(names) + " |",
             "|---|---|" + "---|" * len(names)]
     for lid in doc["seasons"]["lakes"]:
         for end in doc["seasons"]["ends"]:
@@ -177,36 +172,16 @@ def compare(weather: Path) -> str:
                 replay(wx, v, lake, trace)
                 first = next((fu for _, _, fu in trace if fu is not None), None)
                 breaks = sum(1 for (a, b) in zip(trace, trace[1:]) if a[2] is not None and b[2] is None)
-                cells.append((first.strftime("%b %d") if first else "never") + (f" ({breaks} breakup{'s' if breaks > 1 else ''})" if breaks else ""))
+                cells.append((first.strftime("%b %d") if first else "never")
+                             + (f", {breaks} breakup{'s' if breaks > 1 else ''}" if breaks else "")
+                             + f"; {_cm(trace[-1][1])} on {trace[-1][0].day:%b %d}")
             out.append(f"| {lake['name']} | {_when(end).year - 1}-{_when(end).year % 100:02d} | " + " | ".join(cells) + " |")
 
-    # 4. this season, every lake
-    cell_of = saved["season_cells"]
-    now: dict[str, list[float]] = {}
-    last = None
-    for lid, lake in lk.items():
-        rows = saved["season"].get(cell_of.get(lid, ""))
-        if not rows:
-            continue
-        wx = wet(rows)
-        last = wx[-1].day
-        now[lid] = [replay(wx, v, lake).thickness for v in vs.values()]
-    out += ["", f"## Every lake this season, ice on {last}", ""]
-    for i, name in enumerate(names[1:], 1):
-        thinner = [l for l, t in now.items() if t[i] < t[0] - 5]
-        gone = [l for l, t in now.items() if t[0] > 0 and t[i] == 0]
-        out.append(f"- **{name}:** {len(thinner)} of {len(now)} lakes 2+ in thinner than Dec 29, "
-                   f"{len(gone)} with no ice at all")
-    out += ["", "Biggest changes (fix vs Dec 29):", "", "| lake | acres | Dec 29 | slush | fix |", "|---|---|---|---|---|"]
-    for lid, t in sorted(now.items(), key=lambda kv: kv[1][-1] - kv[1][0])[:40]:
-        lake = lk[lid]
-        out.append(f"| {lake['name'] or lid} | {lake['area_acres']:,.0f} | " + " | ".join(_cm(x) for x in t) + " |")
-
     # 5. Portage day by day
-    rows = saved["season"].get(cell_of.get("r21378422", ""))
+    rows = saved["cases"].get("r21378422|2027-01-01")
     if rows:
-        wx = wet(rows)[-40:]
-        full = wet(rows)
+        full = _days(rows)
+        wx = full[-40:]
         traces = []
         for v in vs.values():
             tr: list = []
