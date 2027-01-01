@@ -327,3 +327,35 @@ def test_cold_landsat_or_cracks_are_skateable():
     im = ImageryStats((), (), None, (ls(1, .1, .09, .01, -6),))
     s = score_lake(lake, ice(), im, RUN, cfg)
     assert s.label is Label.LIKELY_BLACK_ICE and "below freezing on Feb 9 Landsat image" in s.reason
+
+
+# --- why: the lake page's "why this color" sentences ---
+
+real = load_config(Path("config.yaml"))
+
+
+def test_why_unknown_deep_snow_no_look_since_freeze_up():
+    # Portage Lake on Jan 1, 2027: thick, 32 in of snow, no clear image since it froze
+    froze = RUN - timedelta(days=40)
+    snowed = RUN - timedelta(days=13)
+    st = IceState(100, 53, froze, ResetEvent(froze, ResetKind.FREEZE_UP), 81.0, RUN,
+                  (), snow_since_bare_cm=81.0, last_bare=ResetEvent(snowed, ResetKind.FREEZE_UP),
+                  recent_snow_cm=10.0)
+    s = score_lake(lake, st, img(50, DARK), RUN, real)
+    assert s.label is Label.UNKNOWN
+    assert s.why[0] == "The ice model has 2+ in of ice, so it's probably thick enough."
+    assert s.why[1].startswith("32 in of snow has fallen since Jan 28. With no clear satellite look since")
+    assert s.why[2] == "No clear satellite look since it froze on Jan 1."
+    assert s.why[-1] == "A clear satellite look or a skater's report would settle it."
+
+
+def test_why_follows_each_color():
+    assert score_lake(lake, ice(h=1), None, RUN, cfg).why == (
+        "The ice model has only about 0.4 in of ice, under the 0.8 in it takes to count as ice.",)
+    assert "white" in score_lake(lake, ice(), img(1, WHITE), RUN, cfg).why[0]
+    assert score_lake(lake, ice(h=3), None, RUN, cfg).why[0].startswith("Ice is forming")
+    hist = {RUN - timedelta(days=1): SurfaceClass.CRACKED}
+    why = score_lake(lake, ice(), img(0, None), RUN, cfg, s2_history=hist).why
+    assert why[-1] == "Cracks on the Feb 9 satellite image show bare ice."
+    assert "dark" in score_lake(lake, ice(), img(1, DARK), RUN, cfg).why[1]
+    assert "grey" in score_lake(lake, ice(), img(1, GREY), RUN, cfg).why[1]

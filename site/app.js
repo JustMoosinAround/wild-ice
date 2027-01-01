@@ -30,7 +30,8 @@ import { STRAVA_CLIENT_ID, TURNSTILE_SITEKEY, WORKER_URL } from "./config.js";
 import { passLines } from "./passes.js";
 import { fcDay, forecastLines, laterLine, oddsStrip } from "./iceforecast.js";
 import { webcamsFor } from "./webcams.js";
-import { lakeFacts } from "./why.js";
+import { lakeFacts, whyLines } from "./why.js";
+import { seasonBands, seasonList, todayWhy } from "./colorwhy.js";
 import { LAND, addPrivate, landKinds } from "./private.js";
 import { decodeOutline, loadTile, tilesFor } from "./outlines.js";
 import { MUNI_URL, matchRows, muniLine, newestStatus, parseMuniPage } from "./muni.js";
@@ -1939,15 +1940,26 @@ function renderPanel(id, statusText) {
   panel.append(passMount);
   const fcMount = el("section", { class: "ice-forecast", hidden: true }); // ditto
   panel.append(fcMount);
-  const chip = el("span", { class: "chip", text: s.text });
+  // The color chip opens why the lake has its color and its colors this season.
+  const chip = el("button", { type: "button", class: "chip chip-why", "aria-expanded": "false", "aria-controls": "color-why",
+    title: "Why this color?" }, s.text, el("span", { class: "chip-caret", "aria-hidden": "true", text: "▾" }));
   chip.style.background = s.fill;
   chip.style.borderColor = s.line;
   chip.style.color = ["snow_covered", "unknown", "likely_black_ice"].includes(d.label) ? "#04090c" : "#fff";
+  const whyBox = el("section", { class: "color-why", id: "color-why", hidden: true });
+  chip.onclick = () => {
+    const open = whyBox.hidden;
+    whyBox.hidden = !open;
+    chip.setAttribute("aria-expanded", String(open));
+    if (open) fillColorWhy(id, d, whyBox);
+  };
   const lead = leadPicture(d);
-  panel.prepend(heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
+  const hero = heroSection({ d, photo: pictureSrc(lead, id), caption: heroCaption(lead), chip,
     art: lead ? null : heroArt(id, d, s),
     badges: badges({ id, ...d }, { [id]: props }, { runDate: status.run_date, skated, snowWarnCm: status.snow_warn_cm }).filter((b) => !/ ac$/.test(b)),
-    saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) }));
+    saved: savedIds.has(id), onSave: VIEW_ONLY ? null : () => toggleSave(id) });
+  panel.prepend(hero);
+  hero.after(whyBox);
   panel.prepend(el("button", { class: "close", "aria-label": "Close", text: "×", onclick: closePanel }));
   panel.classList.add("page");
   // Hazards as short chips; tap one for the full note.
@@ -2073,6 +2085,63 @@ function loadChart(id, mount, passMount, fcMount) {
     }
     // The ice forecast is the owner's until config.yaml's site.ice_forecast_public is on.
     if (fcMount && s && (isOwner() || status.ice_forecast_public)) fillForecast(fcMount, info(id)?.fc, s.odds);
+  });
+}
+
+// The tapped color chip: the rule that gave today's color, then the season's colors as a
+// strip (tap a band) and a list, newest first, each with its last day's reasons.
+function fillColorWhy(id, d, box) {
+  const s = STYLE[d.label] || STYLE.unknown;
+  box.replaceChildren(el("p", { class: "meta", text: "Loading…" }));
+  if (!seriesCache.has(id)) {
+    seriesCache.set(id, fetch("data/series/" + encodeURIComponent(id) + ".json")
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  seriesCache.get(id).then((series) => {
+    const season = series?.season;
+    const parts = [el("h4", { text: `Why it's ${s.text}` })];
+    const meaning = KEY.find(([k]) => k === d.label)?.[1];
+    if (meaning) parts.push(el("p", { class: "meta", text: meaning + "." }));
+    const runs = Array.isArray(season) ? season : [];
+    const daily = runs.length ? runs[runs.length - 1].label : null;
+    if (daily && daily !== d.label) {
+      // A report posted on this device sets the map color right away (REPORT above).
+      parts.push(el("p", { class: "heads-up", text: `A report just set this color. The daily run had it as ${(STYLE[daily] || STYLE.unknown).text}, and tomorrow's run takes the report in.` }));
+    }
+    let lines = todayWhy(season, status.run_date);
+    if (!lines.length) lines = whyLines(d.reason).map((w) => `${w.label}: ${w.text}`); // series from before reasons were kept
+    if (lines.length) parts.push(el("ul", { class: "why-list" }, ...lines.map((t) => el("li", { text: t }))));
+    const list = seasonList(season, status.run_date);
+    if (list.length) {
+      parts.push(el("h4", { text: "This season" }));
+      const rows = new Map();
+      const strip = el("div", { class: "season-strip", role: "list" }, ...[...list].reverse().map((b) => {
+        const bs = STYLE[b.label] || STYLE.unknown;
+        const band = el("button", { type: "button", class: "season-band", role: "listitem", title: `${bs.text}: ${b.dates}`,
+          "aria-label": `${bs.text}, ${b.dates}`, onclick: () => { const r = rows.get(b.from); if (r) { r.open = true; r.scrollIntoView({ block: "nearest", behavior: "smooth" }); } } });
+        band.style.flexGrow = String(b.frac);
+        band.style.background = bs.fill;
+        return band;
+      }));
+      parts.push(strip);
+      parts.push(el("div", { class: "season-axis" }, el("span", { text: list[list.length - 1].dates.split(" to ")[0] }), el("span", { text: "Today" })));
+      parts.push(el("div", { class: "season-runs" }, ...list.map((b) => {
+        const bs = STYLE[b.label] || STYLE.unknown;
+        const dot = el("span", { class: "season-dot" });
+        dot.style.background = bs.fill;
+        dot.style.borderColor = bs.line;
+        const row = el("details", { class: "season-run" + (b.current ? " now" : "") },
+          el("summary", {}, dot, el("b", { text: bs.text }), el("span", { class: "meta", text: ` ${b.dates} · ${b.days} day${b.days === 1 ? "" : "s"}` })),
+          (Array.isArray(b.why) && b.why.length)
+            ? el("ul", { class: "why-list" }, ...b.why.map((t) => el("li", { text: t })))
+            : el("p", { class: "meta", text: "Only the color was saved for these days, not the reasons." }));
+        rows.set(b.from, row);
+        return row;
+      })));
+    } else {
+      parts.push(el("p", { class: "meta", text: "The season's colors show here after the next daily run." }));
+    }
+    if (box.isConnected) box.replaceChildren(...parts);
   });
 }
 

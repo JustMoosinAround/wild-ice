@@ -58,4 +58,11 @@ def apply_patches(score: Score, texture: Mapping[date, float], days: Sequence[Da
         note = f"black patch seen {_fmt(p)} has evened out: newer ice there, ~{inches(new_cm)}"
         if new_cm < cfg.ice.skate_cm and label in (Label.LIKELY_BLACK_ICE, Label.UNKNOWN):
             label = Label.FREEZING
-    return replace(score, label=label, confidence=conf, reason=f"{score.reason}; {note}")
+    why = score.why
+    if label is not score.label:
+        why = (f"A black patch on the {_fmt(p)} image has evened out: newer ice there, only about"
+               f" {inches(new_cm)}, under the {inches(cfg.ice.skate_cm)} needed to skate.",)
+    elif not evened:
+        why = (*score.why, f"The {_fmt(p)} image shows grey ice with black patches: open water or"
+               " newer, thinner ice.")
+    return replace(score, label=label, confidence=conf, reason=f"{score.reason}; {note}", why=why)

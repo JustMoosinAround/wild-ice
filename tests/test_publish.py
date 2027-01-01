@@ -21,7 +21,7 @@ def test_status_schema(tmp_path):
     e = s["lakes"]["w123"]
     assert set(e) == {"name", "label", "confidence", "reason", "thickness_cm", "last_clear_day",
                       "browser_url", "thumb", "pinned", "hidden", "warning", "kind", "history",
-                      "came_in", "last_report", "featured_photo", "timeline", "hazards", "photo_box"}
+                      "came_in", "last_report", "featured_photo", "timeline", "hazards", "photo_box", "why"}
     assert (e["name"], e["label"], e["confidence"], e["reason"]) == ("Foo", "likely_black_ice", "high", "why")
     assert e["thickness_cm"] == 12.0 and e["last_clear_day"] == "2025-11-11"
     assert "fromTime=2025-11-11" in e["browser_url"]
@@ -35,6 +35,7 @@ def test_status_schema(tmp_path):
     assert out["lakes"]["w123"]["thumb"] is None
     # history and timeline stay out of the startup file; the newest crack day stays in
     assert "history" not in out["lakes"]["w123"] and "timeline" not in out["lakes"]["w123"]
+    assert "why" not in out["lakes"]["w123"]  # goes to the series file's season
     assert out["lakes"]["w123"]["crack_day"] is None
     assert json.loads((site / "history" / "2025-11-12.json").read_text(encoding="utf-8")) == {"w123": "likely_black_ice"}
 
@@ -125,3 +126,39 @@ def test_no_skating_lake_has_no_forecast():
                      no_skating={"w123": "Seaplane base"})["lakes"]["w123"]
     assert (e["label"], e["reason"], e["no_skating"]) == ("no_skating", "Seaplane base", "Seaplane base")
     assert e["thickness_cm"] is None and e["hazards"] == []
+
+
+def test_label_runs_from_history_then_daily(tmp_path):
+    from wildice.publish import load_label_runs, save_label_runs, season_series, update_label_runs
+    hist_dir = tmp_path / "history"
+    hist_dir.mkdir()
+    days = {"2026-07-30": "open_water", "2026-11-20": "open_water", "2026-11-21": "freezing",
+            "2026-11-22": "freezing", "2026-11-24": "unknown"}
+    for d, lab in days.items():
+        (hist_dir / f"{d}.json").write_text(json.dumps({"a": lab}), encoding="utf-8")
+    path = tmp_path / "label_runs.json"
+    runs = load_label_runs(path, hist_dir, date(2026, 11, 25))
+    # last season (before Aug 1) drops off; gaps in the files stay in the run they fall in
+    assert runs["a"] == [["2026-11-20", "2026-11-20", "open_water", []],
+                         ["2026-11-21", "2026-11-22", "freezing", []],
+                         ["2026-11-24", "2026-11-24", "unknown", []]]
+    runs = update_label_runs(runs, {"a": {"label": "unknown", "why": ["No look yet."]},
+                                    "b": {"label": "open_water", "why": []}}, date(2026, 11, 25))
+    assert runs["a"][-1] == ["2026-11-24", "2026-11-25", "unknown", ["No look yet."]]
+    assert runs["b"] == [["2026-11-25", "2026-11-25", "open_water", []]]
+    # a same-day rerun with a new color replaces today, it doesn't stack
+    runs = update_label_runs(runs, {"a": {"label": "snow_covered", "why": ["White."]}}, date(2026, 11, 25))
+    assert runs["a"][-2:] == [["2026-11-24", "2026-11-24", "unknown", ["No look yet."]],
+                              ["2026-11-25", "2026-11-25", "snow_covered", ["White."]]]
+    save_label_runs(path, runs)
+    again = load_label_runs(path, hist_dir, date(2026, 11, 26))
+    assert again == runs
+    assert season_series(again["a"])[0] == {"from": "2026-11-20", "to": "2026-11-20",
+                                            "label": "open_water", "why": []}
+
+
+def test_label_runs_new_season_drops_old(tmp_path):
+    from wildice.publish import update_label_runs
+    old = {"a": [["2025-12-01", "2026-05-01", "snow_covered", []]]}
+    assert update_label_runs(old, {"a": {"label": "open_water", "why": []}}, date(2026, 8, 2)) == {
+        "a": [["2026-08-02", "2026-08-02", "open_water", []]]}
