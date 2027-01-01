@@ -291,12 +291,12 @@ class IceRun:
             if water == 0.0:
                 cum = max(0.0, -d.t_mean)  # cooled to 0 C today: ice can start
         if self.windy and cum > 0:
-            # Wind on a big lake: skim ice can't catch in a gale, and thin ice breaks up
-            # and mixes back into the water (at 0 C, ready to catch on the next calm cold day).
-            ice_now = ashton_thickness_cm(cum, cfg.ice.ashton_h)
+            # Wind on a big lake: skim ice can't catch in a gale, and ice that went into the
+            # day thin breaks up and mixes back into the water (at 0 C, ready to catch on the
+            # next calm cold day).
             caught = self.freeze_up is not None
             if ((not caught and d.gust_kmh >= cfg.ice.wind_catch_gust_kmh)
-                    or (caught and ice_now < cfg.ice.wind_break_cm
+                    or (caught and self.thickness < cfg.ice.wind_break_cm
                         and d.gust_kmh >= cfg.ice.wind_break_gust_kmh)):
                 cum, water = 0.0, 0.0
         self.cum, self.water = cum, water

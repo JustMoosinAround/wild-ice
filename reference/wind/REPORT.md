@@ -2,7 +2,7 @@
 
 > Written by `python -m reference.wind.replay compare`. Walled off: nothing in the daily run reads this.
 
-Versions: **Dec 29** = main before this change; **slush** = slush freezes only as fast as the cold allows; **fix** = slush and the wind rule (lakes of 1,000+ acres: no catch in gusts of 50+ km/h, ice under 10 cm breaks up in gusts of 70+ km/h).
+Versions: **Dec 29** = main before this change; **slush** = slush freezes only as fast as the cold allows; **fix** = slush and the wind rule (lakes of 1,000+ acres: no catch in gusts of 60+ km/h, ice under 12 cm breaks up in gusts of 80+ km/h).
 
 ---
 
@@ -10,8 +10,8 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 
 | day | lake | seen | Dec 29 | slush | fix |
 |---|---|---|---|---|---|
-| 2027-01-01 | Portage Lake | open | 22 in | 17 in | 17 in |
-| 2024-01-18 | Portage Lake | skated | 63 in | 40 in | 33 in |
+| 2027-01-01 | Portage Lake | open | 22 in | 17 in | none |
+| 2024-01-18 | Portage Lake | skated | 63 in | 40 in | 7 in |
 | 2024-01-25 | Skilak Lake | skated | 14 in | 13 in | 13 in |
 | 2024-01-29 | Skilak Lake | skated | 14 in | 14 in | 14 in |
 | 2025-02-15 | Skilak Lake | skated | 15 in | 14 in | 14 in |
@@ -21,7 +21,7 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | 2025-12-19 | Grant Lake | skated | 17 in | 17 in | 17 in |
 | 2025-01-17 | Hidden Lake | skated | 6 in | 4 in | 4 in |
 | 2024-11-21 | Lower Trail Lake | skated | 7 in | 7 in | 7 in |
-| 2026-03-14 | Kenai Lake | skated | 37 in | 37 in | 36 in |
+| 2026-03-14 | Kenai Lake | skated | 37 in | 37 in | 37 in |
 | 2025-11-14 | Byers Lake | skated | 3 in | 3 in | 3 in |
 | 2025-11-10 | Kashwitna Lake | skated | 3 in | 3 in | 3 in |
 
@@ -62,10 +62,10 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 |---|---|---|---|---|
 | Portage Lake | 2021-22 | Nov 20; 131 in on Mar 31 | Nov 20; 67 in on Mar 31 | Nov 20; 67 in on Mar 31 |
 | Portage Lake | 2022-23 | Dec 04; 119 in on Mar 31 | Dec 04; 95 in on Mar 31 | Dec 04; 95 in on Mar 31 |
-| Portage Lake | 2023-24 | Dec 13; 105 in on Mar 31 | Dec 13; 93 in on Mar 31 | Dec 13, 1 breakup; 84 in on Mar 31 |
-| Portage Lake | 2024-25 | Nov 22, 2 breakups; 14 in on Mar 31 | Nov 22, 2 breakups; 5 in on Mar 31 | Nov 22, 5 breakups; none on Mar 31 |
+| Portage Lake | 2023-24 | Dec 13; 105 in on Mar 31 | Dec 13; 93 in on Mar 31 | Dec 13, 3 breakups; 42 in on Mar 31 |
+| Portage Lake | 2024-25 | Nov 22, 2 breakups; 14 in on Mar 31 | Nov 22, 2 breakups; 5 in on Mar 31 | Nov 22, 3 breakups; 6 in on Mar 31 |
 | Portage Lake | 2025-26 | Dec 09; 56 in on Mar 31 | Dec 09; 55 in on Mar 31 | Dec 09; 55 in on Mar 31 |
-| Portage Lake | 2026-27 | Dec 19; 22 in on Jan 01 | Dec 19; 17 in on Jan 01 | Dec 19; 17 in on Jan 01 |
+| Portage Lake | 2026-27 | Dec 19; 22 in on Jan 01 | Dec 19; 17 in on Jan 01 | Dec 19, 2 breakups; none on Jan 01 |
 | Skilak Lake | 2021-22 | Nov 25; 32 in on Mar 31 | Nov 25; 31 in on Mar 31 | Nov 25; 31 in on Mar 31 |
 | Skilak Lake | 2022-23 | Dec 08; 37 in on Mar 31 | Dec 08; 37 in on Mar 31 | Dec 08; 37 in on Mar 31 |
 | Skilak Lake | 2023-24 | Dec 14; 20 in on Mar 31 | Dec 14; 19 in on Mar 31 | Dec 14; 19 in on Mar 31 |
@@ -73,10 +73,10 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Skilak Lake | 2025-26 | Dec 12; 36 in on Mar 31 | Dec 12; 35 in on Mar 31 | Dec 12; 35 in on Mar 31 |
 | Skilak Lake | 2026-27 | Dec 21; 7 in on Jan 01 | Dec 21; 7 in on Jan 01 | Dec 21; 7 in on Jan 01 |
 | Kenai Lake | 2021-22 | Nov 23; 35 in on Mar 31 | Nov 23; 34 in on Mar 31 | Nov 23; 34 in on Mar 31 |
-| Kenai Lake | 2022-23 | Dec 07; 44 in on Mar 31 | Dec 07; 35 in on Mar 31 | Dec 09; 35 in on Mar 31 |
+| Kenai Lake | 2022-23 | Dec 07; 44 in on Mar 31 | Dec 07; 35 in on Mar 31 | Dec 07; 35 in on Mar 31 |
 | Kenai Lake | 2023-24 | Dec 14; 34 in on Mar 31 | Dec 14; 33 in on Mar 31 | Dec 14; 33 in on Mar 31 |
 | Kenai Lake | 2024-25 | Dec 01, 2 breakups; 16 in on Mar 31 | Dec 01, 2 breakups; 15 in on Mar 31 | Dec 01, 2 breakups; 15 in on Mar 31 |
-| Kenai Lake | 2025-26 | Dec 12; 38 in on Mar 31 | Dec 12; 38 in on Mar 31 | Dec 13; 37 in on Mar 31 |
+| Kenai Lake | 2025-26 | Dec 12; 38 in on Mar 31 | Dec 12; 38 in on Mar 31 | Dec 12; 38 in on Mar 31 |
 | Kenai Lake | 2026-27 | Dec 20; 14 in on Jan 01 | Dec 20; 12 in on Jan 01 | Dec 20; 12 in on Jan 01 |
 | Tustumena Lake | 2021-22 | Nov 23; 27 in on Mar 31 | Nov 23; 27 in on Mar 31 | Nov 23; 27 in on Mar 31 |
 | Tustumena Lake | 2022-23 | Dec 09; 35 in on Mar 31 | Dec 09; 29 in on Mar 31 | Dec 09; 29 in on Mar 31 |
@@ -93,7 +93,7 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Grant Lake | 2021-22 | Nov 17; 82 in on Mar 31 | Nov 17; 69 in on Mar 31 | Nov 17; 69 in on Mar 31 |
 | Grant Lake | 2022-23 | Nov 28; 89 in on Mar 31 | Nov 28; 70 in on Mar 31 | Nov 28; 70 in on Mar 31 |
 | Grant Lake | 2023-24 | Dec 07; 70 in on Mar 31 | Dec 07; 66 in on Mar 31 | Dec 07, 1 breakup; 58 in on Mar 31 |
-| Grant Lake | 2024-25 | Nov 19, 2 breakups; 33 in on Mar 31 | Nov 19, 2 breakups; 31 in on Mar 31 | Nov 19, 2 breakups; 31 in on Mar 31 |
+| Grant Lake | 2024-25 | Nov 19, 2 breakups; 33 in on Mar 31 | Nov 19, 2 breakups; 31 in on Mar 31 | Nov 19, 4 breakups; 21 in on Mar 31 |
 | Grant Lake | 2025-26 | Dec 08; 44 in on Mar 31 | Dec 08; 43 in on Mar 31 | Dec 08; 43 in on Mar 31 |
 | Grant Lake | 2026-27 | Dec 10; 45 in on Jan 01 | Dec 10; 29 in on Jan 01 | Dec 10, 1 breakup; 23 in on Jan 01 |
 | Cooper Lake | 2021-22 | Nov 16; 44 in on Mar 31 | Nov 16; 42 in on Mar 31 | Nov 16; 42 in on Mar 31 |
@@ -101,11 +101,11 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Cooper Lake | 2023-24 | Nov 20; 65 in on Mar 31 | Nov 20; 63 in on Mar 31 | Nov 20; 63 in on Mar 31 |
 | Cooper Lake | 2024-25 | Nov 18; 32 in on Mar 31 | Nov 18; 32 in on Mar 31 | Nov 18; 32 in on Mar 31 |
 | Cooper Lake | 2025-26 | Nov 25; 51 in on Mar 31 | Nov 25; 51 in on Mar 31 | Nov 25; 51 in on Mar 31 |
-| Cooper Lake | 2026-27 | Nov 30; 24 in on Jan 01 | Nov 30; 23 in on Jan 01 | Nov 30, 2 breakups; 15 in on Jan 01 |
+| Cooper Lake | 2026-27 | Nov 30; 24 in on Jan 01 | Nov 30; 23 in on Jan 01 | Nov 30; 23 in on Jan 01 |
 | Upper Trail Lake | 2021-22 | Nov 17; 37 in on Mar 31 | Nov 17; 36 in on Mar 31 | Nov 17; 36 in on Mar 31 |
 | Upper Trail Lake | 2022-23 | Nov 28; 37 in on Mar 31 | Nov 28; 31 in on Mar 31 | Nov 28; 31 in on Mar 31 |
 | Upper Trail Lake | 2023-24 | Dec 07; 51 in on Mar 31 | Dec 07; 49 in on Mar 31 | Dec 07; 49 in on Mar 31 |
-| Upper Trail Lake | 2024-25 | Nov 19, 1 breakup; 19 in on Mar 31 | Nov 19, 1 breakup; 18 in on Mar 31 | Nov 19, 2 breakups; 18 in on Mar 31 |
+| Upper Trail Lake | 2024-25 | Nov 19, 1 breakup; 19 in on Mar 31 | Nov 19, 1 breakup; 18 in on Mar 31 | Nov 19, 1 breakup; 18 in on Mar 31 |
 | Upper Trail Lake | 2025-26 | Dec 07; 39 in on Mar 31 | Dec 07; 39 in on Mar 31 | Dec 07; 39 in on Mar 31 |
 | Upper Trail Lake | 2026-27 | Dec 05; 16 in on Jan 01 | Dec 05; 15 in on Jan 01 | Dec 05, 1 breakup; 12 in on Jan 01 |
 | Hidden Lake | 2021-22 | Nov 17; 24 in on Mar 31 | Nov 17; 23 in on Mar 31 | Nov 17; 23 in on Mar 31 |
@@ -115,9 +115,9 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Hidden Lake | 2025-26 | Dec 08; 29 in on Mar 31 | Dec 08; 29 in on Mar 31 | Dec 08; 29 in on Mar 31 |
 | Hidden Lake | 2026-27 | Dec 15; 11 in on Jan 01 | Dec 15; 10 in on Jan 01 | Dec 15; 10 in on Jan 01 |
 | Crescent Lake | 2021-22 | Nov 12; 85 in on Mar 31 | Nov 12; 75 in on Mar 31 | Nov 12; 75 in on Mar 31 |
-| Crescent Lake | 2022-23 | Nov 25; 49 in on Mar 31 | Nov 25; 48 in on Mar 31 | Nov 28; 46 in on Mar 31 |
+| Crescent Lake | 2022-23 | Nov 25; 49 in on Mar 31 | Nov 25; 48 in on Mar 31 | Nov 27; 46 in on Mar 31 |
 | Crescent Lake | 2023-24 | Nov 19; 83 in on Mar 31 | Nov 19; 75 in on Mar 31 | Nov 19; 75 in on Mar 31 |
-| Crescent Lake | 2024-25 | Nov 17; 52 in on Mar 31 | Nov 17; 51 in on Mar 31 | Nov 18; 50 in on Mar 31 |
+| Crescent Lake | 2024-25 | Nov 17; 52 in on Mar 31 | Nov 17; 51 in on Mar 31 | Nov 17; 51 in on Mar 31 |
 | Crescent Lake | 2025-26 | Nov 22; 38 in on Mar 31 | Nov 22; 38 in on Mar 31 | Nov 22; 38 in on Mar 31 |
 | Crescent Lake | 2026-27 | Nov 28; 27 in on Jan 01 | Nov 28; 27 in on Jan 01 | Nov 28; 27 in on Jan 01 |
 | Big Lake | 2021-22 | Nov 08; 31 in on Mar 31 | Nov 08; 30 in on Mar 31 | Nov 08; 30 in on Mar 31 |
@@ -126,7 +126,7 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Big Lake | 2024-25 | Oct 26; 29 in on Mar 31 | Oct 26; 28 in on Mar 31 | Oct 26; 28 in on Mar 31 |
 | Big Lake | 2025-26 | Nov 07; 28 in on Mar 31 | Nov 07; 27 in on Mar 31 | Nov 07; 27 in on Mar 31 |
 | Big Lake | 2026-27 | Oct 27; 13 in on Jan 01 | Oct 27; 12 in on Jan 01 | Oct 27; 12 in on Jan 01 |
-| Big Lake | 2021-22 | Nov 17; 32 in on Mar 31 | Nov 17; 31 in on Mar 31 | Nov 18; 31 in on Mar 31 |
+| Big Lake | 2021-22 | Nov 17; 32 in on Mar 31 | Nov 17; 31 in on Mar 31 | Nov 17; 31 in on Mar 31 |
 | Big Lake | 2022-23 | Nov 21; 28 in on Mar 31 | Nov 21; 27 in on Mar 31 | Nov 21; 27 in on Mar 31 |
 | Big Lake | 2023-24 | Nov 19; 31 in on Mar 31 | Nov 19; 30 in on Mar 31 | Nov 19; 30 in on Mar 31 |
 | Big Lake | 2024-25 | Nov 19; 19 in on Mar 31 | Nov 19; 18 in on Mar 31 | Nov 19; 18 in on Mar 31 |
@@ -138,12 +138,12 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | Lake Louise | 2024-25 | Nov 12; 25 in on Mar 31 | Nov 12; 24 in on Mar 31 | Nov 12; 24 in on Mar 31 |
 | Lake Louise | 2025-26 | Nov 15; 26 in on Mar 31 | Nov 15; 24 in on Mar 31 | Nov 15; 24 in on Mar 31 |
 | Lake Louise | 2026-27 | Nov 18; 11 in on Jan 01 | Nov 18; 10 in on Jan 01 | Nov 20; 15 in on Jan 01 |
-| Iliamna Lake | 2021-22 | Nov 26; 38 in on Mar 31 | Nov 26; 38 in on Mar 31 | Nov 27; 37 in on Mar 31 |
-| Iliamna Lake | 2022-23 | Feb 07; 19 in on Mar 31 | Feb 07; 17 in on Mar 31 | Feb 08, 2 breakups; 8 in on Mar 31 |
+| Iliamna Lake | 2021-22 | Nov 26; 38 in on Mar 31 | Nov 26; 38 in on Mar 31 | Nov 26; 38 in on Mar 31 |
+| Iliamna Lake | 2022-23 | Feb 07; 19 in on Mar 31 | Feb 07; 17 in on Mar 31 | Feb 07; 16 in on Mar 31 |
 | Iliamna Lake | 2023-24 | Dec 28; 27 in on Mar 31 | Dec 28; 24 in on Mar 31 | Dec 28, 2 breakups; 24 in on Mar 31 |
 | Iliamna Lake | 2024-25 | Feb 05, 2 breakups; 6 in on Mar 31 | Feb 05, 2 breakups; 6 in on Mar 31 | Feb 05, 3 breakups; 6 in on Mar 31 |
 | Iliamna Lake | 2025-26 | Dec 21; 27 in on Mar 31 | Dec 21; 26 in on Mar 31 | Dec 21; 26 in on Mar 31 |
-| Iliamna Lake | 2026-27 | Dec 31; 4 in on Jan 01 | Dec 31; 4 in on Jan 01 | Jan 01; 1 in on Jan 01 |
+| Iliamna Lake | 2026-27 | Dec 31; 4 in on Jan 01 | Dec 31; 4 in on Jan 01 | Dec 31; 4 in on Jan 01 |
 
 ## Portage Lake day by day
 
@@ -177,15 +177,15 @@ Versions: **Dec 29** = main before this change; **slush** = slush freezes only a
 | 2026-12-18 | -1.3 | 40 | 5.3 | 0.0 | none | none | none |
 | 2026-12-19 | -7.9 | 24 | 0.2 | 0.0 | 1 in | 1 in | 1 in |
 | 2026-12-20 | -15.7 | 20 | 0.0 | 0.0 | 3 in | 3 in | 3 in |
-| 2026-12-21 | -11.6 | 85 | 2.9 | 0.0 | 4 in | 4 in | 4 in |
-| 2026-12-22 | +1.1 | 102 | 33.1 | 0.0 | 4 in | 4 in | 4 in |
-| 2026-12-23 | +0.6 | 46 | 21.9 | 0.0 | 4 in | 4 in | 4 in |
-| 2026-12-24 | -0.3 | 35 | 6.7 | 0.0 | 17 in | 4 in | 4 in |
-| 2026-12-25 | -2.5 | 41 | 6.0 | 0.0 | 18 in | 5 in | 5 in |
-| 2026-12-26 | -2.2 | 27 | 3.0 | 0.0 | 20 in | 5 in | 5 in |
-| 2026-12-27 | -9.7 | 21 | 0.0 | 0.0 | 20 in | 8 in | 8 in |
-| 2026-12-28 | -11.8 | 18 | 0.0 | 0.0 | 20 in | 11 in | 11 in |
-| 2026-12-29 | -10.8 | 17 | 0.6 | 0.0 | 20 in | 14 in | 14 in |
-| 2026-12-30 | -7.6 | 17 | 7.0 | 0.0 | 21 in | 16 in | 16 in |
-| 2026-12-31 | -5.0 | 38 | 3.2 | 0.0 | 22 in | 17 in | 17 in |
-| 2027-01-01 | +1.9 | 91 | 19.7 | 0.0 | 22 in | 17 in | 17 in |
+| 2026-12-21 | -11.6 | 85 | 2.9 | 0.0 | 4 in | 4 in | none |
+| 2026-12-22 | +1.1 | 102 | 33.1 | 0.0 | 4 in | 4 in | none |
+| 2026-12-23 | +0.6 | 46 | 21.9 | 0.0 | 4 in | 4 in | none |
+| 2026-12-24 | -0.3 | 35 | 6.7 | 0.0 | 17 in | 4 in | none |
+| 2026-12-25 | -2.5 | 41 | 6.0 | 0.0 | 18 in | 5 in | 1 in |
+| 2026-12-26 | -2.2 | 27 | 3.0 | 0.0 | 20 in | 5 in | 1 in |
+| 2026-12-27 | -9.7 | 21 | 0.0 | 0.0 | 20 in | 8 in | 1 in |
+| 2026-12-28 | -11.8 | 18 | 0.0 | 0.0 | 20 in | 11 in | 1 in |
+| 2026-12-29 | -10.8 | 17 | 0.6 | 0.0 | 20 in | 14 in | 2 in |
+| 2026-12-30 | -7.6 | 17 | 7.0 | 0.0 | 21 in | 16 in | 2 in |
+| 2026-12-31 | -5.0 | 38 | 3.2 | 0.0 | 22 in | 17 in | 2 in |
+| 2027-01-01 | +1.9 | 91 | 19.7 | 0.0 | 22 in | 17 in | none |
