@@ -74,6 +74,7 @@ def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[
             "label": str(label),
             "confidence": str(sc.confidence if sc else Confidence.LOW),
             "reason": sc.reason if sc else "no data",
+            "why": list(sc.why) if sc else ["No data for this lake today."],
             "thickness_cm": round(sc.thickness_cm) if sc else None,
             "last_clear_day": sc.last_clear_day.isoformat() if sc and sc.last_clear_day else None,
             "browser_url": browser_url(lake.lat, lake.lon, sc.last_clear_day if sc else None,
@@ -95,7 +96,7 @@ def build_status(lakes: list[Lake], scores: dict[str, Score], pinned: frozenset[
         if lake.id in no_skating:
             # Off-limits (a seaplane base): no forecast, just why.
             out[lake.id].update(label="no_skating", reason=no_skating[lake.id], no_skating=no_skating[lake.id],
-                                thickness_cm=None, hazards=[])
+                                why=[no_skating[lake.id]], thickness_cm=None, hazards=[])
     return {
         "run_date": run_date.isoformat(),
         "stale_since": stale_since.isoformat() if stale_since else None,
@@ -172,12 +173,103 @@ def write_outputs(status: dict, site_data: Path, run_date: date) -> None:
         # the timeline goes to the lake's own series file (write_series), read when it's opened.
         # Only the newest crack sighting stays, for the lake cards.
         entry.pop("history", None)
+        entry.pop("why", None)  # in the lake's series file (season), read when it's opened
         timeline = entry.pop("timeline", None) or []
         entry["crack_day"] = next((e["day"] for e in timeline if e.get("kind") == "image"
                                    and e.get("text") in ("Cracks seen", "Crack network seen")), None)
     _write_json(site_data / "status.json", out)
     _write_json(site_data / "history" / f"{run_date.isoformat()}.json",
                 {k: v["label"] for k, v in out["lakes"].items()})
+
+
+def season_start(run_date: date) -> date:
+    """Aug 1 of the skating season `run_date` is in (as the app's shortDate)."""
+    return date(run_date.year if run_date.month >= 8 else run_date.year - 1, 8, 1)
+
+
+# A lake's colors through the season, as runs of days with the same color:
+# [from, to, label, why], why being the reasons on the run's last day (empty for days
+# filled from the history files, which keep only the label). Kept in state/label_runs.json.
+LabelRun = list
+
+
+def runs_from_history(history_dir: Path, run_date: date) -> dict[str, list[LabelRun]]:
+    """This season's runs rebuilt from the daily label files (site/data/history), which go
+    back to Oct 27, 2026; their reasons weren't kept, so those runs have none."""
+    start = season_start(run_date)
+    runs: dict[str, list[LabelRun]] = {}
+    for d, labels in _history_files(history_dir, start, run_date):
+        for lake_id, label in labels.items():
+            _extend(runs.setdefault(lake_id, []), d, label, [])
+    return runs
+
+
+def _history_files(history_dir: Path, start: date, end: date):
+    files = []
+    for f in Path(history_dir).glob("*.json"):
+        try:
+            d = date.fromisoformat(f.stem)
+        except ValueError:
+            continue
+        if start <= d <= end:
+            files.append((d, f))
+    for d, f in sorted(files):
+        try:
+            labels = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if isinstance(labels, dict):
+            yield d, labels
+
+
+def _extend(lake_runs: list[LabelRun], d: date, label: str, why: list[str]) -> None:
+    day = d.isoformat()
+    if lake_runs and lake_runs[-1][2] == label:
+        lake_runs[-1][1], lake_runs[-1][3] = day, why
+    else:
+        lake_runs.append([day, day, label, why])
+
+
+def update_label_runs(runs: Mapping[str, list[LabelRun]], lakes: Mapping[str, dict],
+                      run_date: date) -> dict[str, list[LabelRun]]:
+    """Add today's label and why for each lake. A same-day rerun replaces today's entry;
+    runs from before this season drop off."""
+    start, today = season_start(run_date).isoformat(), run_date.isoformat()
+    yesterday = (run_date - timedelta(days=1)).isoformat()
+    out: dict[str, list[LabelRun]] = {}
+    for lake_id, entry in lakes.items():
+        kept = []
+        for r in runs.get(lake_id, []):
+            if r[1] < start or r[0] >= today:
+                continue
+            kept.append([r[0], min(r[1], yesterday), r[2], list(r[3])])
+        _extend(kept, run_date, entry["label"], list(entry.get("why") or []))
+        out[lake_id] = kept
+    return out
+
+
+def load_label_runs(path: Path, history_dir: Path, run_date: date) -> dict[str, list[LabelRun]]:
+    """The saved runs; the first time, rebuilt from the daily history files."""
+    try:
+        runs = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(runs, dict):
+            return runs
+    except (OSError, ValueError):
+        pass
+    return runs_from_history(history_dir, run_date - timedelta(days=1))
+
+
+def save_label_runs(path: Path, runs: Mapping[str, list[LabelRun]]) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(dict(sorted(runs.items())), fh, ensure_ascii=False, separators=(",", ":"))
+        fh.write("\n")
+
+
+def season_series(lake_runs: list[LabelRun]) -> list[dict]:
+    """A lake's runs for its series file: [{from, to, label, why}], oldest first."""
+    return [{"from": r[0], "to": r[1], "label": r[2], "why": r[3]} for r in lake_runs]
 
 
 def lake_series(weather: list[DayWeather], trace: list[TraceRow],

@@ -221,4 +221,93 @@ def score_lake(lake: Lake, ice: IceState, imagery: ImageryStats | None,
         parts.append(f"possible wind clearing {_fmt(latest_pr.day)}")
     parts.extend(caveats)
 
-    return Score(lake.id, label, conf, "; ".join(parts), h, last_clear_day, sensor)
+    why = _why(label, h=h, cfg=cfg, snow=snow, since=since, faded=faded, frost=frost,
+               latest_cls=latest_cls, last_clear_day=last_clear_day, image=image,
+               s2_after_snow=s2_after_snow, seen_water=seen_water, dark_confirmed=dark_confirmed,
+               radar_frozen=radar_frozen, before_ice=before_ice, freeze_up=ice.freeze_up,
+               caveats=caveats)
+    return Score(lake.id, label, conf, "; ".join(parts), h, last_clear_day, sensor, why)
+
+
+_CAVEAT_WHY = {
+    "radar does not confirm ice": "Radar doesn't confirm ice, though.",
+    "low sun": "The sun is low, so a dark image may be mountain shadow.",
+}
+
+
+def _why(label: Label, *, h: float, cfg: Config, snow: float, since: ResetEvent | None,
+         faded: bool, frost: bool, latest_cls: SurfaceClass | None, last_clear_day: date | None,
+         image: str, s2_after_snow: bool, seen_water: bool, dark_confirmed: bool,
+         radar_frozen: bool, before_ice: bool, freeze_up: date | None,
+         caveats: list[str]) -> tuple[str, ...]:
+    """Plain sentences on which rule gave the lake its color, for the lake page.
+
+    They follow the branches in `score_lake` in the same order, so they say what decided
+    the color, not just the facts (the facts are the reason's own lines)."""
+    day = _fmt(last_clear_day) if last_clear_day else None
+    snow_since = (f"{inches(snow)} of snow has fallen since {_fmt(since.day)}"
+                  if since else f"{inches(snow)} of snow has fallen")
+    if label is Label.OPEN_WATER:
+        if seen_water:
+            return (f"The {day} satellite {image} read above freezing: open water.",
+                    "It changes once a newer clear look or the ice model shows ice.")
+        if h <= 0.05:
+            return ("The ice model has no ice on it yet.",)
+        return (f"The ice model has only about {inches(h)} of ice, under the "
+                f"{inches(cfg.ice.open_cm)} it takes to count as ice.",)
+    if label is Label.SNOW_COVERED:
+        if latest_cls is SurfaceClass.WHITE:
+            out = [f"The {day} satellite {image} shows the lake white: snow on the ice."]
+        else:
+            out = [f"{snow_since}, with no clear satellite image since."]
+        return (*out, "A clear look showing bare ice, or a skater's report, would change it.")
+    if label is Label.FREEZING:
+        return (f"Ice is forming, but the ice model has only about {inches(h)}, under the "
+                f"{inches(cfg.ice.skate_cm)} needed to skate.",)
+    thick = f"The ice model has {inches(cfg.ice.skate_cm).removesuffix(' in')}+ in of ice"
+    if label is Label.LIKELY_BLACK_ICE:
+        out = [thick + "."]
+        if faded:
+            out.append(f"{snow_since}, but little in the last {cfg.snow.light_fades_days} days,"
+                       " so it has likely blown off or settled.")
+        elif snow > 0:
+            out.append(f"Only {inches(snow)} of snow on it, little enough to skate through.")
+        else:
+            out.append("No snow on it since the last look.")
+        if latest_cls is SurfaceClass.CRACKED:
+            out.append(f"Cracks on the {day} satellite {image} show bare ice.")
+        elif latest_cls is SurfaceClass.ICE:
+            out.append(f"The {day} satellite {image} read below freezing: bare ice.")
+        elif frost:
+            out.append(f"The {day} {image} is white, but no snow fell for days before it: frost on bare ice.")
+        elif dark_confirmed:
+            out.append(f"The {day} {image} is dark, and radar says the lake is frozen.")
+        elif radar_frozen:
+            out.append("Radar says the lake is frozen.")
+        out.extend(_CAVEAT_WHY[c] for c in caveats if c in _CAVEAT_WHY)
+        return tuple(out)
+    # Unknown: thick enough on the ice model, but nothing shows bare ice.
+    out = [thick + ", so it's probably thick enough."]
+    snowy = snow > cfg.snow.cover_cm and not faded
+    if snowy and not s2_after_snow:
+        out.append(f"{snow_since}. With no clear satellite look since, it stays Unknown:"
+                   " the map shows Snow covered only when an image shows the snow.")
+    elif snowy:
+        out.append(f"{snow_since}.")
+    if latest_cls is SurfaceClass.DARK:
+        out.append(f"The {day} {image} is dark. That can be black ice or open water, and no"
+                   " radar reading confirms ice.")
+    elif latest_cls is SurfaceClass.GREY:
+        out.append(f"The {day} {image} is grey: not white with snow, not dark like bare ice,"
+                   " so it doesn't settle it.")
+    elif latest_cls in (SurfaceClass.CRACKED, SurfaceClass.ICE):
+        out.append(f"The {day} {image} showed bare ice, but more snow fell after it.")
+    elif latest_cls is SurfaceClass.WATER:
+        out.append(f"The last clear look, {day}, showed open water, and nothing since shows ice.")
+    elif before_ice or (last_clear_day is None and freeze_up is not None):
+        out.append("No clear satellite look since it froze"
+                   + (f" on {_fmt(freeze_up)}." if freeze_up else "."))
+    else:
+        out.append("No clear satellite look yet this season.")
+    out.append("A clear satellite look or a skater's report would settle it.")
+    return tuple(out)

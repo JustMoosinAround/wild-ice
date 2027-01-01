@@ -136,6 +136,8 @@ class Score:
     thickness_cm: float
     last_clear_day: date | None
     last_clear_sensor: str = "s2"  # which camera gave last_clear_day: "s2" or "ls"
+    # Why the lake has its color, in plain sentences for the lake page (tap the color chip)
+    why: tuple[str, ...] = ()
 
 
 class SourceUnavailable(Exception):

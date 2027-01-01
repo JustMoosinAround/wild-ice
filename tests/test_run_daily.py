@@ -762,7 +762,10 @@ def test_chart_series_written_per_lake(tmp_repo, mocked):
     assert run(RUN, tmp_repo, ENV, session()) == 0
     s = json.loads((tmp_repo / "site/data/series/w1.json").read_text(encoding="utf-8"))
     assert s["day"][-1] == RUN.isoformat() and len(s["day"]) == 35
-    assert {len(v) for k, v in s.items() if k not in ("passes", "timeline")} == {35}
+    assert {len(v) for k, v in s.items() if k not in ("passes", "timeline", "season")} == {35}
+    # the season's colors so far: today's, with why
+    assert s["season"][-1]["to"] == RUN.isoformat() and s["season"][-1]["why"]
+    assert (tmp_repo / "state" / "label_runs.json").exists()
     assert s["passes"] == []  # no catalog without Copernicus credentials
     assert s["t_mean"][-1] == -5.0 and s["water_c"][-1] == 0.0 and s["ice_cm"][-1] > 10
 

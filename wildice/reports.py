@@ -129,6 +129,11 @@ def apply_report(score: Score, report: Report | None, ice: IceState,
     if report is None or (run_date - report.day).days > REPORT_DAYS:
         return score
     label, conf = score.label, score.confidence
+    grade = f" ({report.grade})" if report.grade else ""
+    said = (f"{'You' if report.source == 'owner' else 'A skater'} reported "
+            f"{_PHRASE[report.rating]} on {_fmt(report.day)}{grade}")
+    lasts = f"A report sets the color for {REPORT_DAYS} days"
+    why = score.why
     if report.rating in ("skated", "rough"):
         snowed = (ice.last_snow_day is not None and ice.last_snow_day > report.day
                   and ice.snow_since_reset_cm > cfg.snow.cover_cm)
@@ -138,17 +143,25 @@ def apply_report(score: Score, report: Report | None, ice: IceState,
                 label, conf = Label.LIKELY_BLACK_ICE, Confidence.HIGH
             elif report.rating == "skated" or report.grade is not None:
                 label, conf = Label.ROUGH_ICE, Confidence.HIGH
+            if label is not score.label or label in (Label.LIKELY_BLACK_ICE, Label.ROUGH_ICE):
+                why = (said + ".", lasts + ", unless more snow falls on the ice.")
+        else:
+            why = (*score.why, f"{said}, but more snow fell after it, so the report no longer sets the color.")
     elif report.rating == "snow":
         cleared = any(d > report.day and c in (SurfaceClass.CRACKED, SurfaceClass.ICE) for d, c in s2_classes.items())
         if not cleared:
             label, conf = Label.SNOW_COVERED, Confidence.HIGH
-    elif report.rating == "water" and label is Label.OPEN_WATER:
-        conf = Confidence.HIGH
+            why = (said + ".", lasts + ", unless a clear satellite look shows bare ice.")
+        else:
+            why = (*score.why, f"{said}, but a clear satellite look after it showed bare ice.")
+    elif report.rating == "water":
+        if label is Label.OPEN_WATER:
+            conf = Confidence.HIGH
+        why = (f"{said}, so the ice model started over from open water that day.", *score.why)
     who = "You reported" if report.source == "owner" else "Reported"
-    grade = f" ({report.grade})" if report.grade else ""
     # Notes are never published (status.json is public): they stay on the review page.
     parts = [f"{who} {_PHRASE[report.rating]} on {_fmt(report.day)}{grade}"]
     if report.week_count >= 2:
         parts.append(f"{report.week_count} reports this week")
     reason = "; ".join([*parts, score.reason])
-    return replace(score, label=label, confidence=conf, reason=reason)
+    return replace(score, label=label, confidence=conf, reason=reason, why=why)

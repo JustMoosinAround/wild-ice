@@ -1,3 +1,4 @@
+from dataclasses import replace
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -115,3 +116,15 @@ def test_snow_report_cleared_by_crack_network():
     rep = Report(RUN - timedelta(days=3), "snow", "")
     cleared = {RUN - timedelta(days=1): SurfaceClass.CRACKED}
     assert apply_report(_score(), rep, _ice(), cleared, RUN, CFG).label is Label.LIKELY_BLACK_ICE
+
+
+def test_report_why_says_what_set_the_color():
+    rep = Report(RUN - timedelta(days=2), "skated", "")
+    sc = apply_report(_score(Label.UNKNOWN), rep, _ice(), {}, RUN, CFG)
+    assert sc.why == ("You reported skateable ice on Nov 2.",
+                      "A report sets the color for 7 days, unless more snow falls on the ice.")
+    snowed = _ice(last_snow=RUN - timedelta(days=1), snow=5.0)
+    base = replace(_score(Label.SNOW_COVERED), why=("Snow.",))
+    sc = apply_report(base, rep, snowed, {}, RUN, CFG)
+    assert sc.why == ("Snow.", "You reported skateable ice on Nov 2, but more snow fell after it,"
+                      " so the report no longer sets the color.")

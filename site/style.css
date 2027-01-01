@@ -1030,3 +1030,25 @@ body[data-base="dark"] .leaflet-tooltip.lake-name, body[data-base="satellite"] .
   font-size: 0.75rem; color: #e6f6ff; background: rgba(56, 189, 248, calc(0.12 + 0.75 * var(--p, 0))); }
 .fc-day small { display: block; opacity: 0.8; }
 .fc-note { opacity: 0.75; }
+
+/* The lake page's color chip opens why the lake has its color and its colors this season. */
+button.chip-why { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; }
+button.chip-why .chip-caret { font-size: 11px; transition: transform .15s; }
+button.chip-why[aria-expanded="true"] .chip-caret { transform: rotate(180deg); }
+.color-why { margin: 4px 0 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.color-why h4 { margin: 0 0 4px; font-size: 15px; }
+.color-why h4 + .meta { margin-top: 0; }
+.color-why .why-list { margin: 6px 0 4px; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.color-why .why-list li + li { margin-top: 3px; }
+.color-why .heads-up { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
+.color-why h4:not(:first-child) { margin-top: 14px; }
+.season-strip { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line2); }
+.season-band { flex: 1 1 0; min-width: 3px; border: 0; padding: 0; cursor: pointer; }
+.season-band + .season-band { border-left: 1px solid rgba(4, 9, 12, .45); }
+.season-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 3px 0 6px; }
+.season-run { border-top: 1px solid var(--line); padding: 6px 0; }
+.season-run summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px; list-style: none; }
+.season-run summary::-webkit-details-marker { display: none; }
+.season-run.now summary b::after { content: " · now"; font-weight: 400; color: var(--muted); }
+.season-run .why-list, .season-run > .meta { margin: 4px 0 2px 20px; }
+.season-dot { flex: none; width: 12px; height: 12px; border-radius: 999px; border: 2px solid transparent; }

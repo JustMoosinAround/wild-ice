@@ -575,9 +575,12 @@ def marsh_score(sc: Score, rep, run_date: date) -> Score:
         if rep.rating == "skated" and rep.grade and rep.grade[0] in "DF":
             label = Label.ROUGH_ICE
         why = f"marsh: skater report {rep.day:%b} {rep.day.day}"
+        said = (f"The newest skater report, {rep.day:%b} {rep.day.day}, sets the color: a marsh has"
+                " no ice model or satellite reading.")
     else:
         label, why = Label.UNKNOWN, "marsh: no skater report in the last two weeks (no ice model for marshes)"
-    return replace(sc, label=label, reason=why)
+        said = "No skater report in the last two weeks, and a marsh has no ice model or satellite reading."
+    return replace(sc, label=label, reason=why, why=(said,))
 
 
 RECENT_PHOTO_DAYS = 30  # lakes with no clear day since freeze-up: clearest look in the last month
@@ -936,6 +939,11 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                       {k: fcst.log_entry(v) for k, v in forecasts.items()},
                       {k: v.label.value for k, v in scores.items()}, cfg.forecast.log_days)
     publish.write_outputs(status, site_data, run_date)
+    # The season's colors, with why, for the lake page's color chip (state/label_runs.json)
+    runs_path = state / "label_runs.json"
+    label_runs = publish.update_label_runs(
+        publish.load_label_runs(runs_path, site_data / "history", run_date), status["lakes"], run_date)
+    publish.save_label_runs(runs_path, label_runs)
     day_start = datetime.combine(run_date, datetime.min.time(), tzinfo=timezone.utc)
     passes = {lake.id: upcoming(pass_log.get(lake.id), day_start) for lake in lake_list}
     clouds = _pass_forecast_clouds(lake_list, passes, session)
@@ -946,6 +954,7 @@ def _run(run_date: date, root: Path, env: Mapping[str, str], session: requests.S
                               clouds.get(cell_of(lake.lat, lake.lon), {}).get(t.strftime("%Y-%m-%dT%H"))
                               if s in PHOTO_SENSORS else None]
                              for s, t in passes[lake.id]],
+                  "season": publish.season_series(label_runs.get(lake.id, [])),
                   **_fc_series(forecasts.get(lake.id))}
         for lake in lake_list})
     log.info("wrote status for %d lakes (%d with imagery)", len(scores), len(imagery))
