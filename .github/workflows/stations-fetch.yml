@@ -1,0 +1,45 @@
+name: stations-fetch
+
+# On a branch only, when reference/stations/fetch.py changes: downloads airport weather
+# station history (Iowa Environmental Mesonet) with Open-Meteo's matching days and commits
+# reference/stations/stations.json.gz to the branch it ran on. Never pushes to main.
+# Walled off: nothing in the daily run reads reference/stations/.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - reference/stations/fetch.py
+      - .github/workflows/stations-fetch.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stations-fetch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m reference.stations.fetch
+      - name: Commit the station history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/stations/stations.json.gz
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -q -m "data: station history"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1

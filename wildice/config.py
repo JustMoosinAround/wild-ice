@@ -69,6 +69,9 @@ class IceCfg:
     wind_catch_gust_kmh: float = 0.0
     wind_break_cm: float = 0.0
     wind_break_gust_kmh: float = 0.0
+    # A lake the wind mixes to the bottom (wind_acres or more) cools its whole depth before
+    # it can freeze: at least this many days of water lag per meter of mean depth (0: off).
+    mixed_lag_days_per_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,11 @@ class SnowCfg:
     cover_cm: float
     wet_snow_max_c: float      # "rain" on a day with a mean at or below this fell as wet snow
     wet_snow_cm_per_mm: float  # cm of wet snow per mm of that water
+    # Share of that "rain" that fell as snow, by the day's mean t: share_0c - share_per_c * t,
+    # at most share_max (defaults: all of it, the Nov 2026 rule).
+    wet_snow_share_0c: float = 1.0
+    wet_snow_share_per_c: float = 0.0
+    wet_snow_share_max: float = 1.0
     # Modelled snow with no clear image since it fell: "unknown", not "snow covered".
     needs_image: bool = False
     # A white image with no snowfall in the N days before it is frost (hoarfrost, frost
@@ -310,9 +318,11 @@ def load_config(path: Path) -> Config:
                           snow_max_density=float, snow_settle_days=float,
                           snow_melt_mm_per_cdd=float, snow_ice=bool, snow_ice_rate=bool,
                           wind_acres=float, wind_catch_gust_kmh=float, wind_break_cm=float,
-                          wind_break_gust_kmh=float)),
+                          wind_break_gust_kmh=float, mixed_lag_days_per_m=float)),
         snow=_section(raw, "snow", SnowCfg, dict(cover_cm=float, wet_snow_max_c=float,
                                                  wet_snow_cm_per_mm=float), dict(needs_image=bool, white_is_frost_days=int, warn_cm=float,
+                                                                                      wet_snow_share_0c=float, wet_snow_share_per_c=float,
+                                                                                      wet_snow_share_max=float,
                                                                                       fresh_look_only=bool, light_fades_cm=float,
                                                                                       light_fades_days=int)),
         reset=_section(raw, "reset", ResetCfg,

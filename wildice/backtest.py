@@ -21,7 +21,7 @@ from wildice.score import optical_classes, score_lake, valid_ls_classes, valid_s
 from wildice.shortlist import shortlist
 from wildice.snowobs import apply_measured, fetch_observations, match_station
 from wildice.weather import (
-    cell_of, cell_points, fetch_daily, make_session, season_start, wet_snow,
+    cell_of, cell_points, fetch_daily, make_session, season_start, wet_snow_for,
 )
 
 log = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ def season_weather(lake, day: date, cfg, session, points, snow_cache: dict) -> l
     kept in `snow_cache`)."""
     cell = cell_of(lake.lat, lake.lon)
     wx = fetch_daily([cell], season_start(day, cfg), day, session, archive=True, points=points)[cell]
-    wx = wet_snow([d for d in wx if d.day <= day], cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+    wx = wet_snow_for([d for d in wx if d.day <= day], cfg.snow)
     season = season_start(day, cfg)
     if season not in snow_cache:
         snow_cache[season] = fetch_observations(session, season, day, cfg)

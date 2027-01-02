@@ -202,6 +202,9 @@ class IceRun:
         # Flooded snow not yet frozen (cm of snow ice it will make): see slush_freeze_cm.
         self.slush_cm = 0.0
         self.windy = wind_exposed(area_acres, cfg)
+        if self.windy and self.lag is not None and depth_m and cfg.ice.mixed_lag_days_per_m > 0:
+            # the wind mixes it to the bottom: the whole depth has to cool, not just the top
+            self.lag = min(_LAG_MAX, max(self.lag, cfg.ice.mixed_lag_days_per_m * depth_m))
         self.last_snow_day: date | None = None
         self.possible: list[ResetEvent] = []
         self.seen_white = False

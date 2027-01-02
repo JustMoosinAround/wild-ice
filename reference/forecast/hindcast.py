@@ -43,7 +43,7 @@ from wildice.icemodel import ice_run
 from wildice.models import DayWeather, Label, SourceUnavailable
 from wildice.snowobs import apply_measured, fetch_observations, match_station
 from wildice.weather import (
-    _get, cell_of, cell_points, fetch_daily, make_session, season_start, wet_snow,
+    _get, cell_of, cell_points, fetch_daily, make_session, season_start, wet_snow_for,
 )
 
 from reference.measured.fetch import OBS, load
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                 if (cell, season) not in archive:
                     end = min(date(season.year + 1, 5, 15), today - timedelta(days=2))
                     got = fetch_daily([cell], season, end, session, archive=True, points=points)[cell]
-                    archive[(cell, season)] = wet_snow(got, cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+                    archive[(cell, season)] = wet_snow_for(got, cfg.snow)
                     time.sleep(PAUSE_S)
             if season not in snow:
                 snow[season] = fetch_observations(session, season, min(date(season.year + 1, 5, 15), today), cfg)
@@ -177,8 +177,7 @@ def main(argv: list[str] | None = None) -> int:
             wx = apply_measured(wx, meas_snow.get(st.id, {})) if st else wx
             hist = [d for d in wx if d.day <= issued]
             after = [d for d in wx if issued < d.day <= issued + timedelta(days=LEAD_DAYS)]
-            fc = wet_snow([d for d in runs.get(cell, []) if issued < d.day <= issued + timedelta(days=LEAD_DAYS)],
-                          cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+            fc = wet_snow_for([d for d in runs.get(cell, []) if issued < d.day <= issued + timedelta(days=LEAD_DAYS)], cfg.snow)
             if not hist or len(fc) < 10 or len(after) < 10:
                 continue
             run = ice_run(hist, cfg, area_acres=lake.area_acres, depth_m=lake.depth_m)

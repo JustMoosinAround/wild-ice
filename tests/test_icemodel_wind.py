@@ -71,3 +71,15 @@ def test_gale_breaks_thin_ice_on_a_big_lake():
     # thick ice holds
     thick = [wx(i, -15) for i in range(20)] + [wx(20, -3, gust=base.ice.wind_break_gust_kmh + 5)]
     assert cooled(thick, base, 1300).thickness > base.ice.wind_break_cm
+
+
+def test_deep_windy_lake_cools_slower():
+    # Portage: 1,277 acres, 37 m deep: the whole depth has to cool (50-day cap)
+    deep = IceRun(base, area_acres=1277, depth_m=37.1)
+    assert deep.lag == pytest.approx(50.0)
+    off = IceRun(replace(base, ice=replace(base.ice, mixed_lag_days_per_m=0.0)), area_acres=1277, depth_m=37.1)
+    assert off.lag < 40
+    # a small deep lake isn't mixed to the bottom: unchanged
+    small = IceRun(base, area_acres=200, depth_m=37.1)
+    small_off = IceRun(replace(base, ice=replace(base.ice, mixed_lag_days_per_m=0.0)), area_acres=200, depth_m=37.1)
+    assert small.lag == small_off.lag

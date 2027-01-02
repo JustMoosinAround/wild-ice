@@ -43,7 +43,7 @@ from wildice.hazards import lead_note, ridge_note
 from wildice.icemodel import _LAG_MAX, IceRun, water_lag_days
 from wildice.models import DayWeather, IceState, Label, Lake, ResetKind, SourceUnavailable
 from wildice.weather import (
-    BATCH, DAILY_VARS, FORECAST_URL, SOURCE, TIMEZONE, Cell, Point, _get, parse_location, wet_snow,
+    BATCH, DAILY_VARS, FORECAST_URL, SOURCE, TIMEZONE, Cell, Point, _get, parse_location, wet_snow_for,
 )
 
 log = logging.getLogger(__name__)
@@ -441,5 +441,5 @@ def save_log(log_dir: Path, run_date: date, entries: Mapping[str, dict], today: 
 
 def prepare_weather(fc: Mapping[Cell, list[DayWeather]], cfg: Config) -> dict[Cell, list[DayWeather]]:
     """Forecast "rain" near freezing counted as wet snow, as the nowcast does."""
-    return {c: wet_snow(days, cfg.snow.wet_snow_max_c, cfg.snow.wet_snow_cm_per_mm)
+    return {c: wet_snow_for(days, cfg.snow)
             for c, days in fc.items()}
